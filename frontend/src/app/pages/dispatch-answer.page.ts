@@ -20,7 +20,8 @@ import { DispatchView } from '../core/models';
           <span class="muted">Cette demande n'existe plus ou le lien est incomplet.</span>
           <a routerLink="/demandes" class="btn btn-primary">Voir les demandes</a>
         </div>
-      } @else if (view(); as v) {
+      }
+      @if (view(); as v) {
         <div class="stack head">
           <span class="brand"><span class="mark">F</span>Ferraille</span>
           <span class="muted">Bonjour {{ v.sellerName }}, un client cherche cette pièce :</span>
@@ -66,7 +67,7 @@ import { DispatchView } from '../core/models';
           </form>
         }
         <a class="muted small center" routerLink="/">ferraille-tn.com · pièces auto d'occasion en Tunisie</a>
-      } @else {
+      } @else if (!loadError()) {
         <div class="empty">Chargement…</div>
       }
     </div>

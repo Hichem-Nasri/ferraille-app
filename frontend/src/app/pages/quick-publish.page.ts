@@ -20,7 +20,8 @@ import { PART_PRESETS, modelsFor, parseListingText, partPreset } from '../core/q
           <span class="muted">Ce lien de publication n'existe pas ou a été désactivé. Demande un nouveau lien à l'équipe Ferraille.</span>
           <a routerLink="/" class="btn btn-primary">Aller sur Ferraille</a>
         </div>
-      } @else if (seller(); as s) {
+      }
+      @if (seller(); as s) {
         <div class="stack head">
           <span class="brand"><span class="mark">F</span>Ferraille</span>
           <h1 class="h1">Publier une pièce</h1>
@@ -112,7 +113,7 @@ import { PART_PRESETS, modelsFor, parseListingText, partPreset } from '../core/q
             </button>
           </form>
         }
-      } @else {
+      } @else if (!loadError()) {
         <div class="empty">Chargement…</div>
       }
     </div>
