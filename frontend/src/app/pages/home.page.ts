@@ -155,6 +155,11 @@ import { PartIconComponent } from '../shared/part-icon.component';
           <span class="muted small">Adresses, horaires, pièces en ligne et WhatsApp des casses de ton gouvernorat.</span>
           <a class="btn btn-ghost" [routerLink]="cassesLink()">{{ 'Casses' | t }}</a>
         </div>
+        <div class="card card-pad stack helper">
+          <span class="helper-title">🩺 Diagnostic : quelle pièce changer ?</span>
+          <span class="muted small">Ta voiture patine, chauffe ou ne démarre pas ? Trouve les pièces souvent en cause.</span>
+          <a class="btn btn-ghost" routerLink="/diagnostic">Faire le diagnostic</a>
+        </div>
       </section>
 
       @if (popular().length) {

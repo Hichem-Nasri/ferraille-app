@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -7,7 +7,7 @@ import { AuthService } from '../core/auth.service';
 import { phoneLink, whatsappLink } from '../core/contact';
 import { TranslatePipe } from '../core/i18n';
 import { CATEGORIES, CITIES, MAKES, categoryMeta } from '../core/labels';
-import { Category, PartRequest } from '../core/models';
+import { Category, PartRequest, RequestOffer } from '../core/models';
 import { NotifService } from '../core/notif.service';
 import { SITE_NAME, SeoService } from '../core/seo.service';
 import { BottomNavComponent } from '../shared/bottom-nav.component';
@@ -117,6 +117,21 @@ type Tab = 'all' | 'forme' | 'mine';
                 @if (r.category) { <span class="chip small-chip">{{ catLabel(r.category) }}</span> }
               </div>
               <p class="desc">{{ r.description }}</p>
+              @if (offerCount(r.id); as n) {
+                <button type="button" class="offers-btn" (click)="toggleOffers(r.id)">✅ {{ n }} vendeur{{ n > 1 ? 's ont' : ' a' }} cette pièce {{ openOffers() === r.id ? '▲' : '▼' }}</button>
+                @if (openOffers() === r.id) {
+                  <div class="offers stack">
+                    @for (o of offers(); track o.sellerId) {
+                      <div class="offer row between">
+                        <span><strong>{{ o.sellerName }}</strong>@if (o.verified) { ✔ }@if (o.city) { · {{ o.city }} }@if (o.price) { · <strong>{{ o.price }} DT</strong> }@if (o.note) { <br><span class="muted small">{{ o.note }}</span> }</span>
+                        @if (o.whatsapp || o.phone) { <a class="btn contact whatsapp small-btn" [href]="offerWa(r, o)" target="_blank" rel="noopener">WhatsApp</a> }
+                      </div>
+                    } @empty { <span class="muted small">Chargement…</span> }
+                  </div>
+                }
+              } @else if (r.mine && r.status === 'OPEN') {
+                <span class="muted small">📨 Demande transmise aux vendeurs de ta marque. Leurs réponses s'afficheront ici.</span>
+              }
               <a class="share-link small" [href]="shareRequest(r)" target="_blank" rel="noopener">Partager sur WhatsApp pour l'aider →</a>
               <span class="muted small">{{ r.author.displayName }}@if (r.city) { · {{ r.city }} } · {{ r.createdAt | date: 'd MMM' }}@if (r.status === 'CLOSED') { · fermée }</span>
               @if (r.mine) {
@@ -158,6 +173,10 @@ type Tab = 'all' | 'forme' | 'mine';
     .req.closed { opacity: 0.6; }
     .vehicle { font-family: var(--display); font-weight: 700; font-size: 17px; }
     .desc { margin: 0; font-size: 14px; line-height: 1.45; white-space: pre-line; }
+    .offers-btn { align-self: flex-start; background: #e9f7ee; color: #0f7a45; border: 0; border-radius: 999px; padding: 8px 14px; font-weight: 700; cursor: pointer; }
+    .offers { gap: 8px; background: #f6faf7; border-radius: 12px; padding: 10px; }
+    .offer { gap: 10px; align-items: center; }
+    .small-btn { height: 34px; padding: 0 12px; font-size: 13px; }
     .small-chip { height: 26px; font-size: 12px; cursor: default; }
     .actions { gap: 8px; }
     .contact.whatsapp { background: #25d366; color: var(--white); border: 0; }
@@ -186,6 +205,21 @@ export class RequestsPage implements OnInit {
   readonly formOpen = signal(false);
   readonly formError = signal<string | null>(null);
   readonly sending = signal(false);
+  readonly counts = signal<Record<string, number>>({});
+  readonly openOffers = signal<number | null>(null);
+  readonly offers = signal<RequestOffer[]>([]);
+  private prefillPiece = '';
+  private prefillCat: Category | null = null;
+
+  @Input()
+  set piece(value: string | undefined) {
+    this.prefillPiece = (value ?? '').slice(0, 200);
+  }
+
+  @Input()
+  set cat(value: string | undefined) {
+    this.prefillCat = (CATEGORIES.find((c) => c.value === value)?.value as Category | undefined) ?? null;
+  }
 
   filterMake = '';
   filterCity = '';
@@ -204,6 +238,37 @@ export class RequestsPage implements OnInit {
     });
     this.city = this.auth.user()?.city ?? '';
     this.load();
+    if (this.prefillPiece || this.prefillCat) {
+      this.description = this.prefillPiece ? `Je cherche : ${this.prefillPiece}` : '';
+      this.category = this.prefillCat;
+      this.openForm();
+    }
+  }
+
+  offerCount(id: number): number {
+    return this.counts()[String(id)] ?? 0;
+  }
+
+  private loadCounts(list: PartRequest[]): void {
+    const ids = list.filter((r) => r.status === 'OPEN' || r.mine).map((r) => r.id);
+    if (!ids.length) {
+      return;
+    }
+    this.api.requestOfferCounts(ids).subscribe({ next: (c) => this.counts.set(c), error: () => undefined });
+  }
+
+  toggleOffers(id: number): void {
+    if (this.openOffers() === id) {
+      this.openOffers.set(null);
+      return;
+    }
+    this.openOffers.set(id);
+    this.offers.set([]);
+    this.api.requestOffers(id).subscribe({ next: (o) => this.offers.set(o), error: () => undefined });
+  }
+
+  offerWa(r: PartRequest, o: RequestOffer): string {
+    return whatsappLink(o.whatsapp || o.phone || '', `Bonjour ${o.sellerName}, vous avez répondu sur Ferraille à ma demande : ${r.make} ${r.model}${r.year ? ' ' + r.year : ''} — « ${r.description} ». La pièce est toujours disponible ?`);
   }
 
   select(tab: Tab): void {
@@ -217,6 +282,7 @@ export class RequestsPage implements OnInit {
     const done = (list: PartRequest[]) => {
       this.items.set(list);
       this.loading.set(false);
+      this.loadCounts(list);
     };
     const fail = (e: unknown) => {
       this.error.set(errorMessage(e));

@@ -32,7 +32,8 @@ public final class AuthDtos {
             @Size(max = 120) String shopName,
             @Size(max = 200) String address,
             @Size(max = 120) String openingHours,
-            @Size(max = 500) String bio) {
+            @Size(max = 500) String bio,
+            @Size(max = 400) String makes) {
     }
 
     public record PasswordRequest(@NotBlank String currentPassword,
@@ -46,20 +47,20 @@ public final class AuthDtos {
                                String whatsapp, String facebookUrl, String avatarUrl, boolean facebookLinked,
                                boolean hasPassword, boolean hasContact, String city, Role role,
                                SellerType sellerType, String shopName, boolean verified,
-                               String address, String openingHours, String bio) {
+                               String address, String openingHours, String bio, String makes) {
 
         public static UserResponse from(User u) {
             return new UserResponse(u.getId(), u.getFullName(), u.getDisplayName(), u.getEmail(), u.getPhone(),
                     u.getWhatsapp(), u.getFacebookUrl(), u.getAvatarUrl(), u.getFacebookId() != null,
                     u.getPasswordHash() != null, u.hasContact(), u.getCity(), u.getRole(), u.getSellerType(),
-                    u.getShopName(), u.isVerified(), u.getAddress(), u.getOpeningHours(), u.getBio());
+                    u.getShopName(), u.isVerified(), u.getAddress(), u.getOpeningHours(), u.getBio(), u.getMakes());
         }
     }
 
     public record FacebookLoginRequest(@NotBlank @Size(max = 2000) String accessToken) {
     }
 
-    public record AuthConfig(String facebookAppId, String facebookGroupUrl) {
+    public record AuthConfig(String facebookAppId, String facebookGroupUrl, boolean aiEnabled) {
     }
 
     public record AuthResponse(String token, UserResponse user) {

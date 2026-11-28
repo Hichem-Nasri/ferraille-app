@@ -65,6 +65,7 @@ public class AuthService {
         user.setShopName(request.sellerType() == SellerType.PRO ? request.shopName().trim() : null);
         user.setAddress(blankToNull(request.address()));
         user.setOpeningHours(blankToNull(request.openingHours()));
+        user.setMakes(blankToNull(request.makes()));
         user.setBio(blankToNull(request.bio()));
         return UserResponse.from(user);
     }

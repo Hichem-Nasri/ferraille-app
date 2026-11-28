@@ -33,6 +33,10 @@ import java.util.regex.Pattern;
 @Service
 public class SeoService {
 
+    private static final List<String> DIAGNOSTIC_SLUGS = List.of("embrayage-patine", "vitesses-passent-mal",
+            "ne-demarre-pas", "voyant-batterie", "moteur-chauffe", "perte-de-puissance", "fumee-noire",
+            "bruit-au-freinage", "claquement-en-tournant", "direction-dure", "bruit-sur-les-bosses", "volant-vibre");
+
     public static final String SITE_NAME = "Ferraille";
     private static final Duration TEMPLATE_TTL = Duration.ofSeconds(30);
     private static final Pattern TITLE = Pattern.compile("(?is)<title>.*?</title>");
@@ -496,6 +500,10 @@ public class SeoService {
             xml.append(url(v.path(), null, "daily", v.model() == null ? "0.8" : "0.7", List.of()));
         }
         xml.append(url("/demandes", null, "daily", "0.6", List.of()));
+        xml.append(url("/diagnostic", null, "monthly", "0.6", List.of()));
+        for (String slug : DIAGNOSTIC_SLUGS) {
+            xml.append(url("/diagnostic/" + slug, null, "monthly", "0.5", List.of()));
+        }
         var casses = communityService.casses(null);
         java.util.Set<String> citySlugs = new java.util.TreeSet<>();
         for (var c : casses) {
@@ -534,6 +542,9 @@ public class SeoService {
                 Disallow: /vendre
                 Disallow: /connexion
                 Disallow: /inscription
+                Disallow: /publier/
+                Disallow: /r/
+                Disallow: /messages
 
                 Sitemap: %s/sitemap.xml
                 """.formatted(publicUrl);

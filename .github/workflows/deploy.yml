@@ -109,6 +109,7 @@ jobs:
             upsert FACEBOOK_APP_ID '${{ vars.FACEBOOK_APP_ID || '1351464853671734' }}'
             upsert FACEBOOK_APP_SECRET '${{ secrets.FACEBOOK_APP_SECRET }}'
             upsert FACEBOOK_GROUP_URL '${{ vars.FACEBOOK_GROUP_URL }}'
+            upsert ANTHROPIC_API_KEY '${{ secrets.ANTHROPIC_API_KEY }}'
             REGISTRY="ghcr.io/$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')"
             echo '${{ secrets.GITHUB_TOKEN }}' | docker login ghcr.io -u '${{ github.actor }}' --password-stdin
             export REGISTRY TAG='${{ github.sha }}'
@@ -123,7 +124,7 @@ jobs:
             done
             docker compose ps
             echo "--- Vérification ---"
-            for path in "/" "/api/listings?size=1" "/pieces/moteur" "/sitemap.xml" "/robots.txt" "/casses" "/demandes" "/api/vehicles" "/api/casses" "/api/requests"; do
+            for path in "/" "/api/listings?size=1" "/pieces/moteur" "/sitemap.xml" "/robots.txt" "/casses" "/demandes" "/api/vehicles" "/api/casses" "/api/requests" "/diagnostic" "/api/auth/config"; do
               echo "$path -> $(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$PORT$path")"
             done
             curl -s "http://localhost:$PORT/api/listings?size=50" | grep -o '"totalElements":[0-9]*' || true

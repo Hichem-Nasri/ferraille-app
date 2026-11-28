@@ -72,6 +72,20 @@ import { IconComponent } from '../shared/icon.component';
             <label for="bio">Présentation</label>
             <textarea id="bio" class="input" name="bio" [(ngModel)]="bio" maxlength="500" rows="3" placeholder="Spécialiste Peugeot / Renault, livraison possible dans toute la Tunisie…"></textarea>
           </div>
+          <div class="field">
+            <label for="makes">Marques que vous traitez</label>
+            <input id="makes" class="input" name="makes" [(ngModel)]="makes" maxlength="400" placeholder="Peugeot, Renault, Volkswagen">
+            <span class="muted small">Vous recevrez les demandes de pièces des clients pour ces marques.</span>
+          </div>
+          <div class="card card-pad quicklink stack">
+            <strong>📲 Publier depuis votre téléphone en 1 minute</strong>
+            <span class="muted small">Un lien personnel, sans mot de passe : photo, marque, prix, et c'est en ligne. Gardez-le en favori.</span>
+            @if (publishUrl()) {
+              <a class="small" [href]="publishUrl() ?? ''" target="_blank" rel="noopener">{{ publishUrl() }}</a>
+            } @else {
+              <button type="button" class="btn btn-ghost" (click)="loadPublishLink()">Afficher mon lien</button>
+            }
+          </div>
         }
         <div class="field">
           <label for="name">Nom complet</label>
@@ -180,6 +194,12 @@ export class ProfilePage implements OnInit {
   address = '';
   openingHours = '';
   bio = '';
+  makes = '';
+  readonly publishUrl = signal<string | null>(null);
+
+  loadPublishLink(): void {
+    this.api.myPublishLink().subscribe({ next: (r) => this.publishUrl.set(r.url), error: () => undefined });
+  }
   readonly notif = inject(NotifService);
   readonly userId = computed(() => this.auth.user()?.id ?? null);
   fullName = '';
@@ -204,6 +224,7 @@ export class ProfilePage implements OnInit {
       this.address = user.address ?? '';
       this.openingHours = user.openingHours ?? '';
       this.bio = user.bio ?? '';
+      this.makes = user.makes ?? '';
       this.fullName = user.fullName;
       this.email = user.email ?? '';
       this.phone = user.phone ?? '';
@@ -233,6 +254,7 @@ export class ProfilePage implements OnInit {
         address: this.sellerType === 'PRO' ? this.address || undefined : undefined,
         openingHours: this.sellerType === 'PRO' ? this.openingHours || undefined : undefined,
         bio: this.bio || undefined,
+        makes: this.sellerType === 'PRO' ? this.makes || undefined : undefined,
       })
       .subscribe({
         next: (user) => {

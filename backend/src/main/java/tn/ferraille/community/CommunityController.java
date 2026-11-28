@@ -35,6 +35,7 @@ public class CommunityController {
 
     private final CommunityService service;
     private final VehicleIndex vehicleIndex;
+    private final tn.ferraille.dispatch.DispatchService dispatchService;
 
     @GetMapping("/requests")
     public PageResponse<PartRequestView> requests(@AuthenticationPrincipal AuthenticatedUser user,
@@ -60,7 +61,13 @@ public class CommunityController {
     @PostMapping("/requests")
     @ResponseStatus(HttpStatus.CREATED)
     public PartRequestView create(@AuthenticationPrincipal AuthenticatedUser user, @Valid @RequestBody PartRequestCreate body) {
-        return service.createRequest(user.id(), body);
+        PartRequestView view = service.createRequest(user.id(), body);
+        try {
+            dispatchService.dispatch(view.id());
+        } catch (RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger(CommunityController.class).warn("Dispatch impossible pour la demande {}", view.id(), e);
+        }
+        return view;
     }
 
     @PostMapping("/requests/{id}/close")

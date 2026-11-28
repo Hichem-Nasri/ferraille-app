@@ -22,6 +22,7 @@ public class AuthController {
 
     private final AuthService authService;
     private final FacebookClient facebookClient;
+    private final tn.ferraille.ai.AiService aiService;
 
     @org.springframework.beans.factory.annotation.Value("${ferraille.facebook.group-url:}")
     private String facebookGroupUrl;
@@ -29,7 +30,7 @@ public class AuthController {
     @GetMapping("/api/auth/config")
     public AuthDtos.AuthConfig config() {
         return new AuthDtos.AuthConfig(facebookClient.isConfigured() ? facebookClient.appId() : null,
-                facebookGroupUrl == null || facebookGroupUrl.isBlank() ? null : facebookGroupUrl);
+                facebookGroupUrl == null || facebookGroupUrl.isBlank() ? null : facebookGroupUrl, aiService.enabled());
     }
 
     @PostMapping("/api/auth/facebook")

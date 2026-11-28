@@ -50,6 +50,9 @@ ferraille:
     app-id: ${FACEBOOK_APP_ID:}
     app-secret: ${FACEBOOK_APP_SECRET:}
     group-url: ${FACEBOOK_GROUP_URL:}
+  ai:
+    anthropic-key: ${ANTHROPIC_API_KEY:}
+    model: ${AI_MODEL:claude-haiku-5-5}
   frontend-index-url: ${FRONTEND_INDEX_URL:http://frontend/index.html}
   jwt:
     secret: ${JWT_SECRET:change-me-change-me-change-me-change-me-change-me-0123456789}

@@ -55,11 +55,13 @@ export interface User {
   address?: string;
   openingHours?: string;
   bio?: string;
+  makes?: string;
 }
 
 export interface AuthConfig {
   facebookAppId?: string;
   facebookGroupUrl?: string;
+  aiEnabled?: boolean;
 }
 
 export interface AuthResponse {
@@ -414,4 +416,77 @@ export interface AdminContacts {
   byDay: { day: string; contacts: number }[];
   messages: AdminMessage[];
   events: AdminContactEvent[];
+}
+
+export interface DispatchView {
+  token: string;
+  sellerName: string;
+  request: { id: number; make: string; model: string; year?: number | null; category?: Category | null; description: string; city?: string; status: 'OPEN' | 'CLOSED'; createdAt: string };
+  answer?: 'YES' | 'NO' | null;
+  price?: number | null;
+  note?: string | null;
+  buyer?: { name: string; whatsapp?: string; phone?: string } | null;
+}
+
+export interface RequestOffer {
+  sellerId: number;
+  sellerName: string;
+  city?: string;
+  verified: boolean;
+  whatsapp?: string;
+  phone?: string;
+  price?: number | null;
+  note?: string | null;
+  answeredAt: string;
+}
+
+export interface DispatchQueueItem {
+  dispatchId: number;
+  requestId: number;
+  requestTitle: string;
+  requestCity?: string;
+  requestedAt: string;
+  sellerId: number;
+  sellerName: string;
+  sellerWhatsapp?: string;
+  sellerPhone?: string;
+  link: string;
+}
+
+export interface DispatchAnswerItem {
+  requestId: number;
+  requestTitle: string;
+  sellerName: string;
+  sellerWhatsapp?: string;
+  price?: number | null;
+  note?: string | null;
+  answeredAt: string;
+  buyerName: string;
+  buyerWhatsapp?: string;
+  buyerPhone?: string;
+}
+
+export interface AdminDispatch {
+  queue: DispatchQueueItem[];
+  answers: DispatchAnswerItem[];
+  totals: { dispatched: number; sent: number; answered: number; available: number };
+}
+
+export interface QuickSeller {
+  sellerName: string;
+  city?: string;
+  makes?: string;
+  aiEnabled: boolean;
+  activeListings: number;
+}
+
+export interface PartIdentification {
+  part: string;
+  category: Category;
+  make?: string | null;
+  model?: string | null;
+  condition: PartCondition;
+  confidence?: string | null;
+  query: string;
+  note?: string | null;
 }

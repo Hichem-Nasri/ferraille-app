@@ -5,7 +5,7 @@ import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { errorMessage } from '../core/api.service';
 import { whatsappLink } from '../core/contact';
-import { AdminContacts, AdminMessage } from '../core/models';
+import { AdminContacts, AdminDispatch, AdminMessage, DispatchAnswerItem, DispatchQueueItem } from '../core/models';
 
 interface VisitSummary {
   visitsToday: number;
@@ -37,6 +37,7 @@ interface AdminSeller {
   views: number;
   contactClicks: number;
   lastListingAt?: string;
+  whatsapp?: string;
 }
 
 interface AdminUser {
@@ -65,6 +66,44 @@ interface AdminUser {
     <div class="page wide">
       <h1 class="h1">Administration</h1>
       @if (error()) { <div class="error">{{ error() }}</div> }
+
+      @if (dispatch(); as d) {
+        <h2 class="section-title">Demandes à envoyer aux casses</h2>
+        <div class="stats">
+          <div class="card stat"><span class="value">{{ d.queue.length }}</span><span class="muted small">À envoyer</span></div>
+          <div class="card stat"><span class="value">{{ d.totals.sent }}</span><span class="muted small">Envoyées (30 j)</span></div>
+          <div class="card stat"><span class="value">{{ d.totals.answered }}</span><span class="muted small">Réponses</span></div>
+          <div class="card stat"><span class="value">{{ d.totals.available }}</span><span class="muted small">« J'ai la pièce »</span></div>
+        </div>
+        <div class="grid-lists">
+          <div class="card card-pad">
+            <div class="row between"><span class="list-title">File d'envoi WhatsApp</span>
+              <button type="button" class="vbtn" (click)="refreshDispatch()">Recalculer</button></div>
+            <p class="muted small">Touche « Envoyer » : WhatsApp s'ouvre avec le message prêt, avec le lien de réponse pour la casse. La ligne disparaît ensuite.</p>
+            @for (q of d.queue; track q.dispatchId) {
+              <div class="msg-line stack">
+                <span class="small"><strong>{{ q.sellerName }}</strong> ← {{ q.requestTitle }}</span>
+                <div class="row gap6">
+                  @if (q.sellerWhatsapp || q.sellerPhone) {
+                    <a class="vbtn wa" [href]="dispatchWa(q)" target="_blank" rel="noopener" (click)="markSent(q)">Envoyer</a>
+                  }
+                  <button type="button" class="vbtn" (click)="skip(q)">Ignorer</button>
+                </div>
+              </div>
+            } @empty { <span class="muted small">Rien à envoyer. Chaque nouvelle demande arrive ici automatiquement.</span> }
+          </div>
+          <div class="card card-pad">
+            <span class="list-title">Casses qui ont la pièce</span>
+            @for (a of d.answers; track $index) {
+              <div class="msg-line stack">
+                <span class="small"><strong>{{ a.sellerName }}</strong>@if (a.price) { · {{ a.price }} DT } → {{ a.buyerName }}</span>
+                <span class="muted small">{{ a.requestTitle }} · {{ a.answeredAt | date: 'd MMM HH:mm' }}</span>
+                @if (a.buyerWhatsapp || a.buyerPhone) { <a class="vbtn wa" [href]="answerWa(a)" target="_blank" rel="noopener">Prévenir l'acheteur</a> }
+              </div>
+            } @empty { <span class="muted small">Aucune réponse pour l'instant.</span> }
+          </div>
+        </div>
+      }
 
       @if (contactsError()) {
         <h2 class="section-title">Contacts acheteurs → vendeurs</h2>
@@ -172,7 +211,12 @@ interface AdminUser {
                 <td>{{ s.soldListings }}</td>
                 <td>{{ s.soldViaFerraille }}</td>
                 <td>{{ s.lastListingAt ? (s.lastListingAt | date: 'd MMM HH:mm') : '—' }}</td>
-                <td>@if (!s.demo) { <a routerLink="/vendre/lot" [queryParams]="{ pour: s.id, nom: s.name }">Publier pour lui</a> }</td>
+                <td>@if (!s.demo) { <a routerLink="/vendre/lot" [queryParams]="{ pour: s.id, nom: s.name }">Publier pour lui</a>
+                  · <button type="button" class="linkbtn" (click)="publishLink(s)">Lien de publication</button>
+                  @if (links()[s.id]; as url) {
+                    <div class="small linkbox"><a [href]="url" target="_blank" rel="noopener">{{ url }}</a>
+                      @if (s.whatsapp) { · <a [href]="linkWa(s, url)" target="_blank" rel="noopener">Envoyer sur WhatsApp</a> }</div>
+                  } }</td>
               </tr>
             } @empty {
               <tr><td colspan="9" class="muted">Aucun vendeur pour le moment.</td></tr>
@@ -239,6 +283,9 @@ interface AdminUser {
     .msg-line .line { border: 0; padding: 0; }
     .msg-body { white-space: pre-wrap; color: var(--ink-2); }
     .vbtn.wa { align-self: flex-start; text-decoration: none; }
+    .gap6 { gap: 6px; }
+    .linkbtn { background: none; border: 0; color: var(--green); cursor: pointer; padding: 0; font: inherit; text-decoration: underline; }
+    .linkbox { margin-top: 4px; word-break: break-all; }
     .mform { gap: 10px; margin-top: 12px; }
     .mgrid { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
     .mgrid .wide { grid-column: 1 / -1; }
@@ -355,7 +402,52 @@ export class AdminPage implements OnInit {
     return ({ whatsapp: 'WhatsApp', appel: 'Appel', messenger: 'Messenger', message: 'Message' } as Record<string, string>)[c] ?? c;
   }
 
+  readonly dispatch = signal<AdminDispatch | null>(null);
+  readonly links = signal<Record<number, string>>({});
+
+  loadDispatch(): void {
+    this.http.get<AdminDispatch>('/api/admin/dispatch').subscribe({ next: (d) => this.dispatch.set(d), error: () => undefined });
+  }
+
+  refreshDispatch(): void {
+    this.http.post('/api/admin/dispatch/refresh', {}).subscribe({ next: () => this.loadDispatch(), error: () => undefined });
+  }
+
+  dispatchWa(q: DispatchQueueItem): string {
+    const text = `عسلامة ${q.sellerName} 👋 Ferraille هنا. عندنا حريف يلوّج على:\n${q.requestTitle}\nكان عندك القطعة، اضغط هنا وجاوب (دقيقة برك):\n${q.link}`;
+    return whatsappLink(q.sellerWhatsapp || q.sellerPhone || '', text);
+  }
+
+  markSent(q: DispatchQueueItem): void {
+    this.http.post(`/api/admin/dispatch/${q.dispatchId}/sent`, {}).subscribe({ error: () => undefined });
+    this.dispatch.update((d) => (d ? { ...d, queue: d.queue.filter((x) => x.dispatchId !== q.dispatchId), totals: { ...d.totals, sent: d.totals.sent + 1 } } : d));
+  }
+
+  skip(q: DispatchQueueItem): void {
+    this.http.delete(`/api/admin/dispatch/${q.dispatchId}`).subscribe({ error: () => undefined });
+    this.dispatch.update((d) => (d ? { ...d, queue: d.queue.filter((x) => x.dispatchId !== q.dispatchId) } : d));
+  }
+
+  answerWa(a: DispatchAnswerItem): string {
+    return whatsappLink(a.buyerWhatsapp || a.buyerPhone || '', `Bonjour ${a.buyerName}, c'est Ferraille. Bonne nouvelle : ${a.sellerName} a la pièce que vous cherchez (${a.requestTitle})${a.price ? ', à ' + a.price + ' DT' : ''}. Son WhatsApp : ${a.sellerWhatsapp ?? ''}`);
+  }
+
+  publishLink(s: AdminSeller): void {
+    this.http.post<{ url: string }>(`/api/admin/users/${s.id}/publish-link`, {}).subscribe({
+      next: (r) => {
+        this.links.update((l) => ({ ...l, [s.id]: r.url }));
+        navigator.clipboard?.writeText(r.url).catch(() => undefined);
+      },
+      error: () => undefined,
+    });
+  }
+
+  linkWa(s: AdminSeller, url: string): string {
+    return whatsappLink(s.whatsapp ?? '', `عسلامة 👋 هذا الرابط متاعك باش تحط قطعك على Ferraille وحدك، من غير كونت ومن غير كلمة سر. تصوّر القطعة، تختار الكرهبة والسوم، وتنشر في دقيقة:\n${url}`);
+  }
+
   ngOnInit(): void {
+    this.loadDispatch();
     this.http.get<AdminContacts>('/api/admin/contacts').subscribe({
       next: (c) => this.contacts.set(c),
       error: (e) => this.contactsError.set(errorMessage(e)),

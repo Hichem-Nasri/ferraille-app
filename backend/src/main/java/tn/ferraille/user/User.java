@@ -51,6 +51,11 @@ public class User {
     @Column(name = "opening_hours")
     private String openingHours;
 
+    private String makes;
+
+    @Column(name = "publish_token")
+    private String publishToken;
+
     private String bio;
 
     private String city;

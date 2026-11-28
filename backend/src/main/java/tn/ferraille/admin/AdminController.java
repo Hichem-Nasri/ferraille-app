@@ -34,7 +34,7 @@ public class AdminController {
 
     public record AdminSeller(Long id, String name, String sellerType, boolean verified, String city, boolean demo,
                               long activeListings, long soldListings, long soldViaFerraille, long views,
-                              long contactClicks, java.time.Instant lastListingAt) {
+                              long contactClicks, java.time.Instant lastListingAt, String whatsapp) {
     }
 
     public record ManagedSellerRequest(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 120) String fullName,
@@ -88,7 +88,7 @@ public class AdminController {
         return jdbc.query("""
                 select u.id,
                        case when u.seller_type = 'PRO' and coalesce(u.shop_name, '') <> '' then u.shop_name else u.full_name end as name,
-                       u.seller_type, u.verified, u.city,
+                       u.seller_type, u.verified, u.city, coalesce(nullif(u.whatsapp, ''), u.phone) as wa,
                        coalesce(u.email, '') like '%@demo.ferraille.tn' as demo,
                        count(l.id) filter (where l.status = 'ACTIVE') as active,
                        count(l.id) filter (where l.status = 'SOLD') as sold,
@@ -102,7 +102,8 @@ public class AdminController {
                 """, (rs, i) -> new AdminSeller(rs.getLong("id"), rs.getString("name"), rs.getString("seller_type"),
                 rs.getBoolean("verified"), rs.getString("city"), rs.getBoolean("demo"), rs.getLong("active"),
                 rs.getLong("sold"), rs.getLong("via"), rs.getLong("views"), rs.getLong("contacts"),
-                rs.getTimestamp("last_listing") == null ? null : rs.getTimestamp("last_listing").toInstant()));
+                rs.getTimestamp("last_listing") == null ? null : rs.getTimestamp("last_listing").toInstant(),
+                rs.getString("wa")));
     }
 
     public record AdminUser(Long id, String fullName, String email, String phone, String whatsapp, String facebookUrl,

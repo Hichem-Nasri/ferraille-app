@@ -1,0 +1,275 @@
+package tn.ferraille.dispatch;
+
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Size;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tn.ferraille.common.ApiException;
+
+import java.math.BigDecimal;
+import java.security.SecureRandom;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+@Service
+public class DispatchService {
+
+    private static final int MAX_SELLERS = 20;
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    public record RequestSummary(Long id, String make, String model, Integer year, String category,
+                                 String description, String city, String status, Instant createdAt) {
+    }
+
+    public record DispatchView(String token, String sellerName, RequestSummary request, String answer,
+                               BigDecimal price, String note, BuyerContact buyer) {
+    }
+
+    public record BuyerContact(String name, String whatsapp, String phone) {
+    }
+
+    public record AnswerRequest(boolean available,
+                                @DecimalMin("0.000") @DecimalMax("999999.000") BigDecimal price,
+                                @Size(max = 300) String note) {
+    }
+
+    public record Offer(Long sellerId, String sellerName, String city, boolean verified, String whatsapp,
+                        String phone, BigDecimal price, String note, Instant answeredAt) {
+    }
+
+    public record QueueItem(Long dispatchId, Long requestId, String requestTitle, String requestCity,
+                            Instant requestedAt, Long sellerId, String sellerName, String sellerWhatsapp,
+                            String sellerPhone, String link) {
+    }
+
+    public record AnswerItem(Long requestId, String requestTitle, String sellerName, String sellerWhatsapp,
+                             BigDecimal price, String note, Instant answeredAt, String buyerName,
+                             String buyerWhatsapp, String buyerPhone) {
+    }
+
+    public record AdminDispatch(List<QueueItem> queue, List<AnswerItem> answers, Map<String, Object> totals) {
+    }
+
+    private final JdbcTemplate jdbc;
+    private final String publicUrl;
+
+    public DispatchService(JdbcTemplate jdbc, @Value("${ferraille.public-url:}") String publicUrl) {
+        this.jdbc = jdbc;
+        this.publicUrl = publicUrl.endsWith("/") ? publicUrl.substring(0, publicUrl.length() - 1) : publicUrl;
+    }
+
+    @Transactional
+    public int dispatch(Long requestId) {
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "select user_id, make from part_requests where id = ?", requestId);
+        if (rows.isEmpty()) {
+            return 0;
+        }
+        Long requesterId = ((Number) rows.get(0).get("user_id")).longValue();
+        String make = ((String) rows.get(0).get("make")).toLowerCase(Locale.ROOT).trim();
+        List<Long> sellers = jdbc.queryForList("""
+                select u.id from users u
+                where u.role <> 'ADMIN' and u.id <> ?
+                  and coalesce(u.email, '') not like '%@demo.ferraille.tn'
+                  and u.full_name <> 'Compte supprimé'
+                  and (coalesce(u.whatsapp, '') <> '' or coalesce(u.phone, '') <> '')
+                  and (
+                    lower(coalesce(u.makes, '')) like ?
+                    or exists (select 1 from listings l join listing_fits f on f.listing_id = l.id
+                               where l.seller_id = u.id and l.status = 'ACTIVE' and lower(f.make) = ?)
+                    or u.seller_type = 'PRO'
+                  )
+                order by
+                  case when lower(coalesce(u.makes, '')) like ? then 0
+                       when exists (select 1 from listings l join listing_fits f on f.listing_id = l.id
+                                    where l.seller_id = u.id and l.status = 'ACTIVE' and lower(f.make) = ?) then 1
+                       else 2 end,
+                  (select count(*) from listings l where l.seller_id = u.id and l.status = 'ACTIVE') desc
+                limit ?""",
+                Long.class, requesterId, "%" + make + "%", make, "%" + make + "%", make, MAX_SELLERS);
+        int created = 0;
+        for (Long sellerId : sellers) {
+            created += jdbc.update("""
+                    insert into request_dispatches (request_id, seller_id, token) values (?, ?, ?)
+                    on conflict (request_id, seller_id) do nothing""", requestId, sellerId, newToken());
+        }
+        return created;
+    }
+
+    @Transactional(readOnly = true)
+    public DispatchView view(String token) {
+        Map<String, Object> d = find(token);
+        RequestSummary request = summary(((Number) d.get("request_id")).longValue());
+        boolean yes = "YES".equals(d.get("answer"));
+        return new DispatchView(token, (String) d.get("seller_name"), request, (String) d.get("answer"),
+                (BigDecimal) d.get("price"), (String) d.get("note"), yes ? buyer(request.id()) : null);
+    }
+
+    @Transactional
+    public DispatchView answer(String token, AnswerRequest body) {
+        Map<String, Object> d = find(token);
+        Long requestId = ((Number) d.get("request_id")).longValue();
+        String status = jdbc.queryForObject("select status from part_requests where id = ?", String.class, requestId);
+        if (!"OPEN".equals(status)) {
+            throw ApiException.badRequest("Cette demande est déjà fermée.");
+        }
+        jdbc.update("""
+                update request_dispatches set answer = ?, price = ?, note = ?, answered_at = now(),
+                       sent_at = coalesce(sent_at, now())
+                where token = ?""",
+                body.available() ? "YES" : "NO", body.available() ? body.price() : null,
+                body.available() && body.note() != null && !body.note().isBlank() ? body.note().trim() : null, token);
+        return view(token);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Offer> offers(Long requestId) {
+        return jdbc.query("""
+                select u.id, coalesce(nullif(u.shop_name, ''), u.full_name) as name, u.city, u.verified,
+                       u.whatsapp, u.phone, d.price, d.note, d.answered_at
+                from request_dispatches d join users u on u.id = d.seller_id
+                where d.request_id = ? and d.answer = 'YES'
+                order by d.answered_at""",
+                (rs, i) -> new Offer(rs.getLong("id"), rs.getString("name"), rs.getString("city"),
+                        rs.getBoolean("verified"), rs.getString("whatsapp"), rs.getString("phone"),
+                        rs.getBigDecimal("price"), rs.getString("note"), instant(rs.getTimestamp("answered_at"))),
+                requestId);
+    }
+
+    public Map<Long, Integer> offerCounts(List<Long> requestIds) {
+        if (requestIds.isEmpty()) {
+            return Map.of();
+        }
+        String in = String.join(",", requestIds.stream().map(id -> "?").toList());
+        Map<Long, Integer> counts = new java.util.HashMap<>();
+        jdbc.query("select request_id, count(*) as c from request_dispatches where answer = 'YES' and request_id in ("
+                        + in + ") group by request_id",
+                (org.springframework.jdbc.core.RowCallbackHandler) rs -> counts.put(rs.getLong("request_id"), rs.getInt("c")),
+                requestIds.toArray());
+        return counts;
+    }
+
+    @Transactional(readOnly = true)
+    public AdminDispatch admin() {
+        List<QueueItem> queue = jdbc.query("""
+                select d.id, r.id as request_id, r.make, r.model, r.year, r.description, r.city, r.created_at,
+                       u.id as seller_id, coalesce(nullif(u.shop_name, ''), u.full_name) as seller_name,
+                       u.whatsapp, u.phone, d.token
+                from request_dispatches d
+                join part_requests r on r.id = d.request_id
+                join users u on u.id = d.seller_id
+                where d.sent_at is null and r.status = 'OPEN' and r.created_at > now() - interval '7 days'
+                order by r.created_at desc, d.id
+                limit 200""",
+                (rs, i) -> new QueueItem(rs.getLong("id"), rs.getLong("request_id"), title(rs), rs.getString("city"),
+                        instant(rs.getTimestamp("created_at")), rs.getLong("seller_id"), rs.getString("seller_name"),
+                        rs.getString("whatsapp"), rs.getString("phone"), link(rs.getString("token"))));
+        List<AnswerItem> answers = jdbc.query("""
+                select r.id as request_id, r.make, r.model, r.year, r.description,
+                       coalesce(nullif(u.shop_name, ''), u.full_name) as seller_name, u.whatsapp as seller_whatsapp,
+                       d.price, d.note, d.answered_at, b.full_name as buyer_name, b.whatsapp as buyer_whatsapp,
+                       b.phone as buyer_phone
+                from request_dispatches d
+                join part_requests r on r.id = d.request_id
+                join users u on u.id = d.seller_id
+                join users b on b.id = r.user_id
+                where d.answer = 'YES'
+                order by d.answered_at desc
+                limit 100""",
+                (rs, i) -> new AnswerItem(rs.getLong("request_id"), title(rs), rs.getString("seller_name"),
+                        rs.getString("seller_whatsapp"), rs.getBigDecimal("price"), rs.getString("note"),
+                        instant(rs.getTimestamp("answered_at")), rs.getString("buyer_name"),
+                        rs.getString("buyer_whatsapp"), rs.getString("buyer_phone")));
+        Map<String, Object> totals = jdbc.queryForMap("""
+                select count(*) as dispatched,
+                       count(*) filter (where sent_at is not null) as sent,
+                       count(*) filter (where answer is not null) as answered,
+                       count(*) filter (where answer = 'YES') as available
+                from request_dispatches where created_at > now() - interval '30 days'""");
+        return new AdminDispatch(queue, answers, totals);
+    }
+
+    public void markSent(Long dispatchId) {
+        jdbc.update("update request_dispatches set sent_at = coalesce(sent_at, now()) where id = ?", dispatchId);
+    }
+
+    public void skip(Long dispatchId) {
+        jdbc.update("delete from request_dispatches where id = ? and answer is null", dispatchId);
+    }
+
+    @Transactional
+    public int redispatchOpen() {
+        List<Long> ids = jdbc.queryForList(
+                "select id from part_requests where status = 'OPEN' and created_at > now() - interval '30 days'",
+                Long.class);
+        int total = 0;
+        for (Long id : ids) {
+            total += dispatch(id);
+        }
+        return total;
+    }
+
+    private Map<String, Object> find(String token) {
+        if (token == null || token.length() < 16 || token.length() > 40) {
+            throw ApiException.notFound("Lien invalide");
+        }
+        try {
+            return jdbc.queryForMap("""
+                    select d.request_id, d.answer, d.price, d.note,
+                           coalesce(nullif(u.shop_name, ''), u.full_name) as seller_name
+                    from request_dispatches d join users u on u.id = d.seller_id
+                    where d.token = ?""", token);
+        } catch (EmptyResultDataAccessException e) {
+            throw ApiException.notFound("Lien invalide ou expiré");
+        }
+    }
+
+    private RequestSummary summary(Long requestId) {
+        return jdbc.queryForObject("""
+                select id, make, model, year, category, description, city, status, created_at
+                from part_requests where id = ?""",
+                (rs, i) -> new RequestSummary(rs.getLong("id"), rs.getString("make"), rs.getString("model"),
+                        (Integer) rs.getObject("year"), rs.getString("category"), rs.getString("description"),
+                        rs.getString("city"), rs.getString("status"), instant(rs.getTimestamp("created_at"))),
+                requestId);
+    }
+
+    private BuyerContact buyer(Long requestId) {
+        return jdbc.queryForObject("""
+                select u.full_name, u.whatsapp, u.phone from part_requests r join users u on u.id = r.user_id
+                where r.id = ?""",
+                (rs, i) -> new BuyerContact(rs.getString("full_name"), rs.getString("whatsapp"), rs.getString("phone")),
+                requestId);
+    }
+
+    private String link(String token) {
+        return publicUrl + "/r/" + token;
+    }
+
+    private static String title(ResultSet rs) throws SQLException {
+        Object year = rs.getObject("year");
+        String desc = rs.getString("description");
+        String shortDesc = desc.length() > 60 ? desc.substring(0, 60) + "…" : desc;
+        return rs.getString("make") + " " + rs.getString("model") + (year != null ? " " + year : "") + " · " + shortDesc;
+    }
+
+    static String newToken() {
+        byte[] bytes = new byte[18];
+        RANDOM.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    private static Instant instant(Timestamp ts) {
+        return ts == null ? null : ts.toInstant();
+    }
+}

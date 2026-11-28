@@ -3,6 +3,11 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import {
   AlertCounts,
+  AdminDispatch,
+  DispatchView,
+  PartIdentification,
+  QuickSeller,
+  RequestOffer,
   AdminContacts,
   InboxMessage,
   MessageCreate,
@@ -45,6 +50,7 @@ export interface ProfileUpdate {
   address?: string;
   openingHours?: string;
   bio?: string;
+  makes?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -139,6 +145,72 @@ export class ApiService {
 
   myRequests(): Observable<Page<PartRequest>> {
     return this.http.get<Page<PartRequest>>('/api/requests/mine');
+  }
+
+  dispatchView(token: string): Observable<DispatchView> {
+    return this.http.get<DispatchView>(`/api/r/${encodeURIComponent(token)}`);
+  }
+
+  dispatchAnswer(token: string, body: { available: boolean; price?: number | null; note?: string }): Observable<DispatchView> {
+    return this.http.post<DispatchView>(`/api/r/${encodeURIComponent(token)}`, body);
+  }
+
+  requestOffers(id: number): Observable<RequestOffer[]> {
+    return this.http.get<RequestOffer[]>(`/api/requests/${id}/offers`);
+  }
+
+  requestOfferCounts(ids: number[]): Observable<Record<string, number>> {
+    return this.http.get<Record<string, number>>('/api/requests/offer-counts', { params: { ids: ids.join(',') } });
+  }
+
+  adminDispatch(): Observable<AdminDispatch> {
+    return this.http.get<AdminDispatch>('/api/admin/dispatch');
+  }
+
+  adminDispatchSent(id: number): Observable<void> {
+    return this.http.post<void>(`/api/admin/dispatch/${id}/sent`, {});
+  }
+
+  adminDispatchSkip(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/admin/dispatch/${id}`);
+  }
+
+  adminDispatchRefresh(): Observable<{ created: number }> {
+    return this.http.post<{ created: number }>('/api/admin/dispatch/refresh', {});
+  }
+
+  quickSeller(token: string): Observable<QuickSeller> {
+    return this.http.get<QuickSeller>(`/api/quick/${encodeURIComponent(token)}`);
+  }
+
+  quickUpload(token: string, files: File[]): Observable<string[]> {
+    const form = new FormData();
+    files.forEach((f) => form.append('files', f));
+    return this.http.post<{ urls: string[] }>(`/api/quick/${encodeURIComponent(token)}/uploads`, form).pipe(map((r) => r.urls));
+  }
+
+  quickPublish(token: string, body: ListingRequest): Observable<ListingDetail> {
+    return this.http.post<ListingDetail>(`/api/quick/${encodeURIComponent(token)}/listings`, body);
+  }
+
+  quickIdentify(token: string, file: File): Observable<PartIdentification> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.post<PartIdentification>(`/api/quick/${encodeURIComponent(token)}/identify`, form);
+  }
+
+  identify(file: File): Observable<PartIdentification> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.post<PartIdentification>('/api/identify', form);
+  }
+
+  myPublishLink(): Observable<{ url: string; token: string }> {
+    return this.http.get<{ url: string; token: string }>('/api/me/publish-link');
+  }
+
+  adminPublishLink(userId: number): Observable<{ url: string; token: string }> {
+    return this.http.post<{ url: string; token: string }>(`/api/admin/users/${userId}/publish-link`, {});
   }
 
   createRequest(body: PartRequestCreate): Observable<PartRequest> {
