@@ -45,6 +45,8 @@ jobs:
             curl -4 -s -m 8 -o /dev/null -w "ipv4 %{http_code} %{time_total}s\n" https://graph.facebook.com/v19.0/me || echo "ipv4 echec"
             curl -6 -s -m 8 -o /dev/null -w "ipv6 %{http_code} %{time_total}s\n" https://graph.facebook.com/v19.0/me || echo "ipv6 echec"
             docker compose exec -T backend sh -c 'command -v wget >/dev/null && (wget -q -T 8 -O /dev/null https://graph.facebook.com/v19.0/me; echo "conteneur wget code $?") || echo "conteneur sans wget"' || true
+            curl -s -m 15 -X POST -H 'Content-Type: application/json' -d '{"accessToken":"EAAdiagtest"}' https://ferraille-tn.com/api/auth/facebook | cut -c1-200; echo
+            sleep 2
             docker compose logs --since 3h backend 2>&1 |  grep -E " ERROR |FBGRAPH" | tail -8 | cut -c1-300 | sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/[email]/g; s/[0-9]{8,}/[num]/g'
             echo "--- Aujourd hui (heure de Tunis) ---"
             docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
