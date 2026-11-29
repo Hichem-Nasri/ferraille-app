@@ -41,6 +41,8 @@ jobs:
               union all select 'contacts dates (total)', count(*) from contact_events
               union all select 'contacts dates aujourd''hui', count(*) from contact_events where created_at >= date_trunc('day', now());"
             docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "select channel, count(*) from contact_events group by 1 order by 2 desc;"
+            echo "--- Pub Facebook (src=fbads) ---"
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "select count(distinct visitor) as visiteurs, count(*) as pages, min(created_at) as premiere from page_visits where source = 'fbads';"
             echo "--- Graph FB depuis le VPS ---"
             curl -4 -s -m 8 -o /dev/null -w "ipv4 %{http_code} %{time_total}s\n" https://graph.facebook.com/v19.0/me || echo "ipv4 echec"
             curl -6 -s -m 8 -o /dev/null -w "ipv6 %{http_code} %{time_total}s\n" https://graph.facebook.com/v19.0/me || echo "ipv6 echec"
