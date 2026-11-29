@@ -1,0 +1,34 @@
+name: Rouvrir une demande
+
+on:
+  workflow_dispatch:
+    inputs:
+      nom:
+        description: "Nom (ou partie du nom) de l'auteur de la demande"
+        required: true
+
+jobs:
+  reopen:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Rouvrir la dernière demande fermée de cet auteur
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          NOM: ${{ github.event.inputs.nom }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: NOM
+          script: |
+            cd /opt/ferraille
+            CLEAN=$(printf '%s' "$NOM" | tr -cd '[:alnum:] -')
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              with cible as (
+                select r.id from part_requests r join users u on u.id = r.user_id
+                where r.status = 'CLOSED' and u.full_name ilike '%${CLEAN}%'
+                order by r.created_at desc limit 1)
+              update part_requests set status = 'OPEN' where id in (select id from cible)
+              returning id, make, model, status;"
