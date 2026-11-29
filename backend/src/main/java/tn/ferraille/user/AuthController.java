@@ -27,9 +27,12 @@ public class AuthController {
     @org.springframework.beans.factory.annotation.Value("${ferraille.facebook.group-url:}")
     private String facebookGroupUrl;
 
+    @org.springframework.beans.factory.annotation.Value("${ferraille.facebook.login-enabled:false}")
+    private boolean facebookLoginEnabled;
+
     @GetMapping("/api/auth/config")
     public AuthDtos.AuthConfig config() {
-        return new AuthDtos.AuthConfig(facebookClient.isConfigured() ? facebookClient.appId() : null,
+        return new AuthDtos.AuthConfig(facebookLoginEnabled && facebookClient.isConfigured() ? facebookClient.appId() : null,
                 facebookGroupUrl == null || facebookGroupUrl.isBlank() ? null : facebookGroupUrl, aiService.enabled());
     }
 

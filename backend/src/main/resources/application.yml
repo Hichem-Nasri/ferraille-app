@@ -49,6 +49,7 @@ ferraille:
   facebook:
     app-id: ${FACEBOOK_APP_ID:}
     app-secret: ${FACEBOOK_APP_SECRET:}
+    login-enabled: ${FACEBOOK_LOGIN_ENABLED:false}
     group-url: ${FACEBOOK_GROUP_URL:}
   ai:
     anthropic-key: ${ANTHROPIC_API_KEY:}

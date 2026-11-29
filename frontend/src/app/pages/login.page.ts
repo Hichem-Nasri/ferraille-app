@@ -22,18 +22,17 @@ import { PartIconComponent } from '../shared/part-icon.component';
         <p class="muted lead">Publie tes pièces gratuitement. Les acheteurs te contactent directement sur WhatsApp ou Messenger.</p>
       </div>
 
-      <button type="button" class="btn btn-block facebook" (click)="loginWithFacebook()" [disabled]="loading() || !facebookAppId()">
-        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.04V9.41c0-3.02 1.8-4.7 4.54-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.5c-1.5 0-1.96.93-1.96 1.89v2.26h3.33l-.53 3.5h-2.8V24C19.62 23.1 24 18.1 24 12.07z"/></svg>
-        {{ loading() ? 'Connexion…' : 'Continuer avec Facebook' }}
-      </button>
-      @if (configLoaded() && !facebookAppId()) {
-        <div class="notice warn">La connexion Facebook sera disponible très bientôt. En attendant, utilise ton e-mail.</div>
+      @if (facebookAppId()) {
+        <button type="button" class="btn btn-block facebook" (click)="loginWithFacebook()" [disabled]="loading()">
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.04V9.41c0-3.02 1.8-4.7 4.54-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.5c-1.5 0-1.96.93-1.96 1.89v2.26h3.33l-.53 3.5h-2.8V24C19.62 23.1 24 18.1 24 12.07z"/></svg>
+          {{ loading() ? 'Connexion…' : 'Continuer avec Facebook' }}
+        </button>
+        <span class="muted small center">Nous ne publions jamais rien sur ton compte Facebook.</span>
       }
-      <span class="muted small center">Nous ne publions jamais rien sur ton compte Facebook.</span>
 
       @if (error()) { <div class="error">{{ error() }}</div> }
 
-      @if (!emailOpen()) {
+      @if (!emailOpen() && configLoaded()) {
         <button type="button" class="link center" (click)="emailOpen.set(true)">Se connecter avec un e-mail</button>
       } @else {
         <form class="card card-pad stack form" (ngSubmit)="submit()" #f="ngForm">
@@ -46,7 +45,7 @@ import { PartIconComponent } from '../shared/part-icon.component';
             <input id="password" class="input" type="password" name="password" [(ngModel)]="password" required autocomplete="current-password">
           </div>
           <button type="submit" class="btn btn-primary btn-block" [disabled]="f.invalid || loading()">Se connecter</button>
-          <span class="muted small center">Pas de Facebook ? <a routerLink="/inscription" [queryParams]="{ retour: retour }">Créer un compte avec un e-mail</a></span>
+          <span class="muted small center">Pas encore de compte ? <a routerLink="/inscription" [queryParams]="{ retour: retour }">Créer un compte gratuit</a></span>
         </form>
       }
 
