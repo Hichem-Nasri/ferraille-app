@@ -1,0 +1,53 @@
+name: Envoyer une demande aux vendeurs
+
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: "Numéro de la demande"
+        required: true
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Préparer les envois aux vendeurs
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          RID: ${{ github.event.inputs.id }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: RID
+          script: |
+            cd /opt/ferraille
+            ID=$(printf '%s' "$RID" | tr -cd '0-9')
+            [ -n "$ID" ] || exit 1
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              with r as (select id, user_id, lower(trim(make)) as mk from part_requests where id = ${ID} and status = 'OPEN'),
+              s as (
+                select u.id as seller_id, r.id as request_id,
+                  case when lower(coalesce(u.makes, '')) like '%' || r.mk || '%' then 0
+                       when exists (select 1 from listings l join listing_fits f on f.listing_id = l.id
+                                    where l.seller_id = u.id and l.status = 'ACTIVE' and lower(f.make) = r.mk) then 1
+                       else 2 end as rang,
+                  (select count(*) from listings l where l.seller_id = u.id and l.status = 'ACTIVE') as nb
+                from users u cross join r
+                where u.role <> 'ADMIN' and u.id <> r.user_id
+                  and coalesce(u.email, '') not like '%@demo.ferraille.tn'
+                  and u.full_name <> 'Compte supprimé'
+                  and (coalesce(u.whatsapp, '') <> '' or coalesce(u.phone, '') <> '')
+                  and (lower(coalesce(u.makes, '')) like '%' || r.mk || '%'
+                       or exists (select 1 from listings l join listing_fits f on f.listing_id = l.id
+                                  where l.seller_id = u.id and l.status = 'ACTIVE' and lower(f.make) = r.mk)
+                       or u.seller_type = 'PRO')
+                order by rang, nb desc limit 20)
+              insert into request_dispatches (request_id, seller_id, token)
+              select request_id, seller_id, md5(random()::text || clock_timestamp()::text || seller_id::text) from s
+              on conflict (request_id, seller_id) do nothing;"
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              select count(*) as envois_prepares, count(sent_at) as deja_envoyes, count(answered_at) as reponses
+              from request_dispatches where request_id = ${ID};"
