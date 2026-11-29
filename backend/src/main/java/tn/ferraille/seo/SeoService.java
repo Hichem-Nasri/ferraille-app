@@ -177,7 +177,7 @@ public class SeoService {
                 .append(" · état : ").append(esc(conditionLabel(l.getCondition())))
                 .append(" · ").append(esc(l.getCity())).append("</p>");
         for (String photo : l.getPhotos()) {
-            body.append("<img src=\"").append(esc(photo)).append("\" alt=\"")
+            body.append("<img src=\"").append(esc(photo.replaceFirst("^(/uploads/.+/[0-9a-fA-F-]{36})\\.(?i:jpe?g|png)$", "$1_m.jpg"))).append("\" alt=\"")
                     .append(esc(l.getTitle() + " d'occasion")).append("\" loading=\"lazy\" width=\"440\">");
         }
         if (l.getDescription() != null && !l.getDescription().isBlank()) {

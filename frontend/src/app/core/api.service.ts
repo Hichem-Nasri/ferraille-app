@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, from, map, switchMap } from 'rxjs';
+import { shrinkImage } from './image-resize';
 import {
   AlertCounts,
   AdminDispatch,
@@ -88,9 +89,14 @@ export class ApiService {
   }
 
   uploadPhotos(files: File[]): Observable<string[]> {
-    const form = new FormData();
-    files.forEach((f) => form.append('files', f));
-    return this.http.post<{ urls: string[] }>('/api/uploads', form).pipe(map((r) => r.urls));
+    return from(Promise.all(files.map((f) => shrinkImage(f)))).pipe(
+      switchMap((small) => {
+        const form = new FormData();
+        small.forEach((f) => form.append('files', f));
+        return this.http.post<{ urls: string[] }>('/api/uploads', form);
+      }),
+      map((r) => r.urls),
+    );
   }
 
   shippingOptions(): Observable<CarrierOption[]> {

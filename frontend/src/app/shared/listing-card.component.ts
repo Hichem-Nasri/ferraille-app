@@ -5,17 +5,18 @@ import { categoryMeta } from '../core/labels';
 import { ListingSummary } from '../core/models';
 import { PartIconComponent } from './part-icon.component';
 import { TranslatePipe } from '../core/i18n';
+import { PhotoDirective } from './photo.directive';
 
 @Component({
   selector: 'fr-listing-card',
   standalone: true,
-  imports: [RouterLink, DinarPipe, PartIconComponent, TranslatePipe],
+  imports: [PhotoDirective, RouterLink, DinarPipe, PartIconComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a class="card listing" [routerLink]="['/piece', listing.id, listing.slug]">
       <div class="thumb" [style.background]="meta().tint" [style.color]="meta().tone">
         @if (listing.coverPhoto) {
-          <img [src]="listing.coverPhoto" [alt]="alt()" loading="lazy" decoding="async" width="200" height="128">
+          <img [frPhoto]="listing.coverPhoto" [alt]="alt()" loading="lazy" decoding="async" width="200" height="128">
         } @else {
           <fr-part-icon [name]="meta().icon" [size]="64" />
         }

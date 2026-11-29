@@ -7,11 +7,12 @@ import { ListingStatus, ListingSummary } from '../core/models';
 import { BottomNavComponent } from '../shared/bottom-nav.component';
 import { IconComponent } from '../shared/icon.component';
 import { PartIconComponent } from '../shared/part-icon.component';
+import { PhotoDirective } from '../shared/photo.directive';
 
 @Component({
   selector: 'fr-my-listings-page',
   standalone: true,
-  imports: [RouterLink, DinarPipe, IconComponent, PartIconComponent, BottomNavComponent],
+  imports: [PhotoDirective, RouterLink, DinarPipe, IconComponent, PartIconComponent, BottomNavComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -29,7 +30,7 @@ import { PartIconComponent } from '../shared/part-icon.component';
           @for (l of listings(); track l.id) {
             <div class="row item">
               <a class="thumb" [routerLink]="['/piece', l.id, l.slug]" [style.background]="meta(l).tint" [style.color]="meta(l).tone">
-                @if (l.coverPhoto) { <img [src]="l.coverPhoto" alt=""> } @else { <fr-part-icon [name]="meta(l).icon" [size]="28" [stroke]="3.5" /> }
+                @if (l.coverPhoto) { <img [frPhoto]="l.coverPhoto" alt="" loading="lazy" decoding="async"> } @else { <fr-part-icon [name]="meta(l).icon" [size]="28" [stroke]="3.5" /> }
               </a>
               <a class="stack grow info" [routerLink]="['/piece', l.id, l.slug]">
                 <span class="title">{{ l.title }}</span>

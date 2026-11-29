@@ -15,11 +15,12 @@ import { IconComponent } from '../shared/icon.component';
 import { ShareComponent } from '../shared/share.component';
 import { buildListingImage } from '../core/share-image';
 import { PartIconComponent } from '../shared/part-icon.component';
+import { PhotoDirective } from '../shared/photo.directive';
 
 @Component({
   selector: 'fr-listing-detail-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, DinarPipe, IconComponent, PartIconComponent, ShareComponent],
+  imports: [PhotoDirective, FormsModule, RouterLink, DinarPipe, IconComponent, PartIconComponent, ShareComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (error()) {
@@ -29,7 +30,7 @@ import { PartIconComponent } from '../shared/part-icon.component';
       <div class="detail">
       <div class="hero" [style.background]="meta().tint" [style.color]="meta().tone">
         @if (l.photos.length) {
-          <img [src]="l.photos[photoIndex()]" [alt]="l.title + ' — photo ' + (photoIndex() + 1)" fetchpriority="high">
+          <img [frPhoto]="l.photos[photoIndex()]" variant="m" [alt]="l.title + ' — photo ' + (photoIndex() + 1)" fetchpriority="high">
         } @else {
           <fr-part-icon [name]="meta().icon" [size]="180" [stroke]="1.6" />
         }

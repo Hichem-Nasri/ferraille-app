@@ -31,6 +31,7 @@ public class UploadController {
             "image/webp", "webp");
 
     private final FerrailleProperties properties;
+    private final ImageVariants imageVariants;
 
     public record UploadResponse(List<String> urls) {
     }
@@ -54,6 +55,7 @@ public class UploadController {
             try (InputStream in = file.getInputStream()) {
                 Files.copy(in, dir.resolve(name), StandardCopyOption.REPLACE_EXISTING);
             }
+            imageVariants.generate(dir.resolve(name));
             urls.add("/uploads/" + folder + "/" + name);
         }
         return new UploadResponse(urls);
