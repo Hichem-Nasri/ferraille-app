@@ -6,9 +6,11 @@ import { ApiService, errorMessage } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { FacebookService } from '../core/facebook.service';
 import { CATEGORIES, CITIES, CONDITIONS, MAKES } from '../core/labels';
-import { Category, PartCondition, User, VehicleFit } from '../core/models';
+import { Category, ListingRequest, PartCondition, User, VehicleFit } from '../core/models';
 import { IconComponent } from '../shared/icon.component';
 import { PartIconComponent } from '../shared/part-icon.component';
+
+const GUEST_TOKEN_KEY = 'ferraille.publishToken';
 
 @Component({
   selector: 'fr-sell-page',
@@ -181,36 +183,35 @@ import { PartIconComponent } from '../shared/part-icon.component';
     @if (accountOpen()) {
       <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="acc-title">
         <form class="sheet stack" (ngSubmit)="accountSubmit()" #af="ngForm">
-          <span id="acc-title" class="sheet-title">{{ accountMode() === 'register' ? 'Dernière étape : ton compte gratuit' : 'Connexion' }}</span>
-          <span class="muted small">Ton annonce est prête. {{ accountMode() === 'register' ? 'Crée ton compte en 30 secondes pour la publier et la gérer ensuite.' : 'Connecte-toi pour la publier.' }}</span>
-          @if (fbAppId()) {
-            <button type="button" class="btn fb-btn" (click)="facebookPublish()" [disabled]="saving()">Continuer avec Facebook et publier</button>
-            <span class="muted small or">ou avec ton e-mail</span>
-          }
-          @if (accountMode() === 'register') {
+          <span id="acc-title" class="sheet-title">{{ accountMode() === 'guest' ? 'Dernière étape : ton contact' : 'Connexion' }}</span>
+          <span class="muted small">{{ accountMode() === 'guest' ? 'Les acheteurs te contacteront directement sur WhatsApp. Pas besoin d’e-mail ni de mot de passe.' : 'Connecte-toi pour publier.' }}</span>
+          @if (accountMode() === 'guest') {
             <div class="field">
-              <label for="acc-name">Ton nom (ou celui de ta casse)</label>
-              <input id="acc-name" class="input" name="accName" [(ngModel)]="accName" required maxlength="120" autocomplete="name">
+              <label for="acc-name">Ton prénom (ou le nom de ta casse)</label>
+              <input id="acc-name" class="input" name="accName" [(ngModel)]="accName" required maxlength="60" autocomplete="name">
             </div>
-          }
-          <div class="field">
-            <label for="acc-email">E-mail</label>
-            <input id="acc-email" class="input" type="email" name="accEmail" [(ngModel)]="accEmail" required email autocomplete="email">
-          </div>
-          <div class="field">
-            <label for="acc-pass">Mot de passe{{ accountMode() === 'register' ? ' (8 caractères min.)' : '' }}</label>
-            <input id="acc-pass" class="input" type="password" name="accPassword" [(ngModel)]="accPassword" required minlength="8"
-                   [attr.autocomplete]="accountMode() === 'register' ? 'new-password' : 'current-password'">
-          </div>
-          @if (accountMode() === 'register') {
+            <div class="field">
+              <label for="acc-wa">Ton numéro WhatsApp</label>
+              <input id="acc-wa" class="input" type="tel" name="accWhatsapp" [(ngModel)]="accWhatsapp" required
+                     pattern="^[+0-9 ]{8,20}$" inputmode="tel" placeholder="Ex : 22 123 456" autocomplete="tel">
+            </div>
             <label class="row check small"><input type="checkbox" name="accPro" [(ngModel)]="accPro"> Je suis une casse / un professionnel</label>
+          } @else {
+            <div class="field">
+              <label for="acc-email">E-mail</label>
+              <input id="acc-email" class="input" type="email" name="accEmail" [(ngModel)]="accEmail" required email autocomplete="email">
+            </div>
+            <div class="field">
+              <label for="acc-pass">Mot de passe</label>
+              <input id="acc-pass" class="input" type="password" name="accPassword" [(ngModel)]="accPassword" required minlength="8" autocomplete="current-password">
+            </div>
           }
           @if (accountError()) { <div class="error">{{ accountError() }}</div> }
           <button type="submit" class="btn btn-lime" [disabled]="af.invalid || saving()">
-            {{ saving() ? 'Publication…' : (accountMode() === 'register' ? 'Créer mon compte et publier' : 'Me connecter et publier') }}
+            {{ saving() ? 'Publication…' : (accountMode() === 'guest' ? 'Publier mon annonce' : 'Me connecter et publier') }}
           </button>
-          <button type="button" class="link" (click)="accountMode.set(accountMode() === 'register' ? 'login' : 'register')">
-            {{ accountMode() === 'register' ? 'J’ai déjà un compte' : 'Créer un compte' }}
+          <button type="button" class="link" (click)="accountMode.set(accountMode() === 'guest' ? 'login' : 'guest')">
+            {{ accountMode() === 'guest' ? 'J’ai déjà un compte avec e-mail' : 'Publier sans compte' }}
           </button>
           <button type="button" class="btn btn-ghost" (click)="accountOpen.set(false)" [disabled]="saving()">Revenir à l'annonce</button>
         </form>
@@ -393,12 +394,13 @@ export class SellPage implements OnInit {
   private readonly facebook = inject(FacebookService);
   readonly fbAppId = signal<string | null>(null);
   readonly accountOpen = signal(false);
-  readonly accountMode = signal<'register' | 'login'>('register');
+  readonly accountMode = signal<'guest' | 'login'>('guest');
   readonly accountError = signal<string | null>(null);
   accName = '';
   accEmail = '';
   accPassword = '';
   accPro = false;
+  accWhatsapp = '';
   private readonly pendingFiles = new Map<string, File>();
 
   submit(): void {
@@ -406,7 +408,13 @@ export class SellPage implements OnInit {
       return;
     }
     if (!this.auth.isLoggedIn()) {
+      const saved = this.savedGuestToken();
+      if (saved) {
+        this.publishAsGuest(saved);
+        return;
+      }
       this.accountError.set(null);
+      this.accWhatsapp = this.accWhatsapp || this.whatsapp.trim();
       this.accountOpen.set(true);
       return;
     }
@@ -439,20 +447,34 @@ export class SellPage implements OnInit {
   }
 
   accountSubmit(): void {
-    this.saving.set(true);
     this.accountError.set(null);
-    const call =
-      this.accountMode() === 'register'
-        ? this.auth.register({
-            fullName: this.accName.trim(),
-            email: this.accEmail.trim(),
-            password: this.accPassword,
-            city: this.city,
-            sellerType: this.accPro ? 'PRO' : 'PARTICULIER',
-            shopName: this.accPro ? this.accName.trim() : undefined,
-          })
-        : this.auth.login(this.accEmail.trim(), this.accPassword);
-    call.subscribe({
+    if (this.accountMode() === 'guest') {
+      this.saving.set(true);
+      this.api
+        .startGuestSeller({
+          name: this.accName.trim(),
+          whatsapp: this.accWhatsapp.trim(),
+          city: this.city || undefined,
+          shopName: this.accPro ? this.accName.trim() : undefined,
+        })
+        .subscribe({
+          next: (link) => {
+            try {
+              localStorage.setItem(GUEST_TOKEN_KEY, link.token);
+            } catch {
+              /* stockage indisponible */
+            }
+            this.publishAsGuest(link.token);
+          },
+          error: (e) => {
+            this.saving.set(false);
+            this.accountError.set(errorMessage(e));
+          },
+        });
+      return;
+    }
+    this.saving.set(true);
+    this.auth.login(this.accEmail.trim(), this.accPassword).subscribe({
       next: () => {
         this.accountOpen.set(false);
         this.publish();
@@ -462,6 +484,71 @@ export class SellPage implements OnInit {
         this.accountError.set(errorMessage(e));
       },
     });
+  }
+
+  private savedGuestToken(): string | null {
+    try {
+      return localStorage.getItem(GUEST_TOKEN_KEY);
+    } catch {
+      return null;
+    }
+  }
+
+  private publishAsGuest(token: string): void {
+    const category = this.category();
+    if (!category) {
+      return;
+    }
+    this.saving.set(true);
+    this.error.set(null);
+    const current = this.photos();
+    const files = current.map((url) => this.pendingFiles.get(url)).filter((f): f is File => !!f);
+    const photos$ = files.length
+      ? this.api.quickUpload(token, files).pipe(
+          switchMap((urls) => {
+            let k = 0;
+            return of(current.map((url) => (this.pendingFiles.has(url) ? urls[k++] ?? url : url)));
+          }),
+        )
+      : of(current);
+    photos$
+      .pipe(switchMap((photos) => this.api.quickPublish(token, this.listingBody(category, photos))))
+      .subscribe({
+        next: (l) => {
+          this.pendingFiles.forEach((_, url) => URL.revokeObjectURL(url));
+          this.pendingFiles.clear();
+          this.accountOpen.set(false);
+          this.router.navigate(['/piece', l.id, l.slug], { queryParams: { publiee: 1 } });
+        },
+        error: (e) => {
+          this.saving.set(false);
+          if (e?.status === 404) {
+            try {
+              localStorage.removeItem(GUEST_TOKEN_KEY);
+            } catch {
+              /* stockage indisponible */
+            }
+            this.accountOpen.set(true);
+          }
+          this.accountError.set(errorMessage(e));
+          this.error.set(errorMessage(e));
+        },
+      });
+  }
+
+  private listingBody(category: Category, photos: string[]): ListingRequest {
+    return {
+      title: this.title,
+      description: this.description || undefined,
+      category,
+      condition: this.condition(),
+      price: this.price && this.price >= 5 ? this.price : null,
+      negotiable: this.negotiable,
+      city: this.city,
+      oemReference: this.oemReference || undefined,
+      photos,
+      fits: this.fits(),
+    };
   }
 
   private uploadPending(): Observable<string[]> {
@@ -484,7 +571,6 @@ export class SellPage implements OnInit {
 
   private publish(): void {
     const category = this.category();
-    const price = this.price && this.price >= 5 ? this.price : null;
     if (!category) {
       return;
     }
@@ -492,18 +578,7 @@ export class SellPage implements OnInit {
     this.error.set(null);
     this.ensureContact()
       .pipe(switchMap(() => this.uploadPending()))
-      .pipe(switchMap((photos) => this.api.createListing({
-        title: this.title,
-        description: this.description || undefined,
-        category,
-        condition: this.condition(),
-        price,
-        negotiable: this.negotiable,
-        city: this.city,
-        oemReference: this.oemReference || undefined,
-        photos,
-        fits: this.fits(),
-      })))
+      .pipe(switchMap((photos) => this.api.createListing(this.listingBody(category, photos))))
       .subscribe({
         next: (l) => this.router.navigate(['/piece', l.id, l.slug]),
         error: (e) => {

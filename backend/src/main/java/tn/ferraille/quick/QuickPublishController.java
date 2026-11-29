@@ -9,6 +9,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.http.HttpStatus;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -43,6 +50,12 @@ public class QuickPublishController {
     }
 
     public record PublishLink(String url, String token) {
+    }
+
+    public record GuestStart(@NotBlank @Size(max = 60) String name,
+                             @NotBlank @Pattern(regexp = "^[+0-9 ]{8,20}$", message = "Numéro WhatsApp invalide") String whatsapp,
+                             @Size(max = 80) String city,
+                             @Size(max = 120) String shopName) {
     }
 
     private final JdbcTemplate jdbc;
@@ -95,6 +108,38 @@ public class QuickPublishController {
         String forwarded = request.getHeader("X-Forwarded-For");
         String ip = forwarded != null && !forwarded.isBlank() ? forwarded.split(",")[0].trim() : request.getRemoteAddr();
         return aiService.identify(file, "ip:" + ip);
+    }
+
+    /**
+     * Crée un compte vendeur sans e-mail ni mot de passe, identifié par son WhatsApp,
+     * et renvoie son lien personnel de publication.
+     */
+    @PostMapping("/api/quick/start")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PublishLink startAsGuest(@Valid @RequestBody GuestStart body) {
+        String digits = body.whatsapp().replaceAll("\\D", "");
+        if (digits.length() < 8) {
+            throw ApiException.badRequest("Numéro WhatsApp invalide");
+        }
+        Long recent = jdbc.queryForObject(
+                "select count(*) from users where email is null and password_hash is null and facebook_id is null"
+                        + " and created_at >= now() - interval '1 hour'", Long.class);
+        if (recent != null && recent >= 30) {
+            throw ApiException.badRequest("Trop d'inscriptions en ce moment, réessaie dans un moment.");
+        }
+        Long sameNumber = jdbc.queryForObject(
+                "select count(*) from users where regexp_replace(coalesce(whatsapp, ''), '\\D', '', 'g') = ?"
+                        + " and created_at >= now() - interval '1 day'", Long.class, digits);
+        if (sameNumber != null && sameNumber >= 3) {
+            throw ApiException.badRequest("Ce numéro a déjà été utilisé aujourd'hui. Utilise le lien reçu la première fois.");
+        }
+        boolean pro = body.shopName() != null && !body.shopName().isBlank();
+        String city = body.city() == null || body.city().isBlank() ? null : body.city().trim();
+        Long id = jdbc.queryForObject(
+                "insert into users (full_name, whatsapp, city, seller_type, shop_name, role) values (?, ?, ?, ?, ?, 'USER') returning id",
+                Long.class, body.name().trim(), body.whatsapp().trim(), city, pro ? "PRO" : "PARTICULIER",
+                pro ? body.shopName().trim() : null);
+        return link(id);
     }
 
     @GetMapping("/api/me/publish-link")

@@ -189,10 +189,19 @@ export class ApiService {
     return this.http.get<QuickSeller>(`/api/quick/${encodeURIComponent(token)}`);
   }
 
+  startGuestSeller(body: { name: string; whatsapp: string; city?: string; shopName?: string }): Observable<{ url: string; token: string }> {
+    return this.http.post<{ url: string; token: string }>('/api/quick/start', body);
+  }
+
   quickUpload(token: string, files: File[]): Observable<string[]> {
-    const form = new FormData();
-    files.forEach((f) => form.append('files', f));
-    return this.http.post<{ urls: string[] }>(`/api/quick/${encodeURIComponent(token)}/uploads`, form).pipe(map((r) => r.urls));
+    return from(Promise.all(files.map((f) => shrinkImage(f)))).pipe(
+      switchMap((small) => {
+        const form = new FormData();
+        small.forEach((f) => form.append('files', f));
+        return this.http.post<{ urls: string[] }>(`/api/quick/${encodeURIComponent(token)}/uploads`, form);
+      }),
+      map((r) => r.urls),
+    );
   }
 
   quickPublish(token: string, body: ListingRequest): Observable<ListingDetail> {
