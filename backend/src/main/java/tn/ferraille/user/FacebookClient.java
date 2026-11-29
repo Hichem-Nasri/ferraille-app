@@ -1,10 +1,13 @@
 package tn.ferraille.user;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import tn.ferraille.common.ApiException;
@@ -19,6 +22,8 @@ public class FacebookClient {
 
     public record FacebookProfile(String id, String name, String email, String pictureUrl) {
     }
+
+    private static final Logger log = LoggerFactory.getLogger(FacebookClient.class);
 
     private static final String GRAPH = "https://graph.facebook.com/v19.0";
 
@@ -70,7 +75,16 @@ public class FacebookClient {
             String email = me.path("email").asText(null);
             return new FacebookProfile(me.path("id").asText(), me.path("name").asText(null),
                     email == null || email.isBlank() ? null : email, picture);
+        } catch (HttpStatusCodeException e) {
+            String body = e.getResponseBodyAsString();
+            log.warn("FBGRAPH status={} body={}", e.getStatusCode().value(),
+                    body.length() > 300 ? body.substring(0, 300) : body);
+            if (e.getStatusCode().is4xxClientError()) {
+                throw new ApiException(HttpStatus.UNAUTHORIZED, "Connexion Facebook refusée, réessaie");
+            }
+            throw new ApiException(HttpStatus.BAD_GATEWAY, "Facebook ne répond pas, réessaie dans un instant");
         } catch (RestClientException e) {
+            log.warn("FBGRAPH network error={}", e.getClass().getSimpleName() + ": " + e.getMessage());
             throw new ApiException(HttpStatus.BAD_GATEWAY, "Facebook ne répond pas, réessaie dans un instant");
         }
     }
