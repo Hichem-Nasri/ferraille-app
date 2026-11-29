@@ -213,6 +213,10 @@ export class ApiService {
     return this.http.post<{ url: string; token: string }>(`/api/admin/users/${userId}/publish-link`, {});
   }
 
+  createQuickRequest(body: PartRequestCreate & { name: string; whatsapp: string }): Observable<PartRequest> {
+    return this.http.post<PartRequest>('/api/requests/quick', body);
+  }
+
   createRequest(body: PartRequestCreate): Observable<PartRequest> {
     return this.http.post<PartRequest>('/api/requests', body);
   }

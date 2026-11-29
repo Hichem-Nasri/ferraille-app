@@ -17,11 +17,12 @@ import { BottomNavComponent } from '../shared/bottom-nav.component';
 import { IconComponent } from '../shared/icon.component';
 import { ListingCardComponent } from '../shared/listing-card.component';
 import { PartIconComponent } from '../shared/part-icon.component';
+import { QuickRequestComponent } from '../shared/quick-request.component';
 
 @Component({
   selector: 'fr-home-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslatePipe, IconComponent, PartIconComponent, ListingCardComponent, BottomNavComponent],
+  imports: [FormsModule, RouterLink, TranslatePipe, IconComponent, PartIconComponent, ListingCardComponent, BottomNavComponent, QuickRequestComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page wide">
@@ -66,6 +67,8 @@ import { PartIconComponent } from '../shared/part-icon.component';
         <button type="button" class="link" (click)="garageOpen.set(true)">{{ (garage.vehicle() ? 'Changer' : 'Ajouter') | t }}</button>
       </div>
       </div>
+
+      <fr-quick-request />
 
       @if (garageOpen()) {
         <form class="card card-pad garage-form" (ngSubmit)="saveGarage()">

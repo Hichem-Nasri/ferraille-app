@@ -70,6 +70,18 @@ public class CommunityController {
         return view;
     }
 
+    @PostMapping("/requests/quick")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PartRequestView createQuick(@Valid @RequestBody CommunityDtos.QuickRequestCreate body) {
+        PartRequestView view = service.createQuickRequest(body);
+        try {
+            dispatchService.dispatch(view.id());
+        } catch (RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger(CommunityController.class).warn("Dispatch impossible pour la demande {}", view.id(), e);
+        }
+        return view;
+    }
+
     @PostMapping("/requests/{id}/close")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void close(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id) {

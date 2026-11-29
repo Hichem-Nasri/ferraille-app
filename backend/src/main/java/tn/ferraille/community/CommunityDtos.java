@@ -23,6 +23,16 @@ public final class CommunityDtos {
                                     @Size(max = 80) String city) {
     }
 
+    public record QuickRequestCreate(@NotBlank @Size(max = 60) String make,
+                                     @NotBlank @Size(max = 60) String model,
+                                     @Min(1950) @Max(2100) Integer year,
+                                     Category category,
+                                     @NotBlank @Size(min = 3, max = 500) String description,
+                                     @Size(max = 80) String city,
+                                     @NotBlank @Size(max = 60) String name,
+                                     @NotBlank @jakarta.validation.constraints.Pattern(regexp = "^[+0-9 ]{8,20}$", message = "Numéro WhatsApp invalide") String whatsapp) {
+    }
+
     public record RequestAuthor(Long id, String displayName, String avatarUrl, String phone, String whatsapp,
                                 String facebookUrl) {
         static RequestAuthor from(User u) {

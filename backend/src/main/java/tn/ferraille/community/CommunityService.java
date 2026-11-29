@@ -114,6 +114,48 @@ public class CommunityService {
         return PartRequestView.from(requestRepository.save(r), userId);
     }
 
+    /**
+     * Crée une demande de pièce sans compte : le visiteur laisse son nom et son WhatsApp,
+     * un compte invité est réutilisé ou créé pour ce numéro.
+     */
+    @Transactional
+    public PartRequestView createQuickRequest(CommunityDtos.QuickRequestCreate body) {
+        String digits = body.whatsapp().replaceAll("\\D", "");
+        if (digits.length() < 8) {
+            throw ApiException.badRequest("Numéro WhatsApp invalide");
+        }
+        List<?> found = em.createNativeQuery("""
+                        select id from users
+                        where regexp_replace(coalesce(whatsapp, ''), '\\D', '', 'g') = :digits
+                          and email is null and facebook_id is null and password_hash is null
+                        order by id limit 1""")
+                .setParameter("digits", digits)
+                .getResultList();
+        User user;
+        if (found.isEmpty()) {
+            user = new User();
+            user.setFullName(body.name().trim());
+            user.setWhatsapp(body.whatsapp().trim());
+            user.setSellerType(SellerType.PARTICULIER);
+            if (notBlank(body.city())) {
+                user.setCity(body.city().trim());
+            }
+            user = userRepository.save(user);
+        } else {
+            user = userRepository.findById(((Number) found.get(0)).longValue())
+                    .orElseThrow(() -> ApiException.notFound("Utilisateur introuvable"));
+            Number recent = (Number) em.createNativeQuery(
+                            "select count(*) from part_requests where user_id = :id and created_at >= now() - interval '1 day'")
+                    .setParameter("id", user.getId())
+                    .getSingleResult();
+            if (recent.longValue() >= 3) {
+                throw ApiException.badRequest("Tu as déjà envoyé 3 demandes aujourd'hui. Réessaie demain.");
+            }
+        }
+        return createRequest(user.getId(), new PartRequestCreate(body.make(), body.model(), body.year(),
+                body.category(), body.description(), body.city()));
+    }
+
     @Transactional
     public void closeRequest(Long userId, boolean admin, Long id) {
         PartRequest r = requestRepository.findById(id).orElseThrow(() -> ApiException.notFound("Demande introuvable"));

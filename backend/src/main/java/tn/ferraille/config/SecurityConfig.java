@@ -44,6 +44,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/r/*", "/api/quick/*", "/api/quick/*/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/identify").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/requests/{id:\\d+}/offers", "/api/requests/offer-counts").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/requests/quick").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/requests", "/api/casses", "/api/vehicles", "/api/sellers/{id:\\d+}", "/api/sellers/{id:\\d+}/reviews").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
