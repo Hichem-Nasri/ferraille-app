@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, OnDestroy, Output, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { of, switchMap } from 'rxjs';
+import { Observable, of, switchMap } from 'rxjs';
 import { ApiService, errorMessage } from '../core/api.service';
+import { AuthService } from '../core/auth.service';
 import { CATEGORIES, MAKES } from '../core/labels';
 import { Category } from '../core/models';
 import { modelsFor, parseListingText } from '../core/quick-parse';
@@ -85,15 +86,18 @@ export const GUEST_TOKEN_KEY = 'ferraille.publishToken';
         </section>
 
         <section class="card card-pad stack">
-          <span class="step"><b>3</b> {{ token ? 'Ville' : 'Ton contact' }}</span>
-          @if (!token) {
+          <span class="step"><b>3</b> {{ needsGuestContact() || needsUserWhatsapp() ? 'Ton contact' : 'Ville' }}</span>
+          @if (needsUserWhatsapp()) {
+            <input class="input" type="tel" name="userWhatsapp" [(ngModel)]="whatsapp" placeholder="Ton WhatsApp (ex : 22 123 456)" inputmode="tel" autocomplete="tel">
+          }
+          @if (needsGuestContact()) {
             <div class="row two">
               <input class="input" name="name" [(ngModel)]="name" placeholder="Prénom ou nom de ta casse" maxlength="60" autocomplete="name">
               <input class="input" type="tel" name="whatsapp" [(ngModel)]="whatsapp" placeholder="WhatsApp (ex : 22 123 456)" inputmode="tel" autocomplete="tel">
             </div>
           }
           <input class="input" name="city" [(ngModel)]="city" placeholder="Ville (ex : Tunis, Sfax…)" maxlength="80">
-          @if (!token) {
+          @if (needsGuestContact()) {
             <label class="row check small"><input type="checkbox" name="pro" [(ngModel)]="pro"> Je suis une casse / un professionnel</label>
           }
         </section>
@@ -104,7 +108,9 @@ export const GUEST_TOKEN_KEY = 'ferraille.publishToken';
         </button>
         <div class="row links">
           <button type="button" class="link" (click)="detailed.emit()">Formulaire détaillé</button>
-          <a class="link" routerLink="/connexion" [queryParams]="{ redirect: '/vendre' }">J'ai déjà un compte</a>
+          @if (!auth.isLoggedIn()) {
+            <a class="link" routerLink="/connexion" [queryParams]="{ redirect: '/vendre' }">J'ai déjà un compte</a>
+          }
         </div>
       }
     </div>
@@ -137,6 +143,7 @@ export class SellExpressComponent implements OnDestroy {
   @Output() readonly detailed = new EventEmitter<void>();
 
   private readonly api = inject(ApiService);
+  readonly auth = inject(AuthService);
 
   readonly makes = MAKES;
   readonly categories = CATEGORIES;
@@ -156,8 +163,17 @@ export class SellExpressComponent implements OnDestroy {
   price: number | null = null;
   name = '';
   whatsapp = '';
-  city = '';
+  city = this.auth.user()?.city ?? '';
   pro = false;
+
+  needsGuestContact(): boolean {
+    return !this.auth.isLoggedIn() && !this.token;
+  }
+
+  needsUserWhatsapp(): boolean {
+    const user = this.auth.user();
+    return !!user && !user.hasContact;
+  }
 
   ngOnDestroy(): void {
     this.previews().forEach((u) => URL.revokeObjectURL(u));
@@ -218,11 +234,19 @@ export class SellExpressComponent implements OnDestroy {
       this.error.set('Indique la marque et le modèle de la voiture.');
       return;
     }
-    if (!this.token && (!this.name.trim() || !/^[+0-9 ]{8,20}$/.test(this.whatsapp.trim()))) {
+    if (this.needsGuestContact() && (!this.name.trim() || !/^[+0-9 ]{8,20}$/.test(this.whatsapp.trim()))) {
       this.error.set('Indique ton prénom et un numéro WhatsApp valide.');
       return;
     }
+    if (this.needsUserWhatsapp() && !/^[+0-9 ]{8,20}$/.test(this.whatsapp.trim())) {
+      this.error.set('Indique un numéro WhatsApp valide pour que les acheteurs te contactent.');
+      return;
+    }
     this.busy.set(true);
+    if (this.auth.isLoggedIn()) {
+      this.publishAsUser();
+      return;
+    }
     const token$ = this.token
       ? of(this.token)
       : this.api
@@ -283,6 +307,63 @@ export class SellExpressComponent implements OnDestroy {
           this.error.set(errorMessage(e));
         },
       });
+  }
+
+  private body(photos: string[]) {
+    return {
+      title: (this.title || this.text).trim().slice(0, 140),
+      description: this.text.trim(),
+      category: this.category,
+      condition: 'BON' as const,
+      price: this.price && this.price > 0 ? this.price : null,
+      negotiable: true,
+      city: this.city.trim() || 'Tunis',
+      oemReference: '',
+      photos,
+      fits: [{ make: this.make, model: this.model.trim(), yearFrom: null, yearTo: null }],
+    };
+  }
+
+  private publishAsUser(): void {
+    this.ensureContact()
+      .pipe(
+        switchMap(() => this.api.uploadPhotos(this.files)),
+        switchMap((photos) => this.api.createListing(this.body(photos))),
+      )
+      .subscribe({
+        next: (l) => {
+          this.busy.set(false);
+          this.done.set({ id: l.id, slug: l.slug });
+          window.scrollTo({ top: 0 });
+        },
+        error: (e) => {
+          this.busy.set(false);
+          this.error.set(errorMessage(e));
+        },
+      });
+  }
+
+  private ensureContact(): Observable<unknown> {
+    const user = this.auth.user();
+    if (!user || user.hasContact) {
+      return of(null);
+    }
+    return this.api
+      .updateProfile({
+        fullName: user.fullName,
+        phone: user.phone,
+        whatsapp: this.whatsapp.trim(),
+        facebookUrl: user.facebookUrl,
+        city: user.city ?? (this.city.trim() || 'Tunis'),
+        sellerType: user.sellerType,
+        shopName: user.shopName,
+      })
+      .pipe(
+        switchMap((updated) => {
+          this.auth.setUser(updated);
+          return of(updated);
+        }),
+      );
   }
 
   another(): void {

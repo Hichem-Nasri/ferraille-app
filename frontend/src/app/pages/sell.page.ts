@@ -399,7 +399,7 @@ export class SellPage implements OnInit {
   private readonly facebook = inject(FacebookService);
   readonly fbAppId = signal<string | null>(null);
   readonly accountOpen = signal(false);
-  readonly expressMode = signal(!this.auth.isLoggedIn());
+  readonly expressMode = signal(true);
   readonly accountMode = signal<'guest' | 'login'>('guest');
   readonly accountError = signal<string | null>(null);
   accName = '';
