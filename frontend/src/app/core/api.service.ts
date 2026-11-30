@@ -190,7 +190,13 @@ export class ApiService {
   }
 
   startGuestSeller(body: { name: string; whatsapp: string; city?: string; shopName?: string }): Observable<{ url: string; token: string }> {
-    return this.http.post<{ url: string; token: string }>('/api/quick/start', body);
+    let source: string | undefined;
+    try {
+      source = sessionStorage.getItem('ferraille.src') ?? undefined;
+    } catch {
+      source = undefined;
+    }
+    return this.http.post<{ url: string; token: string }>('/api/quick/start', { ...body, source });
   }
 
   quickUpload(token: string, files: File[]): Observable<string[]> {

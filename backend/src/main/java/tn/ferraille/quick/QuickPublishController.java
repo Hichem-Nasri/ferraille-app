@@ -55,7 +55,8 @@ public class QuickPublishController {
     public record GuestStart(@NotBlank @Size(max = 60) String name,
                              @NotBlank @Pattern(regexp = "^[+0-9 ]{8,20}$", message = "Numéro WhatsApp invalide") String whatsapp,
                              @Size(max = 80) String city,
-                             @Size(max = 120) String shopName) {
+                             @Size(max = 120) String shopName,
+                             @Size(max = 60) String source) {
     }
 
     private final JdbcTemplate jdbc;
@@ -135,10 +136,12 @@ public class QuickPublishController {
         }
         boolean pro = body.shopName() != null && !body.shopName().isBlank();
         String city = body.city() == null || body.city().isBlank() ? null : body.city().trim();
+        String source = body.source() == null ? null : body.source().replaceAll("[^A-Za-z0-9_-]", "");
         Long id = jdbc.queryForObject(
-                "insert into users (full_name, whatsapp, city, seller_type, shop_name, role) values (?, ?, ?, ?, ?, 'USER') returning id",
+                "insert into users (full_name, whatsapp, city, seller_type, shop_name, role, signup_source)"
+                        + " values (?, ?, ?, ?, ?, 'USER', ?) returning id",
                 Long.class, body.name().trim(), body.whatsapp().trim(), city, pro ? "PRO" : "PARTICULIER",
-                pro ? body.shopName().trim() : null);
+                pro ? body.shopName().trim() : null, source == null || source.isBlank() ? null : source);
         return link(id);
     }
 
