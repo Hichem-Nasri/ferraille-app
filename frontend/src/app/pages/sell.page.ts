@@ -7,6 +7,7 @@ import { AuthService } from '../core/auth.service';
 import { FacebookService } from '../core/facebook.service';
 import { CATEGORIES, CITIES, CONDITIONS, MAKES } from '../core/labels';
 import { Category, ListingRequest, PartCondition, User, VehicleFit } from '../core/models';
+import { SellExpressComponent } from '../shared/sell-express.component';
 import { IconComponent } from '../shared/icon.component';
 import { PartIconComponent } from '../shared/part-icon.component';
 
@@ -15,9 +16,12 @@ const GUEST_TOKEN_KEY = 'ferraille.publishToken';
 @Component({
   selector: 'fr-sell-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, IconComponent, PartIconComponent],
+  imports: [FormsModule, RouterLink, IconComponent, PartIconComponent, SellExpressComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @if (expressMode()) {
+      <fr-sell-express (detailed)="expressMode.set(false)" />
+    } @else {
     <form class="page" (ngSubmit)="submit()" #f="ngForm">
       <div class="row between">
         <a class="icon-btn" routerLink="/" aria-label="Fermer"><fr-icon name="close" /></a>
@@ -217,6 +221,7 @@ const GUEST_TOKEN_KEY = 'ferraille.publishToken';
         </form>
       </div>
     }
+    }
   `,
   styles: `
     .overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); z-index: 100; display: flex; align-items: flex-end; justify-content: center; }
@@ -394,6 +399,7 @@ export class SellPage implements OnInit {
   private readonly facebook = inject(FacebookService);
   readonly fbAppId = signal<string | null>(null);
   readonly accountOpen = signal(false);
+  readonly expressMode = signal(!this.auth.isLoggedIn());
   readonly accountMode = signal<'guest' | 'login'>('guest');
   readonly accountError = signal<string | null>(null);
   accName = '';

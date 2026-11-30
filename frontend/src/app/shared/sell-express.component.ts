@@ -1,0 +1,306 @@
+import { ChangeDetectionStrategy, Component, EventEmitter, OnDestroy, Output, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { of, switchMap } from 'rxjs';
+import { ApiService, errorMessage } from '../core/api.service';
+import { CATEGORIES, MAKES } from '../core/labels';
+import { Category } from '../core/models';
+import { modelsFor, parseListingText } from '../core/quick-parse';
+import { IconComponent } from './icon.component';
+
+export const GUEST_TOKEN_KEY = 'ferraille.publishToken';
+
+@Component({
+  selector: 'fr-sell-express',
+  standalone: true,
+  imports: [FormsModule, RouterLink, IconComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="page stack express">
+      @if (done(); as d) {
+        <div class="card card-pad stack ok">
+          <span class="big">✅ Ton annonce est en ligne&nbsp;!</span>
+          <span class="muted">Les acheteurs vont te contacter directement sur WhatsApp.</span>
+          <a class="btn btn-ghost" [routerLink]="['/piece', d.id, d.slug]">Voir mon annonce</a>
+          <button type="button" class="btn btn-lime" (click)="another()">📸 Publier une autre pièce</button>
+          <span class="muted small">Garde ce téléphone : la prochaine fois, tu n'auras plus besoin de remettre ton numéro.</span>
+        </div>
+      } @else {
+        <div class="stack head">
+          <h1 class="h1">Vends ta pièce gratuitement</h1>
+          <span class="muted">3 étapes, sans e-mail, sans commission.</span>
+        </div>
+
+        <section class="card card-pad stack">
+          <span class="step"><b>1</b> Photos de la pièce</span>
+          <div class="photos">
+            @for (p of previews(); track p; let i = $index) {
+              <div class="photo">
+                <img [src]="p" alt="">
+                <button type="button" class="remove" (click)="removePhoto(i)" [attr.aria-label]="'Retirer la photo ' + (i + 1)">×</button>
+              </div>
+            }
+            @if (previews().length < 8) {
+              <label class="add" [class.empty]="!previews().length">
+                <input type="file" accept="image/*" multiple (change)="onFiles($event)" hidden>
+                <fr-icon name="camera" [size]="previews().length ? 26 : 34" />
+                <span>{{ previews().length ? 'Ajouter' : 'Prendre ou choisir des photos' }}</span>
+              </label>
+            }
+          </div>
+        </section>
+
+        <section class="card card-pad stack">
+          <span class="step"><b>2</b> Décris ta pièce en une ligne</span>
+          <input class="input big-input" name="text" [(ngModel)]="text" (ngModelChange)="onText()" maxlength="140"
+                 placeholder="Ex : moteur golf 4 1.6 essence 600 dt" autocomplete="off">
+          @if (text.trim().length > 2) {
+            <div class="chips">
+              <span class="chip" [class.miss]="!make">Marque : {{ make || '?' }}</span>
+              <span class="chip" [class.miss]="!model">Modèle : {{ model || '?' }}</span>
+              <span class="chip">Catégorie : {{ categoryLabel() }}</span>
+              <span class="chip">Prix : {{ price ? price + ' DT' : 'à discuter' }}</span>
+            </div>
+          }
+          @if (text.trim().length > 2 && (!make || !model)) {
+            <div class="row two">
+              <select class="input" name="make" [(ngModel)]="make" (ngModelChange)="onMake()">
+                <option value="">Marque</option>
+                @for (m of makes; track m) { <option [value]="m">{{ m }}</option> }
+              </select>
+              <input class="input" name="model" [(ngModel)]="model" placeholder="Modèle" maxlength="60" [attr.list]="'express-models'">
+              <datalist id="express-models">
+                @for (m of models(); track m) { <option [value]="m"></option> }
+              </datalist>
+            </div>
+          }
+          @if (text.trim().length > 2) {
+            <div class="row two">
+              <select class="input" name="category" [(ngModel)]="category">
+                @for (c of categories; track c.value) { <option [value]="c.value">{{ c.label }}</option> }
+              </select>
+              <input class="input" type="number" name="price" [(ngModel)]="price" placeholder="Prix (DT)" min="0" inputmode="numeric">
+            </div>
+          }
+        </section>
+
+        <section class="card card-pad stack">
+          <span class="step"><b>3</b> {{ token ? 'Ville' : 'Ton contact' }}</span>
+          @if (!token) {
+            <div class="row two">
+              <input class="input" name="name" [(ngModel)]="name" placeholder="Prénom ou nom de ta casse" maxlength="60" autocomplete="name">
+              <input class="input" type="tel" name="whatsapp" [(ngModel)]="whatsapp" placeholder="WhatsApp (ex : 22 123 456)" inputmode="tel" autocomplete="tel">
+            </div>
+          }
+          <input class="input" name="city" [(ngModel)]="city" placeholder="Ville (ex : Tunis, Sfax…)" maxlength="80">
+          @if (!token) {
+            <label class="row check small"><input type="checkbox" name="pro" [(ngModel)]="pro"> Je suis une casse / un professionnel</label>
+          }
+        </section>
+
+        @if (error()) { <div class="error">{{ error() }}</div> }
+        <button type="button" class="btn btn-lime cta" (click)="publish()" [disabled]="busy()">
+          {{ busy() ? 'Publication…' : 'Publier gratuitement' }}
+        </button>
+        <div class="row links">
+          <button type="button" class="link" (click)="detailed.emit()">Formulaire détaillé</button>
+          <a class="link" routerLink="/connexion" [queryParams]="{ redirect: '/vendre' }">J'ai déjà un compte</a>
+        </div>
+      }
+    </div>
+  `,
+  styles: `
+    .express { gap: 14px; max-width: 560px; margin: 0 auto; }
+    .head { gap: 4px; }
+    .step { font-weight: 700; font-size: 17px; display: flex; align-items: center; gap: 10px; }
+    .step b { width: 30px; height: 30px; border-radius: 50%; background: var(--lime, #c6f36b); color: var(--green-ink, #0e3b2e); display: inline-flex; align-items: center; justify-content: center; font-size: 16px; }
+    .photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .photo { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; }
+    .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .remove { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; }
+    .add { aspect-ratio: 1; border: 2px dashed var(--line, #cfd8d3); border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 600; cursor: pointer; text-align: center; color: var(--green, #0f7a45); }
+    .add.empty { grid-column: 1 / -1; aspect-ratio: auto; padding: 34px 12px; font-size: 16px; }
+    .big-input { font-size: 17px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { background: var(--green-soft, #e3f3e8); color: var(--green, #0f7a45); font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 999px; }
+    .chip.miss { background: #fdecea; color: #b42318; }
+    .two { gap: 8px; }
+    .two > * { flex: 1; min-width: 0; }
+    .check { gap: 8px; align-items: center; }
+    .cta { font-size: 18px; padding: 16px; }
+    .links { justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .ok { gap: 12px; text-align: center; }
+    .big { font-size: 22px; font-weight: 800; }
+  `,
+})
+export class SellExpressComponent implements OnDestroy {
+  @Output() readonly detailed = new EventEmitter<void>();
+
+  private readonly api = inject(ApiService);
+
+  readonly makes = MAKES;
+  readonly categories = CATEGORIES;
+  readonly previews = signal<string[]>([]);
+  readonly models = signal<string[]>([]);
+  readonly busy = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly done = signal<{ id: number; slug: string } | null>(null);
+
+  private files: File[] = [];
+  token: string | null = readToken();
+  text = '';
+  title = '';
+  make = '';
+  model = '';
+  category: Category = 'AUTRE';
+  price: number | null = null;
+  name = '';
+  whatsapp = '';
+  city = '';
+  pro = false;
+
+  ngOnDestroy(): void {
+    this.previews().forEach((u) => URL.revokeObjectURL(u));
+  }
+
+  onFiles(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const picked = Array.from(input.files ?? []).slice(0, 8 - this.files.length);
+    input.value = '';
+    this.files = [...this.files, ...picked];
+    this.previews.update((p) => [...p, ...picked.map((f) => URL.createObjectURL(f))]);
+    this.error.set(null);
+  }
+
+  removePhoto(i: number): void {
+    URL.revokeObjectURL(this.previews()[i]);
+    this.files = this.files.filter((_, k) => k !== i);
+    this.previews.update((p) => p.filter((_, k) => k !== i));
+  }
+
+  onText(): void {
+    const p = parseListingText(this.text);
+    this.title = p.title || this.text.trim();
+    if (p.make) {
+      this.make = p.make;
+      this.onMake();
+    }
+    if (p.model) {
+      this.model = p.model;
+    }
+    if (p.category) {
+      this.category = p.category;
+    }
+    if (p.price) {
+      this.price = p.price;
+    }
+  }
+
+  onMake(): void {
+    this.models.set(modelsFor(this.make));
+  }
+
+  categoryLabel(): string {
+    return CATEGORIES.find((c) => c.value === this.category)?.label ?? 'Autre';
+  }
+
+  publish(): void {
+    this.error.set(null);
+    if (!this.files.length) {
+      this.error.set('Ajoute au moins une photo de la pièce.');
+      return;
+    }
+    if (this.text.trim().length < 3) {
+      this.error.set('Écris en une ligne quelle pièce tu vends.');
+      return;
+    }
+    if (!this.make || !this.model.trim()) {
+      this.error.set('Indique la marque et le modèle de la voiture.');
+      return;
+    }
+    if (!this.token && (!this.name.trim() || !/^[+0-9 ]{8,20}$/.test(this.whatsapp.trim()))) {
+      this.error.set('Indique ton prénom et un numéro WhatsApp valide.');
+      return;
+    }
+    this.busy.set(true);
+    const token$ = this.token
+      ? of(this.token)
+      : this.api
+          .startGuestSeller({
+            name: this.name.trim(),
+            whatsapp: this.whatsapp.trim(),
+            city: this.city.trim() || undefined,
+            shopName: this.pro ? this.name.trim() : undefined,
+          })
+          .pipe(
+            switchMap((link) => {
+              this.token = link.token;
+              try {
+                localStorage.setItem(GUEST_TOKEN_KEY, link.token);
+              } catch {
+                this.token = link.token;
+              }
+              return of(link.token);
+            }),
+          );
+    token$
+      .pipe(
+        switchMap((token) =>
+          this.api.quickUpload(token, this.files).pipe(
+            switchMap((photos) =>
+              this.api.quickPublish(token, {
+                title: (this.title || this.text).trim().slice(0, 140),
+                description: this.text.trim(),
+                category: this.category,
+                condition: 'BON',
+                price: this.price && this.price > 0 ? this.price : null,
+                negotiable: true,
+                city: this.city.trim() || 'Tunis',
+                oemReference: '',
+                photos,
+                fits: [{ make: this.make, model: this.model.trim(), yearFrom: null, yearTo: null }],
+              }),
+            ),
+          ),
+        ),
+      )
+      .subscribe({
+        next: (l) => {
+          this.busy.set(false);
+          this.done.set({ id: l.id, slug: l.slug });
+          window.scrollTo({ top: 0 });
+        },
+        error: (e) => {
+          this.busy.set(false);
+          if (e?.status === 404 && this.token) {
+            this.token = null;
+            try {
+              localStorage.removeItem(GUEST_TOKEN_KEY);
+            } catch {
+              this.token = null;
+            }
+          }
+          this.error.set(errorMessage(e));
+        },
+      });
+  }
+
+  another(): void {
+    this.previews().forEach((u) => URL.revokeObjectURL(u));
+    this.previews.set([]);
+    this.files = [];
+    this.text = '';
+    this.title = '';
+    this.price = null;
+    this.done.set(null);
+    window.scrollTo({ top: 0 });
+  }
+}
+
+function readToken(): string | null {
+  try {
+    return localStorage.getItem(GUEST_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
