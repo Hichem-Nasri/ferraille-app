@@ -45,6 +45,10 @@ jobs:
             docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "select source, count(distinct visitor) as visiteurs, count(*) as pages, count(distinct visitor) filter (where created_at >= date_trunc('day', now() at time zone 'Africa/Tunis') at time zone 'Africa/Tunis') as visiteurs_aujourdhui, count(distinct visitor) filter (where path like '/piece/%') as ont_vu_piece, count(distinct visitor) filter (where path like '/vendre%') as ont_vu_vendre from page_visits where source like 'fbads%' group by source;"
             echo "--- Parcours des visiteurs de la pub vendeurs ---"
             docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "select regexp_replace(path, '/[0-9]+/.*', '/…') as page, count(*) as vues, count(distinct visitor) as visiteurs from page_visits where visitor in (select visitor from page_visits where source = 'fbads-vendeurs') and created_at >= now() - interval '2 days' group by 1 order by 2 desc limit 12;"
+            echo "--- Inscrits du jour (sans donnees perso) ---"
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "select u.id, to_char(u.created_at at time zone 'Africa/Tunis','HH24:MI') as heure, (u.email is not null) as email, (u.password_hash is not null) as mdp, (u.whatsapp is not null) as wa, u.seller_type, u.signup_source, (select count(*) from listings l where l.seller_id = u.id) as annonces from users u where u.created_at >= now() - interval '1 day' order by u.id;"
+            echo "--- Erreurs API quick ---"
+            docker compose logs --since 6h backend 2>&1 | grep -iE "quick|ApiException|WARN|ERROR" | grep -v "FBGRAPH" | sed -E 's/[0-9]{8,}/[n]/g' | tail -15
             echo "--- Vendeurs venus d'une campagne ---"
             docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "select u.signup_source as source, count(distinct u.id) as vendeurs, count(l.id) as annonces from users u left join listings l on l.seller_id = u.id where u.signup_source is not null group by u.signup_source order by 2 desc;"
             echo "--- Graph FB depuis le VPS ---"
