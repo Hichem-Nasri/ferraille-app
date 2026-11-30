@@ -62,9 +62,12 @@ public class DispatchService {
 
     private final JdbcTemplate jdbc;
     private final String publicUrl;
+    private final tn.ferraille.push.PushService push;
 
-    public DispatchService(JdbcTemplate jdbc, @Value("${ferraille.public-url:}") String publicUrl) {
+    public DispatchService(JdbcTemplate jdbc, @Value("${ferraille.public-url:}") String publicUrl,
+                           tn.ferraille.push.PushService push) {
         this.jdbc = jdbc;
+        this.push = push;
         this.publicUrl = publicUrl.endsWith("/") ? publicUrl.substring(0, publicUrl.length() - 1) : publicUrl;
     }
 
@@ -97,13 +100,44 @@ public class DispatchService {
                   (select count(*) from listings l where l.seller_id = u.id and l.status = 'ACTIVE') desc
                 limit ?""",
                 Long.class, requesterId, "%" + make + "%", make, "%" + make + "%", make, MAX_SELLERS);
+        Long before = jdbc.queryForObject("select count(*) from request_dispatches where request_id = ?", Long.class, requestId);
         int created = 0;
+        List<Long> fresh = new java.util.ArrayList<>();
         for (Long sellerId : sellers) {
-            created += jdbc.update("""
+            int inserted = jdbc.update("""
                     insert into request_dispatches (request_id, seller_id, token) values (?, ?, ?)
                     on conflict (request_id, seller_id) do nothing""", requestId, sellerId, newToken());
+            created += inserted;
+            if (inserted > 0) {
+                fresh.add(sellerId);
+            }
         }
+        notifyNewRequest(requestId, fresh, before == null || before == 0);
         return created;
+    }
+
+    private void notifyNewRequest(Long requestId, List<Long> sellers, boolean firstTime) {
+        try {
+            Map<String, Object> r = jdbc.queryForMap(
+                    "select make, model, description from part_requests where id = ?", requestId);
+            String car = (r.get("make") + " " + r.get("model")).trim();
+            String piece = String.valueOf(r.get("description")).replaceAll("\\s+", " ").trim();
+            String body = car + " · " + (piece.length() > 90 ? piece.substring(0, 89) + "…" : piece);
+            if (firstTime) {
+                push.notifyAdmins("🆕 Nouvelle demande de pièce", body, "/admin");
+            }
+            List<Map<String, Object>> rows = jdbc.queryForList(
+                    "select seller_id, token from request_dispatches where request_id = ? and answered_at is null", requestId);
+            for (Map<String, Object> row : rows) {
+                if (!sellers.contains(((Number) row.get("seller_id")).longValue())) {
+                    continue;
+                }
+                push.notifyUser(((Number) row.get("seller_id")).longValue(),
+                        "🔧 Un client cherche une pièce", body + " — Tu l'as ?", "/r/" + row.get("token"));
+            }
+        } catch (RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger(DispatchService.class).warn("PUSH demande {} : {}", requestId, e.getMessage());
+        }
     }
 
     @Transactional(readOnly = true)

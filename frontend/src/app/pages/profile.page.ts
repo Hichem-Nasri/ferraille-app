@@ -9,11 +9,12 @@ import { SellerType } from '../core/models';
 import { BottomNavComponent } from '../shared/bottom-nav.component';
 import { safeReturn } from './login.page';
 import { IconComponent } from '../shared/icon.component';
+import { PushPromptComponent } from '../shared/push-prompt.component';
 
 @Component({
   selector: 'fr-profile-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, IconComponent, BottomNavComponent],
+  imports: [PushPromptComponent, FormsModule, RouterLink, IconComponent, BottomNavComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -28,6 +29,8 @@ import { IconComponent } from '../shared/icon.component';
           @if (facebookLinked) { <span class="muted small">Connecté avec Facebook</span> }
         </div>
       </div>
+
+      <fr-push-prompt />
 
       @if (bienvenue) {
         <div class="notice">

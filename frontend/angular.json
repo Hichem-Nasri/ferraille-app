@@ -29,6 +29,7 @@
             "assets": [
               "src/favicon.svg",
               "src/manifest.webmanifest",
+              "src/push-sw.js",
               "src/og-image.png",
               "src/icon-192.png",
               "src/icon-512.png",

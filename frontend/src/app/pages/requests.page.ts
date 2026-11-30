@@ -12,13 +12,14 @@ import { NotifService } from '../core/notif.service';
 import { SITE_NAME, SeoService } from '../core/seo.service';
 import { BottomNavComponent } from '../shared/bottom-nav.component';
 import { IconComponent } from '../shared/icon.component';
+import { PushPromptComponent } from '../shared/push-prompt.component';
 
 type Tab = 'all' | 'forme' | 'mine';
 
 @Component({
   selector: 'fr-requests-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe, TranslatePipe, IconComponent, BottomNavComponent],
+  imports: [PushPromptComponent, FormsModule, RouterLink, DatePipe, TranslatePipe, IconComponent, BottomNavComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page wide">
@@ -29,6 +30,8 @@ type Tab = 'all' | 'forme' | 'mine';
         </div>
         <button type="button" class="btn btn-lime" (click)="openForm()"><fr-icon name="plus" [size]="18" [stroke]="2.6" />{{ 'Je cherche une pièce' | t }}</button>
       </div>
+
+      <fr-push-prompt />
 
       @if (formOpen()) {
         <form class="card card-pad stack form" (ngSubmit)="submit()">
