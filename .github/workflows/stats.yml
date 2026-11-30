@@ -51,6 +51,10 @@ jobs:
             docker compose logs --since 6h backend 2>&1 | grep -iE "quick|ApiException|WARN|ERROR" | grep -v "FBGRAPH" | sed -E 's/[0-9]{8,}/[n]/g' | tail -15
             echo "--- Vendeurs venus d'une campagne ---"
             docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "select u.signup_source as source, count(distinct u.id) as vendeurs, count(l.id) as annonces from users u left join listings l on l.seller_id = u.id where u.signup_source is not null group by u.signup_source order by 2 desc;"
+            echo "--- Redirection www ---"
+            curl -s -o /dev/null -m 10 -w "www: %{http_code} -> %{redirect_url}\n" https://www.ferraille-tn.com/pieces/jantes-pneus || true
+            grep -E "^DOMAIN=" .env | sed -E 's/=.*/=(masqué)/' ; grep -cE "^DOMAIN=.*www" .env || true
+            docker compose logs --tail=20 caddy 2>&1 | grep -iE "error|www" | tail -5
             echo "--- Graph FB depuis le VPS ---"
             curl -4 -s -m 8 -o /dev/null -w "ipv4 %{http_code} %{time_total}s\n" https://graph.facebook.com/v19.0/me || echo "ipv4 echec"
             curl -6 -s -m 8 -o /dev/null -w "ipv6 %{http_code} %{time_total}s\n" https://graph.facebook.com/v19.0/me || echo "ipv6 echec"
