@@ -1,4 +1,6 @@
 {$DOMAIN} {
+	@www host www.ferraille-tn.com
+	redir @www https://ferraille-tn.com{uri} permanent
 	encode gzip
 	reverse_proxy frontend:80
 }

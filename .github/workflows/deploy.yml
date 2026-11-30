@@ -116,6 +116,7 @@ jobs:
             export REGISTRY TAG='${{ github.sha }}'
             docker compose pull backend frontend
             docker compose up -d --no-build --remove-orphans
+            docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile || docker compose restart caddy
             docker image prune -f
             PORT=$(grep -E '^WEB_PORT=' .env | cut -d= -f2); PORT=${PORT:-8090}
             for i in $(seq 1 30); do
