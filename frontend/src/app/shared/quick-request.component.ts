@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService, errorMessage } from '../core/api.service';
@@ -16,8 +16,13 @@ import { IconComponent } from './icon.component';
     <div class="card card-pad stack qr">
       @if (sent()) {
         <div class="stack done">
+          @if (forClient) {
+            <span class="title">✅ Demande créée et envoyée à {{ sellers() }} vendeur{{ sellers() > 1 ? 's' : '' }}</span>
+            <span class="muted">Les vendeurs inscrits aux notifications sont prévenus tout de suite. Les autres sont dans la file WhatsApp ci-dessous.</span>
+          } @else {
           <span class="title">✅ Demande envoyée</span>
           <span class="muted">Les vendeurs qui ont ta pièce vont te contacter directement sur WhatsApp. Garde ton téléphone à portée de main.</span>
+          }
           <div class="row actions">
             <a class="btn btn-ghost" routerLink="/demandes">Voir les demandes</a>
             <button type="button" class="link" (click)="reset()">Nouvelle demande</button>
@@ -27,14 +32,19 @@ import { IconComponent } from './icon.component';
         <button type="button" class="row cta" (click)="start()">
           <span class="icon"><fr-icon name="search" [size]="22" /></span>
           <span class="stack grow">
-            <span class="title">Tu ne trouves pas ta pièce ?</span>
-            <span class="muted small">Dis-nous ce que tu cherches : les vendeurs te répondent sur WhatsApp. Gratuit, sans compte.</span>
+            @if (forClient) {
+              <span class="title">Créer une demande pour un client</span>
+              <span class="muted small">Un client te demande une pièce sur Messenger ou par téléphone ? Saisis-la ici : elle part toute seule aux vendeurs.</span>
+            } @else {
+              <span class="title">Tu ne trouves pas ta pièce ?</span>
+              <span class="muted small">Dis-nous ce que tu cherches : les vendeurs te répondent sur WhatsApp. Gratuit, sans compte.</span>
+            }
           </span>
-          <span class="btn btn-primary go">Demander</span>
+          <span class="btn btn-primary go">{{ forClient ? 'Créer' : 'Demander' }}</span>
         </button>
       } @else {
         <form class="stack form" (ngSubmit)="submit()" #f="ngForm">
-          <span class="title">Demande une pièce</span>
+          <span class="title">{{ forClient ? 'Demande pour un client' : 'Demande une pièce' }}</span>
           <div class="field">
             <label for="qr-piece">Pièce recherchée</label>
             <input id="qr-piece" class="input" name="description" [(ngModel)]="description" required minlength="3" maxlength="500"
@@ -64,23 +74,25 @@ import { IconComponent } from './icon.component';
               <input id="qr-city" class="input" name="city" [(ngModel)]="city" maxlength="80">
             </div>
           </div>
-          @if (!auth.isLoggedIn()) {
+          @if (forClient || !auth.isLoggedIn()) {
             <div class="row two">
               <div class="field">
-                <label for="qr-name">Ton prénom</label>
+                <label for="qr-name">{{ forClient ? 'Prénom du client' : 'Ton prénom' }}</label>
                 <input id="qr-name" class="input" name="name" [(ngModel)]="name" required maxlength="60" autocomplete="given-name">
               </div>
               <div class="field">
-                <label for="qr-wa">Ton WhatsApp</label>
+                <label for="qr-wa">{{ forClient ? 'WhatsApp du client' : 'Ton WhatsApp' }}</label>
                 <input id="qr-wa" class="input" type="tel" name="whatsapp" [(ngModel)]="whatsapp" required
                        pattern="^[+0-9 ]{8,20}$" inputmode="tel" placeholder="Ex : 22 123 456" autocomplete="tel">
               </div>
             </div>
+            @if (!forClient) {
             <span class="muted small">Ton numéro est visible uniquement pour te répondre au sujet de cette pièce.</span>
+            }
           }
           @if (error()) { <div class="error">{{ error() }}</div> }
           <div class="row actions">
-            <button type="submit" class="btn btn-primary" [disabled]="f.invalid || saving()">{{ saving() ? 'Envoi…' : 'Envoyer ma demande' }}</button>
+            <button type="submit" class="btn btn-primary" [disabled]="f.invalid || saving()">{{ saving() ? 'Envoi…' : (forClient ? 'Envoyer aux vendeurs' : 'Envoyer ma demande') }}</button>
             <button type="button" class="link" (click)="open.set(false)">Annuler</button>
           </div>
         </form>
@@ -102,6 +114,9 @@ import { IconComponent } from './icon.component';
   `,
 })
 export class QuickRequestComponent {
+  @Input() forClient = false;
+  @Output() readonly created = new EventEmitter<number>();
+
   readonly auth = inject(AuthService);
   private readonly api = inject(ApiService);
   private readonly garage = inject(GarageService);
@@ -111,6 +126,7 @@ export class QuickRequestComponent {
   readonly sent = signal(false);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
+  readonly sellers = signal(0);
 
   description = '';
   make = '';
@@ -121,6 +137,10 @@ export class QuickRequestComponent {
   whatsapp = '';
 
   start(): void {
+    if (this.forClient) {
+      this.open.set(true);
+      return;
+    }
     const v = this.garage.vehicle();
     if (v) {
       this.make = this.make || v.make;
@@ -132,6 +152,14 @@ export class QuickRequestComponent {
 
   reset(): void {
     this.description = '';
+    if (this.forClient) {
+      this.make = '';
+      this.model = '';
+      this.year = null;
+      this.city = '';
+      this.name = '';
+      this.whatsapp = '';
+    }
     this.sent.set(false);
     this.open.set(true);
   }
@@ -146,6 +174,22 @@ export class QuickRequestComponent {
       description: this.description.trim(),
       city: this.city.trim() || undefined,
     };
+    if (this.forClient) {
+      this.api.createRequestForClient({ ...body, name: this.name.trim(), whatsapp: this.whatsapp.trim() }).subscribe({
+        next: (r) => {
+          this.saving.set(false);
+          this.open.set(false);
+          this.sellers.set(r.sellers);
+          this.sent.set(true);
+          this.created.emit(r.requestId);
+        },
+        error: (e) => {
+          this.error.set(errorMessage(e));
+          this.saving.set(false);
+        },
+      });
+      return;
+    }
     const request$ = this.auth.isLoggedIn()
       ? this.api.createRequest(body)
       : this.api.createQuickRequest({ ...body, name: this.name.trim(), whatsapp: this.whatsapp.trim() });

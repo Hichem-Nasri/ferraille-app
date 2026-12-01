@@ -238,6 +238,10 @@ export class ApiService {
     return this.http.post<PartRequest>('/api/requests/quick', body);
   }
 
+  createRequestForClient(body: PartRequestCreate & { name: string; whatsapp: string }): Observable<{ requestId: number; sellers: number }> {
+    return this.http.post<{ requestId: number; sellers: number }>('/api/admin/dispatch/requests', body);
+  }
+
   createRequest(body: PartRequestCreate): Observable<PartRequest> {
     return this.http.post<PartRequest>('/api/requests', body);
   }
