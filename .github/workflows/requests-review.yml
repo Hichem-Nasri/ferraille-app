@@ -1,0 +1,38 @@
+name: Revue des demandes récentes
+
+on:
+  workflow_dispatch:
+    inputs:
+      jours:
+        description: "Nombre de jours"
+        required: false
+        default: "2"
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lister les demandes récentes sans données personnelles
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          JOURS: ${{ github.event.inputs.jours }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: JOURS
+          script: |
+            cd /opt/ferraille
+            N=$(printf '%s' "$JOURS" | tr -cd '0-9'); N=${N:-2}
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              select r.id, to_char(r.created_at at time zone 'Africa/Tunis', 'DD/MM HH24:MI') as le, r.status,
+                     r.make, r.model, r.year, r.category,
+                     regexp_replace(left(r.description, 160), '[0-9]{6,}', '########', 'g') as description,
+                     r.city, u.seller_type, coalesce(u.signup_source, '') as source,
+                     (u.email is not null) as compte,
+                     (select count(*) from listings l where l.seller_id = u.id) as annonces_auteur
+              from part_requests r join users u on u.id = r.user_id
+              where r.created_at > now() - (${N} || ' days')::interval
+              order by r.created_at;"
