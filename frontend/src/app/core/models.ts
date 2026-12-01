@@ -382,6 +382,7 @@ export interface MessageCreate {
   name: string;
   phone: string;
   body: string;
+  offer?: number | null;
 }
 
 export interface SellerRequest {
@@ -400,6 +401,7 @@ export interface InboxMessage {
   senderName: string;
   senderPhone: string;
   body: string;
+  offer: number | null;
   createdAt: string;
   read: boolean;
 }

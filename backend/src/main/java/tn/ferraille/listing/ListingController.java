@@ -57,6 +57,11 @@ public class ListingController {
         return listingService.search(filter, PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 50), order));
     }
 
+    @GetMapping("/batch")
+    public java.util.List<ListingSummary> batch(@RequestParam java.util.List<Long> ids) {
+        return listingService.byIds(ids);
+    }
+
     @GetMapping("/{id:\\d+}")
     public ListingDetail get(@PathVariable Long id) {
         return listingService.get(id);

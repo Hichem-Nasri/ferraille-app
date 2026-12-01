@@ -172,6 +172,7 @@ interface AdminUser {
                   @if (m.managedSeller) { <span class="pill">géré par toi</span> }
                   @if (!m.read) { <span class="pill ok">non lu</span> }
                 </span>
+                @if (m.offer !== null) { <span class="small ok">💰 Offre : {{ m.offer }} DT</span> }
                 <span class="small msg-body">{{ m.body }}</span>
                 <a class="vbtn wa" [href]="replyBuyer(m)" target="_blank" rel="noopener">Répondre à l'acheteur sur WhatsApp</a>
               </div>

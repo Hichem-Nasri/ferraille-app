@@ -8,6 +8,7 @@ import { AuthService } from '../core/auth.service';
 import { GarageService } from '../core/garage.service';
 import { VehicleEntry } from '../core/models';
 import { I18nService, TranslatePipe } from '../core/i18n';
+import { FavoritesService } from '../core/favorites.service';
 import { NotifService } from '../core/notif.service';
 import { slugify } from '../core/slug';
 import { CATEGORIES, MAKES, categoryBySlug } from '../core/labels';
@@ -36,6 +37,11 @@ import { QuickRequestComponent } from '../shared/quick-request.component';
         </div>
         <div class="row mobile-only head-actions">
           <button type="button" class="lang" (click)="i18n.toggle()">{{ i18n.lang() === 'fr' ? 'عربي' : 'FR' }}</button>
+          @if (favorites.count()) {
+            <a class="icon-btn rel" routerLink="/favoris" aria-label="Mes favoris"><fr-icon name="heart" />
+              <span class="dot fav">{{ favorites.count() }}</span>
+            </a>
+          }
           @if (auth.isLoggedIn()) {
             <a class="icon-btn rel" routerLink="/alertes" [attr.aria-label]="'Alertes' | t"><fr-icon name="bell" />
               @if (notif.counts().newListings) { <span class="dot">{{ notif.counts().newListings }}</span> }
@@ -208,6 +214,7 @@ import { QuickRequestComponent } from '../shared/quick-request.component';
     .head-actions { gap: 8px; }
     .lang { border: 1.5px solid var(--line); background: var(--white); border-radius: 12px; height: 44px; padding: 0 12px; font-weight: 700; font-size: 14px; cursor: pointer; color: var(--ink-2); }
     .rel { position: relative; }
+    .dot.fav { background: var(--green); }
     .dot { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--danger); color: var(--white); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
     .popular { gap: 12px; }
     .models { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -236,6 +243,7 @@ export class HomePage implements OnInit {
   readonly garage = inject(GarageService);
   readonly i18n = inject(I18nService);
   readonly notif = inject(NotifService);
+  readonly favorites = inject(FavoritesService);
   private readonly router = inject(Router);
   readonly alertSaving = signal(false);
   readonly popular = signal<VehicleEntry[]>([]);

@@ -12,6 +12,7 @@ const AR: Record<string, string> = {
   'Profil': 'حسابي',
   'Mes annonces': 'إعلاناتي',
   'Messages': 'الميساجات',
+  'Favoris': 'المفضّلة',
   'Connexion': 'دخول',
   'Admin': 'الإدارة',
   'Groupe Facebook': 'مجموعة فيسبوك',

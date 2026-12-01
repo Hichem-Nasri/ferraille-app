@@ -30,6 +30,22 @@ public class ListingService {
         return PageResponse.of(page, ListingSummary::from);
     }
 
+    /**
+     * Charge plusieurs annonces en ligne dans l'ordre demandé, par exemple les favoris d'un visiteur.
+     *
+     * @param ids les identifiants des annonces, 60 au maximum
+     * @return les annonces encore en ligne, dans l'ordre des identifiants
+     */
+    @Transactional(readOnly = true)
+    public java.util.List<ListingSummary> byIds(java.util.List<Long> ids) {
+        java.util.List<Long> wanted = ids.stream().distinct().limit(60).toList();
+        java.util.Map<Long, Listing> found = new java.util.HashMap<>();
+        listingRepository.findAllById(wanted).forEach(l -> found.put(l.getId(), l));
+        return wanted.stream().map(found::get)
+                .filter(l -> l != null && l.getStatus() == ListingStatus.ACTIVE)
+                .map(ListingSummary::from).toList();
+    }
+
     @Transactional
     public ListingDetail get(Long id) {
         Listing listing = require(id);

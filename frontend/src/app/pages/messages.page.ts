@@ -55,6 +55,7 @@ import { IconComponent } from '../shared/icon.component';
               <span class="muted small">{{ m.createdAt | date: 'd MMM, HH:mm' }}</span>
             </div>
             <a class="small" [routerLink]="['/piece', m.listingId, m.listingSlug]">{{ m.listingTitle }}</a>
+            @if (m.offer !== null) { <span class="offer">💰 Offre : {{ m.offer }} DT</span> }
             <p class="body">{{ m.body }}</p>
             <div class="row actions">
               <a class="btn whatsapp grow" [href]="reply(m)" target="_blank" rel="noopener" (click)="markRead(m)">
@@ -73,6 +74,7 @@ import { IconComponent } from '../shared/icon.component';
   styles: `
     .h1 { font-size: 26px; margin: 0; }
     .h2 { font-size: 18px; margin: 8px 0 0; }
+    .offer { align-self: flex-start; font-weight: 700; color: var(--green); background: var(--green-soft); padding: 4px 10px; border-radius: 999px; }
     .reqs { gap: 10px; }
     .req { gap: 6px; color: inherit; text-decoration: none; }
     .req.unread { border-left: 4px solid var(--green); }

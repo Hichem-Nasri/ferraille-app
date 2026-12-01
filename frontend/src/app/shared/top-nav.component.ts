@@ -3,6 +3,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { I18nService, TranslatePipe } from '../core/i18n';
 import { NotifService } from '../core/notif.service';
+import { FavoritesService } from '../core/favorites.service';
 import { IconComponent } from './icon.component';
 import { PartIconComponent } from './part-icon.component';
 
@@ -24,6 +25,9 @@ import { PartIconComponent } from './part-icon.component';
             @if (notif.counts().matchingRequests) { <span class="count">{{ notif.counts().matchingRequests }}</span> }
           </a>
           <a routerLink="/casses" routerLinkActive="active">{{ 'Casses' | t }}</a>
+          <a routerLink="/favoris" routerLinkActive="active">{{ 'Favoris' | t }}
+            @if (favorites.count()) { <span class="count fav">{{ favorites.count() }}</span> }
+          </a>
           @if (groupUrl()) {
             <a [href]="groupUrl()" target="_blank" rel="noopener">{{ 'Groupe Facebook' | t }}</a>
           }
@@ -69,6 +73,7 @@ import { PartIconComponent } from './part-icon.component';
     nav a.active { color: var(--green); background: var(--green-soft); }
     .sell { height: 44px; font-size: 14px; margin-left: 8px; }
     .count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--danger); color: var(--white); font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+    .count.fav { background: var(--green); }
     .lang { border: 1.5px solid var(--line); background: var(--white); border-radius: 10px; height: 36px; padding: 0 10px; font-weight: 700; font-size: 13px; cursor: pointer; color: var(--ink-2); }
     .mini-avatar { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
   `,
@@ -77,6 +82,7 @@ export class TopNavComponent {
   readonly auth = inject(AuthService);
   readonly i18n = inject(I18nService);
   readonly notif = inject(NotifService);
+  readonly favorites = inject(FavoritesService);
   readonly groupUrl = signal<string | null>(null);
 
   constructor() {

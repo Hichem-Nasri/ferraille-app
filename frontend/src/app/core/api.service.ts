@@ -68,6 +68,10 @@ export class ApiService {
     return this.http.get<Page<ListingSummary>>('/api/listings', { params });
   }
 
+  listingsByIds(ids: number[]): Observable<ListingSummary[]> {
+    return this.http.get<ListingSummary[]>('/api/listings/batch', { params: { ids: ids.join(',') } });
+  }
+
   listing(id: number): Observable<ListingDetail> {
     return this.http.get<ListingDetail>(`/api/listings/${id}`);
   }
@@ -322,6 +326,14 @@ export class ApiService {
 
   sendMessage(listingId: number, body: MessageCreate): Observable<void> {
     return this.http.post<void>(`/api/listings/${listingId}/messages`, body);
+  }
+
+  favorite(listingId: number, key: string): Observable<{ favorites: number }> {
+    return this.http.post<{ favorites: number }>(`/api/listings/${listingId}/favorite`, { key });
+  }
+
+  unfavorite(listingId: number, key: string): Observable<{ favorites: number }> {
+    return this.http.post<{ favorites: number }>(`/api/listings/${listingId}/unfavorite`, { key });
   }
 
   inbox(): Observable<InboxMessage[]> {

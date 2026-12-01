@@ -12,6 +12,7 @@ export const routes: Routes = [
   { path: 'vendre/lot', data: { title: 'Publication express', noindex: true }, canActivate: [authGuard], loadComponent: () => import('./pages/sell-batch.page').then((m) => m.SellBatchPage) },
   { path: 'pieces-auto/:marque/:modele', loadComponent: () => import('./pages/vehicle.page').then((m) => m.VehiclePage) },
   { path: 'pieces-auto/:marque', loadComponent: () => import('./pages/vehicle.page').then((m) => m.VehiclePage) },
+  { path: 'favoris', data: { title: 'Mes favoris', noindex: true }, loadComponent: () => import('./pages/favorites.page').then((m) => m.FavoritesPage) },
   { path: 'demandes', loadComponent: () => import('./pages/requests.page').then((m) => m.RequestsPage) },
   { path: 'diagnostic', loadComponent: () => import('./pages/diagnostic.page').then((m) => m.DiagnosticPage) },
   { path: 'diagnostic/:slug', loadComponent: () => import('./pages/diagnostic.page').then((m) => m.DiagnosticPage) },

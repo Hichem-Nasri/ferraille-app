@@ -38,8 +38,9 @@ public class SecurityConfig {
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**", "/actuator/health/**", "/error", "/seo/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/listings", "/api/listings/{id:\\d+}", "/api/pricing/**", "/api/shipping/**", "/uploads/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/listings/{id:\\d+}/contact", "/api/listings/{id:\\d+}/messages").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/listings", "/api/listings/batch", "/api/listings/{id:\\d+}", "/api/pricing/**", "/api/shipping/**", "/uploads/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/listings/{id:\\d+}/contact", "/api/listings/{id:\\d+}/messages",
+                                "/api/listings/{id:\\d+}/favorite", "/api/listings/{id:\\d+}/unfavorite").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/visits").permitAll()
                         .requestMatchers("/api/r/*", "/api/quick/*", "/api/quick/*/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/push/key").permitAll()

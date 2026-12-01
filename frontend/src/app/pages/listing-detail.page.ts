@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, Input, OnInit, computed, inject, si
 import { Location } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { FavoritesService } from '../core/favorites.service';
 import { ApiService, errorMessage } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { DinarPipe } from '../core/dinar.pipe';
@@ -54,7 +55,18 @@ import { PhotoDirective } from '../shared/photo.directive';
             <span class="chip chip-dark small-chip">{{ condition() }}</span>
             <a class="chip small-chip" [routerLink]="['/pieces', meta().slug]">{{ meta().label }}</a>
           </div>
-          <h1 class="title">{{ l.title }}</h1>
+          <div class="row title-row">
+            <h1 class="title grow">{{ l.title }}</h1>
+            @if (!isOwner()) {
+              <button type="button" class="fav-btn" [class.on]="isFavorite()" (click)="toggleFavorite(l)"
+                      [attr.aria-label]="isFavorite() ? 'Retirer des favoris' : 'Ajouter aux favoris'" [attr.aria-pressed]="isFavorite()">
+                <fr-icon name="heart" [size]="24" />
+              </button>
+            }
+          </div>
+          @if (favoriteNote()) {
+            <span class="small fav-note">{{ favoriteNote() }} <a routerLink="/favoris">Voir mes favoris</a></span>
+          }
           <div class="row price-row">
             @if (l.price !== null) {
               <span class="price big">{{ l.price | dinar }}</span>
@@ -149,12 +161,15 @@ import { PhotoDirective } from '../shared/photo.directive';
               <button type="button" class="btn contact message" (click)="openMessage()">
                 <fr-icon name="mail" [size]="20" />Message
               </button>
+              <button type="button" class="btn contact offer-btn" (click)="openOffer()">
+                <fr-icon name="cash" [size]="20" />Proposer un prix
+              </button>
             </div>
             @if (messageOpen()) {
               @if (messageSent()) {
                 <div class="card card-pad sent row">
                   <fr-icon name="check-circle" class="green" />
-                  <span>Message envoyé ! Le vendeur va te recontacter sur ton téléphone.</span>
+                  <span>{{ offerMode() ? 'Offre envoyée !' : 'Message envoyé !' }} Le vendeur va te recontacter sur ton téléphone.</span>
                 </div>
               } @else {
                 <form class="card card-pad stack gap8 msg-form" id="message-form" (ngSubmit)="sendMessage(l)">
@@ -162,10 +177,14 @@ import { PhotoDirective } from '../shared/photo.directive';
                   <input id="mname" class="input" name="name" [(ngModel)]="msgName" required maxlength="80" autocomplete="name">
                   <label class="small strong" for="mphone">Ton téléphone (le vendeur te répond dessus)</label>
                   <input id="mphone" class="input" name="phone" type="tel" [(ngModel)]="msgPhone" required maxlength="30" autocomplete="tel" placeholder="20 123 456">
+                  @if (offerMode()) {
+                    <label class="small strong" for="moffer">Ton prix (DT)</label>
+                    <input id="moffer" class="input" name="offer" type="number" inputmode="numeric" min="0" step="1" [(ngModel)]="msgOffer" required placeholder="Ex. 250">
+                  }
                   <label class="small strong" for="mbody">Message</label>
                   <textarea id="mbody" class="input" name="body" [(ngModel)]="msgBody" required maxlength="1000" rows="3"></textarea>
                   @if (messageError()) { <div class="error">{{ messageError() }}</div> }
-                  <button type="submit" class="btn btn-primary" [disabled]="messageBusy()">{{ messageBusy() ? 'Envoi…' : 'Envoyer au vendeur' }}</button>
+                  <button type="submit" class="btn btn-primary" [disabled]="messageBusy()">{{ messageBusy() ? 'Envoi…' : (offerMode() ? 'Envoyer mon offre' : 'Envoyer au vendeur') }}</button>
                 </form>
               }
             }
@@ -279,6 +298,12 @@ import { PhotoDirective } from '../shared/photo.directive';
     .message { background: var(--ink); border: 0; cursor: pointer; }
     .sent { gap: 10px; align-items: center; }
     .msg-form { gap: 6px; }
+    .title-row { align-items: flex-start; gap: 10px; }
+    .fav-btn { flex-shrink: 0; width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--white); color: var(--ink-2); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .fav-btn.on { color: var(--danger); border-color: var(--danger); background: #fdecec; }
+    :host ::ng-deep .fav-btn.on svg { fill: currentColor; }
+    .fav-note { color: var(--green); font-weight: 600; }
+    .offer-btn { background: var(--green); border: 0; cursor: pointer; }
     .photo { object-fit: cover; padding: 0; }
     .icon-only { width: 54px; padding: 0; flex-shrink: 0; }
     .carrier { padding: 12px 14px; border-bottom: 1px solid var(--line-soft); }
@@ -303,6 +328,7 @@ export class ListingDetailPage implements OnInit {
   @Input() slug?: string;
 
   private readonly api = inject(ApiService);
+  private readonly favorites = inject(FavoritesService);
   private readonly seo = inject(SeoService);
   private readonly auth = inject(AuthService);
   private readonly garage = inject(GarageService);
@@ -519,7 +545,41 @@ export class ListingDetailPage implements OnInit {
   msgPhone = '';
   msgBody = 'Bonjour, cette pièce est toujours disponible ?';
 
-  openMessage(): void {
+  readonly offerMode = signal(false);
+  msgOffer: number | null = null;
+  readonly favoriteTick = signal(0);
+  readonly favoriteNote = signal<string | null>(null);
+
+  isFavorite(): boolean {
+    this.favoriteTick();
+    const l = this.listing();
+    return !!l && this.favorites.has(l.id);
+  }
+
+  toggleFavorite(l: ListingDetail): void {
+    this.favorites.toggle(l.id).subscribe({
+      next: (added) => {
+        this.favoriteTick.update((n) => n + 1);
+        this.favoriteNote.set(added ? 'Ajoutée à tes favoris, le vendeur est prévenu.' : 'Retirée de tes favoris.');
+      },
+      error: () => this.favoriteTick.update((n) => n + 1),
+    });
+    this.favoriteTick.update((n) => n + 1);
+  }
+
+  openOffer(): void {
+    this.offerMode.set(true);
+    this.messageSent.set(false);
+    this.msgBody = 'Bonjour, je vous propose ce prix pour cette pièce. Elle est toujours disponible ?';
+    this.openMessage(false);
+  }
+
+  openMessage(resetOffer = true): void {
+    if (resetOffer && this.offerMode()) {
+      this.offerMode.set(false);
+      this.msgOffer = null;
+      this.msgBody = 'Bonjour, cette pièce est toujours disponible ?';
+    }
     const u = this.auth.user();
     if (u && !this.msgName) {
       this.msgName = u.displayName || u.fullName || '';
@@ -532,13 +592,18 @@ export class ListingDetailPage implements OnInit {
   }
 
   sendMessage(l: ListingDetail): void {
+    const offer = this.offerMode() && this.msgOffer !== null && this.msgOffer !== undefined ? Number(this.msgOffer) : null;
+    if (this.offerMode() && (offer === null || !isFinite(offer) || offer <= 0)) {
+      this.messageError.set('Indique le prix que tu proposes.');
+      return;
+    }
     if (!this.msgName.trim() || !this.msgPhone.trim() || !this.msgBody.trim()) {
       this.messageError.set('Remplis ton nom, ton téléphone et ton message.');
       return;
     }
     this.messageBusy.set(true);
     this.messageError.set(null);
-    this.api.sendMessage(l.id, { name: this.msgName.trim(), phone: this.msgPhone.trim(), body: this.msgBody.trim() }).subscribe({
+    this.api.sendMessage(l.id, { name: this.msgName.trim(), phone: this.msgPhone.trim(), body: this.msgBody.trim(), offer }).subscribe({
       next: () => {
         this.messageBusy.set(false);
         this.messageSent.set(true);

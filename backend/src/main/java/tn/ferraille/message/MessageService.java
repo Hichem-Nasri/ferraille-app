@@ -1,5 +1,9 @@
 package tn.ferraille.message;
 
+import java.math.BigDecimal;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.PositiveOrZero;
+import tn.ferraille.push.PushService;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -22,16 +26,17 @@ public class MessageService {
 
     public record MessageCreate(@NotBlank @Size(max = 80) String name,
                                 @NotBlank @Size(max = 30) String phone,
-                                @NotBlank @Size(max = 1000) String body) {
+                                @NotBlank @Size(max = 1000) String body,
+                                @PositiveOrZero @DecimalMax("9999999") BigDecimal offer) {
     }
 
     public record MessageView(Long id, Long listingId, String listingTitle, String listingSlug, String senderName,
-                              String senderPhone, String body, Instant createdAt, boolean read) {
+                              String senderPhone, String body, BigDecimal offer, Instant createdAt, boolean read) {
     }
 
     public record AdminMessage(Long id, Long listingId, String listingTitle, String listingSlug, Long sellerId,
                                String sellerName, boolean managedSeller, String senderName, String senderPhone,
-                               String body, Instant createdAt, boolean read) {
+                               String body, BigDecimal offer, Instant createdAt, boolean read) {
     }
 
     public record AdminEvent(Long listingId, String listingTitle, String listingSlug, String sellerName,
@@ -43,15 +48,17 @@ public class MessageService {
     }
 
     private final JdbcTemplate jdbc;
+    private final PushService pushService;
 
-    public MessageService(JdbcTemplate jdbc) {
+    public MessageService(JdbcTemplate jdbc, PushService pushService) {
         this.jdbc = jdbc;
+        this.pushService = pushService;
     }
 
     @Transactional
     public void send(Long listingId, Long senderId, MessageCreate request) {
         List<Map<String, Object>> rows = jdbc.queryForList(
-                "select seller_id, status from listings where id = ?", listingId);
+                "select seller_id, status, title from listings where id = ?", listingId);
         if (rows.isEmpty()) {
             throw ApiException.notFound("Annonce introuvable");
         }
@@ -73,11 +80,19 @@ public class MessageService {
             throw ApiException.badRequest("Trop de messages envoyés, réessaie dans une heure");
         }
         jdbc.update("""
-                insert into messages (listing_id, seller_id, sender_id, sender_name, sender_phone, body)
-                values (?, ?, ?, ?, ?, ?)""",
-                listingId, sellerId, senderId, request.name().trim(), phone, request.body().trim());
+                insert into messages (listing_id, seller_id, sender_id, sender_name, sender_phone, body, offer_price)
+                values (?, ?, ?, ?, ?, ?, ?)""",
+                listingId, sellerId, senderId, request.name().trim(), phone, request.body().trim(), request.offer());
         jdbc.update("insert into contact_events (listing_id, channel) values (?, 'message')", listingId);
         jdbc.update("update listings set contact_clicks = contact_clicks + 1 where id = ?", listingId);
+        String title = String.valueOf(rows.get(0).get("title"));
+        if (request.offer() != null) {
+            pushService.notifyUser(sellerId, "💰 Offre de " + request.offer().stripTrailingZeros().toPlainString() + " DT",
+                    request.name().trim() + " te propose un prix pour « " + title + " ».", "/messages");
+        } else {
+            pushService.notifyUser(sellerId, "💬 Nouveau message",
+                    request.name().trim() + " t'écrit à propos de « " + title + " ».", "/messages");
+        }
     }
 
     public void recordEvent(Long listingId, String channel) {
@@ -91,12 +106,13 @@ public class MessageService {
 
     public List<MessageView> inbox(Long sellerId) {
         return jdbc.query("""
-                select m.id, m.listing_id, l.title, m.sender_name, m.sender_phone, m.body, m.created_at, m.read_at
+                select m.id, m.listing_id, l.title, m.sender_name, m.sender_phone, m.body, m.offer_price, m.created_at, m.read_at
                 from messages m join listings l on l.id = m.listing_id
                 where m.seller_id = ? order by m.created_at desc limit 200""",
                 (rs, i) -> new MessageView(rs.getLong("id"), rs.getLong("listing_id"), rs.getString("title"),
                         Slugs.of(rs.getString("title")), rs.getString("sender_name"), rs.getString("sender_phone"),
-                        rs.getString("body"), instant(rs.getTimestamp("created_at")), rs.getTimestamp("read_at") != null),
+                        rs.getString("body"), rs.getBigDecimal("offer_price"), instant(rs.getTimestamp("created_at")),
+                        rs.getTimestamp("read_at") != null),
                 sellerId);
     }
 
@@ -133,13 +149,14 @@ public class MessageService {
                 select m.id, m.listing_id, l.title, u.id as seller_id,
                        coalesce(nullif(u.shop_name, ''), u.full_name) as seller_name,
                        (u.email is null and u.password_hash is null and u.facebook_id is null) as managed,
-                       m.sender_name, m.sender_phone, m.body, m.created_at, m.read_at
+                       m.sender_name, m.sender_phone, m.body, m.offer_price, m.created_at, m.read_at
                 from messages m join listings l on l.id = m.listing_id join users u on u.id = m.seller_id
                 order by m.created_at desc limit 100""",
                 (rs, i) -> new AdminMessage(rs.getLong("id"), rs.getLong("listing_id"), rs.getString("title"),
                         Slugs.of(rs.getString("title")), rs.getLong("seller_id"), rs.getString("seller_name"),
                         rs.getBoolean("managed"), rs.getString("sender_name"), rs.getString("sender_phone"),
-                        rs.getString("body"), instant(rs.getTimestamp("created_at")), rs.getTimestamp("read_at") != null));
+                        rs.getString("body"), rs.getBigDecimal("offer_price"), instant(rs.getTimestamp("created_at")),
+                        rs.getTimestamp("read_at") != null));
         List<AdminEvent> events = jdbc.query("""
                 select e.listing_id, l.title, coalesce(nullif(u.shop_name, ''), u.full_name) as seller_name,
                        e.channel, e.created_at
