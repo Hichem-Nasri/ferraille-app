@@ -1,0 +1,37 @@
+name: Changer le statut de demandes
+
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: "Numéros des demandes, séparés par des virgules"
+        required: true
+      statut:
+        description: "OPEN ou CLOSED"
+        required: true
+        default: "OPEN"
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mettre à jour le statut
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          IDS: ${{ github.event.inputs.ids }}
+          STATUT: ${{ github.event.inputs.statut }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: IDS,STATUT
+          script: |
+            cd /opt/ferraille
+            LIST=$(printf '%s' "$IDS" | tr -cd '0-9,' | sed 's/^,*//; s/,*$//; s/,,*/,/g')
+            case "$STATUT" in OPEN|CLOSED) ;; *) echo "statut invalide"; exit 1;; esac
+            [ -n "$LIST" ] || { echo "aucun numéro"; exit 1; }
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              update part_requests set status = '${STATUT}' where id in (${LIST})
+              returning id, make, model, status;"
