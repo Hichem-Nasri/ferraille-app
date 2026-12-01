@@ -60,6 +60,9 @@ public class DispatchService {
     public record AdminDispatch(List<QueueItem> queue, List<AnswerItem> answers, Map<String, Object> totals) {
     }
 
+    public record SellerRequest(String token, String title, String city, Instant createdAt, String answer) {
+    }
+
     private final JdbcTemplate jdbc;
     private final String publicUrl;
     private final tn.ferraille.push.PushService push;
@@ -112,8 +115,56 @@ public class DispatchService {
                 fresh.add(sellerId);
             }
         }
+        markReachableInApp(requestId, fresh);
         notifyNewRequest(requestId, fresh, before == null || before == 0);
         return created;
+    }
+
+    private void markReachableInApp(Long requestId, List<Long> sellers) {
+        if (sellers.isEmpty()) {
+            return;
+        }
+        String ids = sellers.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(","));
+        jdbc.update("""
+                update request_dispatches d set sent_at = now()
+                from users u
+                where u.id = d.seller_id and d.request_id = ? and d.sent_at is null
+                  and d.seller_id in (%s)
+                  and (u.email is not null or u.password_hash is not null or u.facebook_id is not null
+                       or exists (select 1 from push_subscriptions p where p.user_id = u.id))""".formatted(ids),
+                requestId);
+    }
+
+    /**
+     * Liste les demandes de clients envoyées à un vendeur, visibles dans sa messagerie.
+     *
+     * @param sellerId le vendeur connecté
+     * @return les demandes des 30 derniers jours, les plus récentes d'abord
+     */
+    public List<SellerRequest> forSeller(Long sellerId) {
+        return jdbc.query("""
+                select d.token, d.answer, r.make, r.model, r.year, r.description, r.city, r.created_at
+                from request_dispatches d join part_requests r on r.id = d.request_id
+                where d.seller_id = ? and r.status = 'OPEN' and r.created_at > now() - interval '30 days'
+                order by (d.answer is null) desc, r.created_at desc
+                limit 50""",
+                (rs, i) -> new SellerRequest(rs.getString("token"), title(rs), rs.getString("city"),
+                        instant(rs.getTimestamp("created_at")), rs.getString("answer")),
+                sellerId);
+    }
+
+    /**
+     * Compte les demandes de clients auxquelles le vendeur n'a pas encore répondu.
+     *
+     * @param sellerId le vendeur connecté
+     * @return le nombre de demandes en attente de réponse
+     */
+    public long pendingForSeller(Long sellerId) {
+        Long count = jdbc.queryForObject("""
+                select count(*) from request_dispatches d join part_requests r on r.id = d.request_id
+                where d.seller_id = ? and d.answer is null and r.status = 'OPEN'
+                  and r.created_at > now() - interval '30 days'""", Long.class, sellerId);
+        return count == null ? 0 : count;
     }
 
     private void notifyNewRequest(Long requestId, List<Long> sellers, boolean firstTime) {

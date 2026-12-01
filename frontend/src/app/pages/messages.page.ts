@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { ApiService, errorMessage } from '../core/api.service';
 import { phoneLink, whatsappLink } from '../core/contact';
 import { TranslatePipe } from '../core/i18n';
-import { InboxMessage } from '../core/models';
+import { InboxMessage, SellerRequest } from '../core/models';
 import { NotifService } from '../core/notif.service';
 import { BottomNavComponent } from '../shared/bottom-nav.component';
 import { IconComponent } from '../shared/icon.component';
@@ -18,12 +18,34 @@ import { IconComponent } from '../shared/icon.component';
     <div class="page wide">
       <div class="stack">
         <h1 class="h1">{{ 'Messages' | t }}</h1>
-        <span class="muted">Les acheteurs qui t'écrivent depuis tes annonces. Réponds-leur sur WhatsApp ou par téléphone.</span>
+        <span class="muted">Les clients qui cherchent une pièce et les acheteurs qui t'écrivent depuis tes annonces.</span>
       </div>
       @if (error()) { <div class="error">{{ error() }}</div> }
+      @if (requests().length > 0) {
+        <section class="stack reqs">
+          <h2 class="h2">🔧 Des clients cherchent une pièce</h2>
+          @for (r of requests(); track r.token) {
+            <a class="card card-pad stack req" [class.unread]="!r.answer" [routerLink]="['/r', r.token]">
+              <div class="row between wrap">
+                <span class="strong">{{ r.title }}</span>
+                <span class="muted small">{{ r.createdAt | date: 'd MMM, HH:mm' }}</span>
+              </div>
+              @if (r.city) { <span class="muted small">📍 {{ r.city }}</span> }
+              @if (r.answer === 'YES') {
+                <span class="tag yes">Tu as répondu : je l'ai</span>
+              } @else if (r.answer === 'NO') {
+                <span class="tag">Tu as répondu : je ne l'ai pas</span>
+              } @else {
+                <span class="btn btn-primary">Tu l'as ? Réponds au client</span>
+              }
+            </a>
+          }
+        </section>
+        <h2 class="h2">💬 Messages sur tes annonces</h2>
+      }
       @if (loading()) {
         <div class="empty">{{ 'Chargement…' | t }}</div>
-      } @else if (messages().length === 0) {
+      } @else if (messages().length === 0 && requests().length === 0) {
         <div class="empty card">Aucun message pour le moment.<br><a routerLink="/mes-annonces">Voir mes annonces</a></div>
       } @else {
         @for (m of messages(); track m.id) {
@@ -50,6 +72,12 @@ import { IconComponent } from '../shared/icon.component';
   `,
   styles: `
     .h1 { font-size: 26px; margin: 0; }
+    .h2 { font-size: 18px; margin: 8px 0 0; }
+    .reqs { gap: 10px; }
+    .req { gap: 6px; color: inherit; text-decoration: none; }
+    .req.unread { border-left: 4px solid var(--green); }
+    .tag { align-self: flex-start; font-size: 13px; padding: 4px 10px; border-radius: 999px; background: var(--bg-soft, #f1f1f1); }
+    .tag.yes { background: var(--green-soft); color: var(--green); font-weight: 600; }
     .msg { gap: 8px; }
     .msg.unread { border-left: 4px solid var(--green); }
     .wrap { flex-wrap: wrap; gap: 6px; }
@@ -63,10 +91,12 @@ export class MessagesPage implements OnInit {
   private readonly notif = inject(NotifService);
 
   readonly messages = signal<InboxMessage[]>([]);
+  readonly requests = signal<SellerRequest[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
 
   ngOnInit(): void {
+    this.api.sellerRequests().subscribe({ next: (list) => this.requests.set(list), error: () => undefined });
     this.api.inbox().subscribe({
       next: (list) => {
         this.messages.set(list);

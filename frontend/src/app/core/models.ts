@@ -384,6 +384,14 @@ export interface MessageCreate {
   body: string;
 }
 
+export interface SellerRequest {
+  token: string;
+  title: string;
+  city: string | null;
+  createdAt: string;
+  answer: 'YES' | 'NO' | null;
+}
+
 export interface InboxMessage {
   id: number;
   listingId: number;

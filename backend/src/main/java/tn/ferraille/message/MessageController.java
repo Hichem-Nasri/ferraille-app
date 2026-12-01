@@ -25,6 +25,12 @@ import java.util.Map;
 public class MessageController {
 
     private final MessageService service;
+    private final tn.ferraille.dispatch.DispatchService dispatchService;
+
+    @GetMapping("/messages/requests")
+    public List<tn.ferraille.dispatch.DispatchService.SellerRequest> requests(@AuthenticationPrincipal AuthenticatedUser user) {
+        return dispatchService.forSeller(user.id());
+    }
 
     @PostMapping("/listings/{id:\\d+}/messages")
     @ResponseStatus(HttpStatus.CREATED)
@@ -40,7 +46,7 @@ public class MessageController {
 
     @GetMapping("/messages/unread")
     public Map<String, Long> unread(@AuthenticationPrincipal AuthenticatedUser user) {
-        return Map.of("count", service.unread(user.id()));
+        return Map.of("count", service.unread(user.id()) + dispatchService.pendingForSeller(user.id()));
     }
 
     @PostMapping("/messages/{id:\\d+}/read")

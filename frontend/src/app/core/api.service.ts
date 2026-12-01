@@ -10,7 +10,7 @@ import {
   QuickSeller,
   RequestOffer,
   AdminContacts,
-  InboxMessage,
+  InboxMessage, SellerRequest,
   MessageCreate,
   CasseCard,
   PartRequest,
@@ -326,6 +326,10 @@ export class ApiService {
 
   inbox(): Observable<InboxMessage[]> {
     return this.http.get<InboxMessage[]>('/api/messages');
+  }
+
+  sellerRequests(): Observable<SellerRequest[]> {
+    return this.http.get<SellerRequest[]>('/api/messages/requests');
   }
 
   unreadMessages(): Observable<{ count: number }> {
