@@ -48,7 +48,7 @@ jobs:
             echo "--- Inscrits du jour (sans donnees perso) ---"
             docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "select u.id, to_char(u.created_at at time zone 'Africa/Tunis','HH24:MI') as heure, (u.email is not null) as email, (u.password_hash is not null) as mdp, (u.whatsapp is not null) as wa, u.seller_type, u.signup_source, (select count(*) from listings l where l.seller_id = u.id) as annonces from users u where u.created_at >= now() - interval '1 day' order by u.id;"
             echo "--- Erreurs API quick ---"
-            docker compose logs --since 6h backend 2>&1 | grep -iE "quick|ApiException|WARN|ERROR" | grep -v "FBGRAPH" | sed -E 's/[0-9]{8,}/[n]/g' | tail -15
+            docker compose logs --since 6h backend 2>&1 | grep -iE "quick|ApiException|WARN|ERROR|DISPATCH" | grep -v "FBGRAPH" | sed -E 's/[0-9]{8,}/[n]/g' | tail -15
             echo "--- Vendeurs venus d'une campagne ---"
             docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "select u.signup_source as source, count(distinct u.id) as vendeurs, count(l.id) as annonces from users u left join listings l on l.seller_id = u.id where u.signup_source is not null group by u.signup_source order by 2 desc;"
             echo "--- Redirection www ---"
