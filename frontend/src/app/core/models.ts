@@ -474,6 +474,29 @@ export interface DispatchAnswerItem {
   buyerPhone?: string;
 }
 
+export interface TrackedSeller {
+  name: string;
+  channel: 'notification' | 'messagerie' | 'whatsapp';
+  sentAt: string | null;
+  seenAt: string | null;
+  answer: 'YES' | 'NO' | null;
+  price: number | null;
+  answeredAt: string | null;
+}
+
+export interface TrackedRequest {
+  id: number;
+  title: string;
+  buyerName: string;
+  createdAt: string;
+  sent: number;
+  seen: number;
+  yes: number;
+  no: number;
+  waiting: number;
+  sellers: TrackedSeller[];
+}
+
 export interface AdminDispatch {
   queue: DispatchQueueItem[];
   answers: DispatchAnswerItem[];

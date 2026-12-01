@@ -5,7 +5,7 @@ import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { errorMessage } from '../core/api.service';
 import { whatsappLink } from '../core/contact';
-import { AdminContacts, AdminDispatch, AdminMessage, DispatchAnswerItem, DispatchQueueItem } from '../core/models';
+import { AdminContacts, AdminDispatch, TrackedRequest, TrackedSeller, AdminMessage, DispatchAnswerItem, DispatchQueueItem } from '../core/models';
 import { PushPromptComponent } from '../shared/push-prompt.component';
 
 interface VisitSummary {
@@ -104,6 +104,46 @@ interface AdminUser {
               </div>
             } @empty { <span class="muted small">Aucune réponse pour l'instant.</span> }
           </div>
+        </div>
+      }
+
+      @if (tracking().length > 0) {
+        <h2 class="section-title">Suivi des demandes en cours</h2>
+        <div class="stack track-list">
+          @for (t of tracking(); track t.id) {
+            <details class="card card-pad track">
+              <summary class="stack">
+                <span class="small"><strong>{{ t.title }}</strong></span>
+                <span class="muted small">{{ t.buyerName }} · {{ t.createdAt | date: 'd MMM HH:mm' }}</span>
+                <span class="row gap6 chips">
+                  <span class="chip">📤 {{ t.sent }} envoyé{{ t.sent > 1 ? 's' : '' }}</span>
+                  <span class="chip">👀 {{ t.seen }} vu{{ t.seen > 1 ? 's' : '' }}</span>
+                  <span class="chip ok">✅ {{ t.yes }} l'ont</span>
+                  <span class="chip">❌ {{ t.no }}</span>
+                  <span class="chip">⏳ {{ t.waiting }}</span>
+                </span>
+              </summary>
+              @for (v of t.sellers; track $index) {
+                <div class="msg-line row between track-line">
+                  <span class="small"><strong>{{ v.name }}</strong>
+                    <span class="muted"> · {{ channelLabel(v.channel) }}</span></span>
+                  <span class="small">
+                    @if (v.answer === 'YES') {
+                      <span class="ok">✅ L'a@if (v.price) { · {{ v.price }} DT }</span>
+                    } @else if (v.answer === 'NO') {
+                      ❌ Ne l'a pas
+                    } @else if (v.seenAt) {
+                      👀 Vu {{ v.seenAt | date: 'd MMM HH:mm' }}
+                    } @else if (v.sentAt) {
+                      📤 Envoyé
+                    } @else {
+                      <span class="muted">À envoyer sur WhatsApp</span>
+                    }
+                  </span>
+                </div>
+              } @empty { <span class="muted small">Aucun vendeur concerné pour l'instant.</span> }
+            </details>
+          }
         </div>
       }
 
@@ -280,6 +320,13 @@ interface AdminUser {
     </div>
   `,
   styles: `
+    .track-list { gap: 10px; }
+    .track summary { cursor: pointer; gap: 4px; list-style: none; }
+    .track summary::-webkit-details-marker { display: none; }
+    .chips { flex-wrap: wrap; margin-top: 4px; }
+    .chip { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: #f1f1f1; }
+    .chip.ok, .ok { color: var(--green); font-weight: 600; }
+    .track-line { gap: 8px; flex-wrap: wrap; }
     .managed summary { cursor: pointer; }
     .msg-line { gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
     .msg-line .line { border: 0; padding: 0; }
@@ -405,14 +452,20 @@ export class AdminPage implements OnInit {
   }
 
   readonly dispatch = signal<AdminDispatch | null>(null);
+  readonly tracking = signal<TrackedRequest[]>([]);
   readonly links = signal<Record<number, string>>({});
 
   loadDispatch(): void {
     this.http.get<AdminDispatch>('/api/admin/dispatch').subscribe({ next: (d) => this.dispatch.set(d), error: () => undefined });
+    this.http.get<TrackedRequest[]>('/api/admin/dispatch/tracking').subscribe({ next: (t) => this.tracking.set(t), error: () => undefined });
   }
 
   refreshDispatch(): void {
     this.http.post('/api/admin/dispatch/refresh', {}).subscribe({ next: () => this.loadDispatch(), error: () => undefined });
+  }
+
+  channelLabel(channel: TrackedSeller['channel']): string {
+    return channel === 'notification' ? '🔔 Notification' : channel === 'messagerie' ? '💬 Messagerie' : '📱 WhatsApp';
   }
 
   dispatchWa(q: DispatchQueueItem): string {

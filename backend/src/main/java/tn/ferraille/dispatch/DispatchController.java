@@ -28,6 +28,11 @@ public class DispatchController {
 
     private final DispatchService service;
 
+    @GetMapping("/admin/dispatch/tracking")
+    public List<DispatchService.TrackedRequest> tracking() {
+        return service.tracking();
+    }
+
     @GetMapping("/r/{token}")
     public DispatchView view(@PathVariable String token) {
         return service.view(token);

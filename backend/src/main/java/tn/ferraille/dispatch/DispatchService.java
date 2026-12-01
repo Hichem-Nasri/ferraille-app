@@ -60,6 +60,14 @@ public class DispatchService {
     public record AdminDispatch(List<QueueItem> queue, List<AnswerItem> answers, Map<String, Object> totals) {
     }
 
+    public record TrackedSeller(String name, String channel, Instant sentAt, Instant seenAt, String answer,
+                                BigDecimal price, Instant answeredAt) {
+    }
+
+    public record TrackedRequest(Long id, String title, String buyerName, Instant createdAt, int sent, int seen,
+                                 int yes, int no, int waiting, List<TrackedSeller> sellers) {
+    }
+
     public record SellerRequest(String token, String title, String city, Instant createdAt, String answer) {
     }
 
@@ -195,6 +203,7 @@ public class DispatchService {
     @Transactional(readOnly = true)
     public DispatchView view(String token) {
         Map<String, Object> d = find(token);
+        jdbc.update("update request_dispatches set seen_at = coalesce(seen_at, now()) where token = ?", token);
         RequestSummary request = summary(((Number) d.get("request_id")).longValue());
         boolean yes = "YES".equals(d.get("answer"));
         return new DispatchView(token, (String) d.get("seller_name"), request, (String) d.get("answer"),
@@ -283,6 +292,62 @@ public class DispatchService {
                        count(*) filter (where answer = 'YES') as available
                 from request_dispatches where created_at > now() - interval '30 days'""");
         return new AdminDispatch(queue, answers, totals);
+    }
+
+    /**
+     * Suivi des demandes ouvertes : pour chaque demande, les vendeurs prévenus, le canal utilisé,
+     * qui a ouvert la demande et qui a répondu.
+     *
+     * @return les demandes ouvertes des 30 derniers jours, les plus récentes d'abord
+     */
+    public List<TrackedRequest> tracking() {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                select r.id as request_id, r.make, r.model, r.year, r.description, r.created_at, b.full_name as buyer_name,
+                       coalesce(nullif(u.shop_name, ''), u.full_name) as seller_name,
+                       case when exists (select 1 from push_subscriptions p where p.user_id = u.id) then 'notification'
+                            when u.email is not null or u.password_hash is not null or u.facebook_id is not null then 'messagerie'
+                            else 'whatsapp' end as channel,
+                       d.sent_at, d.seen_at, d.answer, d.price, d.answered_at
+                from part_requests r
+                join users b on b.id = r.user_id
+                left join request_dispatches d on d.request_id = r.id and d.answer is distinct from 'SKIP'
+                left join users u on u.id = d.seller_id
+                where r.status = 'OPEN' and r.created_at > now() - interval '30 days'
+                order by r.created_at desc, d.answered_at desc nulls last, d.seen_at desc nulls last, d.id""");
+        Map<Long, List<Map<String, Object>>> byRequest = new java.util.LinkedHashMap<>();
+        for (Map<String, Object> row : rows) {
+            byRequest.computeIfAbsent(((Number) row.get("request_id")).longValue(), k -> new java.util.ArrayList<>()).add(row);
+        }
+        List<TrackedRequest> result = new java.util.ArrayList<>();
+        for (Map.Entry<Long, List<Map<String, Object>>> e : byRequest.entrySet()) {
+            Map<String, Object> first = e.getValue().get(0);
+            List<TrackedSeller> sellers = new java.util.ArrayList<>();
+            int sent = 0;
+            int seen = 0;
+            int yes = 0;
+            int no = 0;
+            for (Map<String, Object> row : e.getValue()) {
+                if (row.get("seller_name") == null) {
+                    continue;
+                }
+                Instant sentAt = instant((Timestamp) row.get("sent_at"));
+                Instant seenAt = instant((Timestamp) row.get("seen_at"));
+                String answer = (String) row.get("answer");
+                sent += sentAt != null ? 1 : 0;
+                seen += seenAt != null || answer != null ? 1 : 0;
+                yes += "YES".equals(answer) ? 1 : 0;
+                no += "NO".equals(answer) ? 1 : 0;
+                sellers.add(new TrackedSeller((String) row.get("seller_name"), (String) row.get("channel"), sentAt, seenAt,
+                        answer, (BigDecimal) row.get("price"), instant((Timestamp) row.get("answered_at"))));
+            }
+            Object year = first.get("year");
+            String desc = String.valueOf(first.get("description"));
+            String title = first.get("make") + " " + first.get("model") + (year != null ? " " + year : "") + " · "
+                    + (desc.length() > 60 ? desc.substring(0, 60) + "…" : desc);
+            result.add(new TrackedRequest(e.getKey(), title, (String) first.get("buyer_name"),
+                    instant((Timestamp) first.get("created_at")), sent, seen, yes, no, sellers.size() - yes - no, sellers));
+        }
+        return result;
     }
 
     public void markSent(Long dispatchId) {
