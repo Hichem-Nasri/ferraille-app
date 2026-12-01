@@ -146,6 +146,7 @@ public class DispatchService {
                 select d.token, d.answer, r.make, r.model, r.year, r.description, r.city, r.created_at
                 from request_dispatches d join part_requests r on r.id = d.request_id
                 where d.seller_id = ? and r.status = 'OPEN' and r.created_at > now() - interval '30 days'
+                  and d.answer is distinct from 'SKIP'
                 order by (d.answer is null) desc, r.created_at desc
                 limit 50""",
                 (rs, i) -> new SellerRequest(rs.getString("token"), title(rs), rs.getString("city"),
@@ -278,7 +279,7 @@ public class DispatchService {
         Map<String, Object> totals = jdbc.queryForMap("""
                 select count(*) as dispatched,
                        count(*) filter (where sent_at is not null) as sent,
-                       count(*) filter (where answer is not null) as answered,
+                       count(*) filter (where answer in ('YES', 'NO')) as answered,
                        count(*) filter (where answer = 'YES') as available
                 from request_dispatches where created_at > now() - interval '30 days'""");
         return new AdminDispatch(queue, answers, totals);
@@ -289,9 +290,16 @@ public class DispatchService {
     }
 
     public void skip(Long dispatchId) {
-        jdbc.update("delete from request_dispatches where id = ? and answer is null", dispatchId);
+        jdbc.update("update request_dispatches set answer = 'SKIP', sent_at = coalesce(sent_at, now()) where id = ? and answer is null",
+                dispatchId);
     }
 
+    /**
+     * Renvoie toutes les demandes encore ouvertes aux vendeurs concernés qui ne les ont pas encore reçues,
+     * par exemple un vendeur inscrit après la demande ou qui vient d'ajouter une marque.
+     *
+     * @return le nombre de nouveaux envois
+     */
     @Transactional
     public int redispatchOpen() {
         List<Long> ids = jdbc.queryForList(
