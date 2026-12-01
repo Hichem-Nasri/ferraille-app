@@ -6,7 +6,6 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { errorMessage } from '../core/api.service';
 import { whatsappLink } from '../core/contact';
 import { AdminContacts, AdminDispatch, AdminMessage, DispatchAnswerItem, DispatchQueueItem } from '../core/models';
-import { QuickRequestComponent } from '../shared/quick-request.component';
 import { PushPromptComponent } from '../shared/push-prompt.component';
 
 interface VisitSummary {
@@ -62,13 +61,12 @@ interface AdminUser {
 @Component({
   selector: 'fr-admin-page',
   standalone: true,
-  imports: [PushPromptComponent, QuickRequestComponent, DatePipe, RouterLink, FormsModule],
+  imports: [PushPromptComponent, DatePipe, RouterLink, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page wide">
       <h1 class="h1">Administration</h1>
       <fr-push-prompt />
-      <fr-quick-request [forClient]="true" (created)="loadDispatch()" />
       @if (error()) { <div class="error">{{ error() }}</div> }
 
       @if (dispatch(); as d) {

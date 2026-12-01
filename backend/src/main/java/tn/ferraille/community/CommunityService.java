@@ -120,19 +120,6 @@ public class CommunityService {
      */
     @Transactional
     public PartRequestView createQuickRequest(CommunityDtos.QuickRequestCreate body) {
-        return createQuickRequest(body, true);
-    }
-
-    /**
-     * Crée une demande de pièce au nom d'un client identifié par son WhatsApp.
-     *
-     * @param body        la pièce recherchée et le contact du client
-     * @param dailyLimit  {@code true} pour limiter à 3 demandes par jour et par numéro,
-     *                    {@code false} quand l'administrateur saisit la demande pour le client
-     * @return la demande créée
-     */
-    @Transactional
-    public PartRequestView createQuickRequest(CommunityDtos.QuickRequestCreate body, boolean dailyLimit) {
         String digits = body.whatsapp().replaceAll("\\D", "");
         if (digits.length() < 8) {
             throw ApiException.badRequest("Numéro WhatsApp invalide");
@@ -161,7 +148,7 @@ public class CommunityService {
                             "select count(*) from part_requests where user_id = :id and created_at >= now() - interval '1 day'")
                     .setParameter("id", user.getId())
                     .getSingleResult();
-            if (dailyLimit && recent.longValue() >= 3) {
+            if (recent.longValue() >= 3) {
                 throw ApiException.badRequest("Tu as déjà envoyé 3 demandes aujourd'hui. Réessaie demain.");
             }
         }

@@ -27,21 +27,6 @@ import java.util.Map;
 public class DispatchController {
 
     private final DispatchService service;
-    private final tn.ferraille.community.CommunityService communityService;
-
-    /**
-     * Crée une demande de pièce pour un client (reçue par Messenger, commentaire, téléphone…)
-     * et l'envoie aussitôt aux vendeurs concernés.
-     *
-     * @param body la pièce recherchée et le prénom + WhatsApp du client
-     * @return l'identifiant de la demande et le nombre de vendeurs prévenus
-     */
-    @PostMapping("/admin/dispatch/requests")
-    @ResponseStatus(HttpStatus.CREATED)
-    public Map<String, Object> createForClient(@Valid @RequestBody tn.ferraille.community.CommunityDtos.QuickRequestCreate body) {
-        Long id = communityService.createQuickRequest(body, false).id();
-        return Map.of("requestId", id, "sellers", service.dispatch(id));
-    }
 
     @GetMapping("/r/{token}")
     public DispatchView view(@PathVariable String token) {
