@@ -126,7 +126,7 @@ interface AdminUser {
               @for (v of t.sellers; track $index) {
                 <div class="msg-line row between track-line">
                   <span class="small"><strong>{{ v.name }}</strong>
-                    <span class="muted"> · {{ channelLabel(v.channel) }}</span></span>
+                    <span class="muted"> · {{ dispatchChannel(v.channel) }}</span></span>
                   <span class="small">
                     @if (v.answer === 'YES') {
                       <span class="ok">✅ L'a@if (v.price) { · {{ v.price }} DT }</span>
@@ -464,7 +464,7 @@ export class AdminPage implements OnInit {
     this.http.post('/api/admin/dispatch/refresh', {}).subscribe({ next: () => this.loadDispatch(), error: () => undefined });
   }
 
-  channelLabel(channel: TrackedSeller['channel']): string {
+  dispatchChannel(channel: TrackedSeller['channel']): string {
     return channel === 'notification' ? '🔔 Notification' : channel === 'messagerie' ? '💬 Messagerie' : '📱 WhatsApp';
   }
 
