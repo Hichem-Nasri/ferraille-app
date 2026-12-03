@@ -207,7 +207,7 @@ public class DispatchService {
     }
 
     /**
-     * Envoie par WhatsApp les demandes ouvertes de la dernière semaine aux vendeurs déjà prévenus
+     * Envoie par WhatsApp les demandes ouvertes des 3 derniers jours aux vendeurs déjà prévenus
      * par la messagerie mais pas encore par WhatsApp, par exemple juste après l'activation de l'API.
      */
     public void catchUpWhatsApp() {
@@ -217,7 +217,7 @@ public class DispatchService {
         List<Map<String, Object>> rows = jdbc.queryForList("""
                 select d.request_id, d.seller_id from request_dispatches d
                 join part_requests r on r.id = d.request_id
-                where r.status = 'OPEN' and r.created_at > now() - interval '7 days'
+                where r.status = 'OPEN' and r.created_at > now() - interval '3 days'
                   and d.wa_sent_at is null and d.wa_error is null and d.answer is null
                 order by d.request_id""");
         Map<Long, List<Long>> byRequest = new java.util.LinkedHashMap<>();
