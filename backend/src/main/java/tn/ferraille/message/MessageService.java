@@ -142,10 +142,10 @@ public class MessageService {
                        count(*) filter (where channel = 'appel' and created_at >= now() - interval '30 days') as appel,
                        count(*) filter (where channel = 'messenger' and created_at >= now() - interval '30 days') as messenger,
                        count(*) filter (where channel = 'message' and created_at >= now() - interval '30 days') as message
-                from contact_events""");
+                from contact_events where not is_test""");
         List<Map<String, Object>> byDay = jdbc.queryForList("""
                 select to_char(created_at at time zone 'Africa/Tunis', 'YYYY-MM-DD') as day, count(*) as contacts
-                from contact_events where created_at >= now() - interval '14 days'
+                from contact_events where not is_test and created_at >= now() - interval '14 days'
                 group by 1 order by 1""");
         List<AdminMessage> messages = jdbc.query("""
                 select m.id, m.listing_id, l.title, u.id as seller_id,
@@ -153,6 +153,7 @@ public class MessageService {
                        (u.email is null and u.password_hash is null and u.facebook_id is null) as managed,
                        m.sender_name, m.sender_phone, m.body, m.offer_price, m.created_at, m.read_at
                 from messages m join listings l on l.id = m.listing_id join users u on u.id = m.seller_id
+                where not m.is_test
                 order by m.created_at desc limit 100""",
                 (rs, i) -> new AdminMessage(rs.getLong("id"), rs.getLong("listing_id"), rs.getString("title"),
                         Slugs.of(rs.getString("title")), rs.getLong("seller_id"), rs.getString("seller_name"),
@@ -163,6 +164,7 @@ public class MessageService {
                 select e.listing_id, l.title, coalesce(nullif(u.shop_name, ''), u.full_name) as seller_name,
                        e.channel, e.created_at
                 from contact_events e join listings l on l.id = e.listing_id join users u on u.id = l.seller_id
+                where not e.is_test
                 order by e.created_at desc limit 100""",
                 (rs, i) -> new AdminEvent(rs.getLong("listing_id"), rs.getString("title"), Slugs.of(rs.getString("title")),
                         rs.getString("seller_name"), rs.getString("channel"), instant(rs.getTimestamp("created_at"))));

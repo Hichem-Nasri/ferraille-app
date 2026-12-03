@@ -58,6 +58,19 @@ interface AdminUser {
   createdAt: string;
 }
 
+type AdminTab = 'resume' | 'demandes' | 'messages' | 'vendeurs' | 'inscrits' | 'visites';
+
+const TAB_KEY = 'ferraille.adminTab';
+
+function readTab(): AdminTab {
+  try {
+    const v = sessionStorage.getItem(TAB_KEY);
+    return v === 'demandes' || v === 'messages' || v === 'vendeurs' || v === 'inscrits' || v === 'visites' ? v : 'resume';
+  } catch {
+    return 'resume';
+  }
+}
+
 @Component({
   selector: 'fr-admin-page',
   standalone: true,
@@ -65,264 +78,319 @@ interface AdminUser {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page wide">
-      <h1 class="h1">Administration</h1>
-      <fr-push-prompt />
+      <div class="head row between">
+        <h1 class="h1">Administration</h1>
+        <button type="button" class="vbtn" (click)="reload()">Actualiser</button>
+      </div>
+      <nav class="tabs" role="tablist">
+        @for (t of tabs; track t.id) {
+          <button type="button" role="tab" class="tab" [class.on]="tab() === t.id" [attr.aria-selected]="tab() === t.id" (click)="setTab(t.id)">{{ t.label }}</button>
+        }
+      </nav>
       @if (error()) { <div class="error">{{ error() }}</div> }
 
-      @if (dispatch(); as d) {
-        <h2 class="section-title">Demandes à envoyer aux casses</h2>
+      @switch (tab()) {
+        @case ('resume') {
         <div class="stats">
-          <div class="card stat"><span class="value">{{ d.queue.length }}</span><span class="muted small">À envoyer</span></div>
-          <div class="card stat"><span class="value">{{ d.totals.sent }}</span><span class="muted small">Envoyées (30 j)</span></div>
-          <div class="card stat"><span class="value">{{ d.totals.answered }}</span><span class="muted small">Réponses</span></div>
-          <div class="card stat"><span class="value">{{ d.totals.available }}</span><span class="muted small">« J'ai la pièce »</span></div>
+          <button type="button" class="card stat link" (click)="setTab('demandes')"><span class="value">{{ tracking().length }}</span><span class="muted small">Demandes ouvertes</span></button>
+          <button type="button" class="card stat link" (click)="setTab('demandes')"><span class="value">{{ dispatch()?.totals?.available ?? 0 }}</span><span class="muted small">« J'ai la pièce »</span></button>
+          <button type="button" class="card stat link" (click)="setTab('messages')"><span class="value">{{ contacts()?.totals?.today ?? 0 }}</span><span class="muted small">Contacts aujourd'hui</span></button>
+          <button type="button" class="card stat link" (click)="setTab('visites')"><span class="value">{{ visits()?.visitorsToday ?? 0 }}</span><span class="muted small">Visiteurs aujourd'hui</span></button>
         </div>
-        <div class="grid-lists">
-          <div class="card card-pad">
-            <div class="row between"><span class="list-title">File d'envoi WhatsApp</span>
-              <button type="button" class="vbtn" (click)="refreshDispatch()">Recalculer</button></div>
-            <p class="muted small">Touche « Envoyer » : WhatsApp s'ouvre avec le message prêt, avec le lien de réponse pour la casse. La ligne disparaît ensuite.</p>
-            @for (q of d.queue; track q.dispatchId) {
-              <div class="msg-line stack">
-                <span class="small"><strong>{{ q.sellerName }}</strong> ← {{ q.requestTitle }}</span>
-                <div class="row gap6">
-                  @if (q.sellerWhatsapp || q.sellerPhone) {
-                    <a class="vbtn wa" [href]="dispatchWa(q)" target="_blank" rel="noopener" (click)="markSent(q)">Envoyer</a>
-                  }
-                  <button type="button" class="vbtn" (click)="skip(q)">Ignorer</button>
-                </div>
-              </div>
-            } @empty { <span class="muted small">Rien à envoyer. Chaque nouvelle demande arrive ici automatiquement.</span> }
-          </div>
-          <div class="card card-pad">
-            <span class="list-title">Casses qui ont la pièce</span>
-            @for (a of d.answers; track $index) {
-              <div class="msg-line stack">
-                <span class="small"><strong>{{ a.sellerName }}</strong>@if (a.price) { · {{ a.price }} DT } → {{ a.buyerName }}</span>
-                <span class="muted small">{{ a.requestTitle }} · {{ a.answeredAt | date: 'd MMM HH:mm' }}</span>
-                @if (a.buyerWhatsapp || a.buyerPhone) { <a class="vbtn wa" [href]="answerWa(a)" target="_blank" rel="noopener">Prévenir l'acheteur</a> }
-              </div>
-            } @empty { <span class="muted small">Aucune réponse pour l'instant.</span> }
-          </div>
-        </div>
-      }
-
-      @if (tracking().length > 0) {
-        <h2 class="section-title">Suivi des demandes en cours</h2>
-        <div class="stack track-list">
-          @for (t of tracking(); track t.id) {
-            <details class="card card-pad track">
-              <summary class="stack">
-                <span class="small"><strong>{{ t.title }}</strong></span>
-                <span class="muted small">{{ t.buyerName }} · {{ t.createdAt | date: 'd MMM HH:mm' }}</span>
-                <span class="row gap6 chips">
-                  <span class="chip">📤 {{ t.sent }} envoyé{{ t.sent > 1 ? 's' : '' }}</span>
-                  <span class="chip">👀 {{ t.seen }} vu{{ t.seen > 1 ? 's' : '' }}</span>
-                  <span class="chip ok">✅ {{ t.yes }} l'ont</span>
-                  <span class="chip">❌ {{ t.no }}</span>
-                  <span class="chip">⏳ {{ t.waiting }}</span>
-                </span>
-              </summary>
-              @for (v of t.sellers; track $index) {
-                <div class="msg-line row between track-line">
-                  <span class="small"><strong>{{ v.name }}</strong>
-                    <span class="muted"> · {{ dispatchChannel(v.channel) }}</span>
-                    @if (v.whatsAppAt) { <span class="ok"> · 📱 WhatsApp auto ✓</span> }
-                    @else if (v.whatsAppError) { <span class="muted"> · 📱 WhatsApp : {{ v.whatsAppError }}</span> }</span>
-                  <span class="small">
-                    @if (v.answer === 'YES') {
-                      <span class="ok">✅ L'a@if (v.price) { · {{ v.price }} DT }</span>
-                    } @else if (v.answer === 'NO') {
-                      ❌ Ne l'a pas
-                    } @else if (v.seenAt) {
-                      👀 Vu {{ v.seenAt | date: 'd MMM HH:mm' }}
-                    } @else if (v.sentAt) {
-                      📤 Envoyé
-                    } @else {
-                      <span class="muted">À envoyer sur WhatsApp</span>
-                    }
-                  </span>
-                </div>
-              } @empty { <span class="muted small">Aucun vendeur concerné pour l'instant.</span> }
-            </details>
+        <h2 class="section-title">À faire</h2>
+        <div class="card card-pad todo stack">
+          @if ((dispatch()?.answers?.length ?? 0) > 0) {
+            <button type="button" class="todo-line" (click)="setTab('demandes')">✅ <strong>{{ dispatch()!.answers.length }}</strong> réponse(s) « J'ai la pièce » : préviens l'acheteur<span class="go">›</span></button>
+          }
+          @if ((dispatch()?.queue?.length ?? 0) > 0) {
+            <button type="button" class="todo-line" (click)="setTab('demandes')">📱 <strong>{{ dispatch()!.queue.length }}</strong> demande(s) à envoyer sur WhatsApp à la main<span class="go">›</span></button>
+          }
+          @if (unreadMessages() > 0) {
+            <button type="button" class="todo-line" (click)="setTab('messages')">💬 <strong>{{ unreadMessages() }}</strong> message(s) non lu(s) chez des vendeurs que tu gères<span class="go">›</span></button>
+          }
+          @if (todayCount() > 0) {
+            <button type="button" class="todo-line" (click)="setTab('inscrits')">👋 <strong>{{ todayCount() }}</strong> inscrit(s) aujourd'hui<span class="go">›</span></button>
+          }
+          @if (!(dispatch()?.answers?.length) && !(dispatch()?.queue?.length) && unreadMessages() === 0 && todayCount() === 0) {
+            <span class="muted small">Rien d'urgent. Tout part automatiquement.</span>
           }
         </div>
-      }
-
-      @if (contactsError()) {
-        <h2 class="section-title">Contacts acheteurs → vendeurs</h2>
-        <div class="error">Impossible de charger les contacts : {{ contactsError() }}</div>
-      }
-      @if (contacts(); as c) {
-        <h2 class="section-title">Contacts acheteurs → vendeurs</h2>
-        <div class="stats">
-          <div class="card stat"><span class="value">{{ c.totals.today }}</span><span class="muted small">Aujourd'hui</span></div>
-          <div class="card stat"><span class="value">{{ c.totals.week }}</span><span class="muted small">7 jours</span></div>
-          <div class="card stat"><span class="value">{{ c.totals.month }}</span><span class="muted small">30 jours</span>
-            <span class="muted small">WhatsApp {{ c.totals.whatsapp }} · Appel {{ c.totals.appel }} · Messenger {{ c.totals.messenger }} · Message {{ c.totals.message }}</span></div>
-        </div>
-        <div class="grid-lists">
-          <div class="card card-pad">
-            <span class="list-title">Messages reçus sur le site</span>
-            @for (m of c.messages; track m.id) {
-              <div class="msg-line stack">
-                <div class="line">
-                  <a class="ellipsis" [routerLink]="['/piece', m.listingId, m.listingSlug]">{{ m.listingTitle }}</a>
-                  <span class="muted small">{{ m.createdAt | date: 'd MMM HH:mm' }}</span>
-                </div>
-                <span class="small"><strong>{{ m.senderName }}</strong> ({{ m.senderPhone }}) → {{ m.sellerName }}
-                  @if (m.managedSeller) { <span class="pill">géré par toi</span> }
-                  @if (!m.read) { <span class="pill ok">non lu</span> }
-                </span>
-                @if (m.offer !== null) { <span class="small ok">💰 Offre : {{ m.offer }} DT</span> }
-                <span class="small msg-body">{{ m.body }}</span>
-                <a class="vbtn wa" [href]="replyBuyer(m)" target="_blank" rel="noopener">Répondre à l'acheteur sur WhatsApp</a>
-              </div>
-            } @empty { <span class="muted small">Aucun message pour l'instant.</span> }
+        <fr-push-prompt />
+        }
+        @case ('demandes') {
+        @if (tracking().length > 0) {
+          <h2 class="section-title">Demandes en cours</h2>
+          <div class="stack track-list">
+            @for (t of tracking(); track t.id) {
+              <details class="card card-pad track">
+                <summary class="stack">
+                  <span class="small"><strong>{{ t.title }}</strong></span>
+                  <span class="muted small">{{ t.buyerName }} · {{ t.createdAt | date: 'd MMM HH:mm' }}</span>
+                  <span class="row gap6 chips">
+                    <span class="chip">📤 {{ t.sent }} envoyé{{ t.sent > 1 ? 's' : '' }}</span>
+                    <span class="chip">👀 {{ t.seen }} vu{{ t.seen > 1 ? 's' : '' }}</span>
+                    <span class="chip ok">✅ {{ t.yes }} l'ont</span>
+                    <span class="chip">❌ {{ t.no }}</span>
+                    <span class="chip">⏳ {{ t.waiting }}</span>
+                  </span>
+                </summary>
+                @for (v of t.sellers; track $index) {
+                  <div class="msg-line row between track-line">
+                    <span class="small"><strong>{{ v.name }}</strong>
+                      <span class="muted"> · {{ dispatchChannel(v.channel) }}</span>
+                      @if (v.whatsAppAt) { <span class="ok"> · 📱 WhatsApp auto ✓</span> }
+                      @else if (v.whatsAppError) { <span class="muted"> · 📱 WhatsApp : {{ v.whatsAppError }}</span> }</span>
+                    <span class="small">
+                      @if (v.answer === 'YES') {
+                        <span class="ok">✅ L'a@if (v.price) { · {{ v.price }} DT }</span>
+                      } @else if (v.answer === 'NO') {
+                        ❌ Ne l'a pas
+                      } @else if (v.seenAt) {
+                        👀 Vu {{ v.seenAt | date: 'd MMM HH:mm' }}
+                      } @else if (v.sentAt) {
+                        📤 Envoyé
+                      } @else {
+                        <span class="muted">À envoyer sur WhatsApp</span>
+                      }
+                    </span>
+                  </div>
+                } @empty { <span class="muted small">Aucun vendeur concerné pour l'instant.</span> }
+              </details>
+            }
           </div>
-          <div class="card card-pad">
-            <span class="list-title">Derniers clics de contact</span>
-            @for (e of c.events; track $index) {
-              <div class="line">
-                <span class="ellipsis"><strong>{{ channelLabel(e.channel) }}</strong> · <a [routerLink]="['/piece', e.listingId, e.listingSlug]">{{ e.listingTitle }}</a> · {{ e.sellerName }}</span>
-                <span class="muted small">{{ e.createdAt | date: 'd MMM HH:mm' }}</span>
-              </div>
-            } @empty { <span class="muted small">Aucun contact enregistré depuis la mise en place du suivi.</span> }
-          </div>
-        </div>
-      }
+        }
 
-      @if (visits(); as v) {
-        <h2 class="section-title">Visites</h2>
-        <div class="stats">
-          <div class="card stat"><span class="value">{{ v.visitorsToday }}</span><span class="muted small">Visiteurs aujourd'hui</span><span class="muted small">{{ v.visitsToday }} pages vues</span></div>
-          <div class="card stat"><span class="value">{{ v.visitors7d }}</span><span class="muted small">Visiteurs · 7 jours</span><span class="muted small">{{ v.visits7d }} pages vues</span></div>
-          <div class="card stat"><span class="value">{{ v.visitors30d }}</span><span class="muted small">Visiteurs · 30 jours</span><span class="muted small">{{ v.visits30d }} pages vues</span></div>
-          <div class="card stat"><span class="value">{{ v.buyersToday }}</span><span class="muted small">Acheteurs aujourd'hui</span><span class="muted small">{{ v.buyers7d }} sur 7 jours</span></div>
-        </div>
-        @if (v.daily.length) {
-          <div class="card card-pad chart">
-            <span class="muted small">Visiteurs par jour (30 jours)</span>
-            <div class="bars">
-              @for (d of v.daily; track d.day) {
-                <div class="bar-col" [title]="d.day + ' : ' + d.visitors + ' visiteurs, ' + d.visits + ' pages'">
-                  <span class="bar-value">{{ d.visitors }}</span>
-                  <div class="bar" [style.height.%]="barHeight(d.visitors)"></div>
-                  <span class="bar-label">{{ d.day.slice(8) }}</span>
+        @if (dispatch(); as d) {
+          <h2 class="section-title">Envoi aux vendeurs</h2>
+          <div class="stats">
+            <div class="card stat"><span class="value">{{ d.queue.length }}</span><span class="muted small">À envoyer</span></div>
+            <div class="card stat"><span class="value">{{ d.totals.sent }}</span><span class="muted small">Envoyées (30 j)</span></div>
+            <div class="card stat"><span class="value">{{ d.totals.answered }}</span><span class="muted small">Réponses</span></div>
+            <div class="card stat"><span class="value">{{ d.totals.available }}</span><span class="muted small">« J'ai la pièce »</span></div>
+          </div>
+          <div class="grid-lists">
+            <div class="card card-pad">
+              <div class="row between"><span class="list-title">File d'envoi WhatsApp</span>
+                <button type="button" class="vbtn" (click)="refreshDispatch()">Recalculer</button></div>
+              <p class="muted small">Touche « Envoyer » : WhatsApp s'ouvre avec le message prêt, avec le lien de réponse pour la casse. La ligne disparaît ensuite.</p>
+              @for (q of d.queue; track q.dispatchId) {
+                <div class="msg-line stack">
+                  <span class="small"><strong>{{ q.sellerName }}</strong> ← {{ q.requestTitle }}</span>
+                  <div class="row gap6">
+                    @if (q.sellerWhatsapp || q.sellerPhone) {
+                      <a class="vbtn wa" [href]="dispatchWa(q)" target="_blank" rel="noopener" (click)="markSent(q)">Envoyer</a>
+                    }
+                    <button type="button" class="vbtn" (click)="skip(q)">Ignorer</button>
+                  </div>
                 </div>
-              }
+              } @empty { <span class="muted small">Rien à envoyer. Chaque nouvelle demande arrive ici automatiquement.</span> }
+            </div>
+            <div class="card card-pad">
+              <span class="list-title">Casses qui ont la pièce</span>
+              @for (a of d.answers; track $index) {
+                <div class="msg-line stack">
+                  <span class="small"><strong>{{ a.sellerName }}</strong>@if (a.price) { · {{ a.price }} DT } → {{ a.buyerName }}</span>
+                  <span class="muted small">{{ a.requestTitle }} · {{ a.answeredAt | date: 'd MMM HH:mm' }}</span>
+                  @if (a.buyerWhatsapp || a.buyerPhone) { <a class="vbtn wa" [href]="answerWa(a)" target="_blank" rel="noopener">Prévenir l'acheteur</a> }
+                </div>
+              } @empty { <span class="muted small">Aucune réponse pour l'instant.</span> }
             </div>
           </div>
         }
-        <div class="grid-lists">
-          <div class="card card-pad">
-            <span class="list-title">Pages les plus vues</span>
-            @for (p of v.topPages; track p.path) { <div class="line"><span class="ellipsis">{{ p.path }}</span><strong>{{ p.visits }}</strong></div> }
+
+        }
+        @case ('messages') {
+        @if (contactsError()) {
+          <h2 class="section-title">Contacts acheteurs → vendeurs</h2>
+          <div class="error">Impossible de charger les contacts : {{ contactsError() }}</div>
+        }
+        @if (contacts(); as c) {
+          <h2 class="section-title">Contacts acheteurs → vendeurs</h2>
+          <div class="stats">
+            <div class="card stat"><span class="value">{{ c.totals.today }}</span><span class="muted small">Aujourd'hui</span></div>
+            <div class="card stat"><span class="value">{{ c.totals.week }}</span><span class="muted small">7 jours</span></div>
+            <div class="card stat"><span class="value">{{ c.totals.month }}</span><span class="muted small">30 jours</span>
+              <span class="muted small">WhatsApp {{ c.totals.whatsapp }} · Appel {{ c.totals.appel }} · Messenger {{ c.totals.messenger }} · Message {{ c.totals.message }}</span></div>
           </div>
-          <div class="card card-pad">
-            <span class="list-title">Campagnes (?src=…)</span>
-            @for (s of v.sources; track s.source) { <div class="line"><span>{{ s.source }}</span><strong>{{ s.visitors }}</strong></div> }
-            @empty { <span class="muted small">Ajoute ?src=fb, ?src=tiktok ou ?src=groupe à tes liens partagés.</span> }
-            <span class="list-title spaced">Sites d'origine</span>
-            @for (r of v.topReferrers; track r.source) { <div class="line"><span>{{ r.source }}</span><strong>{{ r.visitors }}</strong></div> }
-            <span class="list-title spaced">Appareils</span>
-            @for (d of v.devices; track d.device) { <div class="line"><span>{{ d.device }}</span><strong>{{ d.visitors }}</strong></div> }
+          <div class="grid-lists">
+            <div class="card card-pad">
+              <span class="list-title">Messages reçus sur le site</span>
+              @for (m of c.messages; track m.id) {
+                <div class="msg-line stack">
+                  <div class="line">
+                    <a class="ellipsis" [routerLink]="['/piece', m.listingId, m.listingSlug]">{{ m.listingTitle }}</a>
+                    <span class="muted small">{{ m.createdAt | date: 'd MMM HH:mm' }}</span>
+                  </div>
+                  <span class="small"><strong>{{ m.senderName }}</strong> ({{ m.senderPhone }}) → {{ m.sellerName }}
+                    @if (m.managedSeller) { <span class="pill">géré par toi</span> }
+                    @if (!m.read) { <span class="pill ok">non lu</span> }
+                  </span>
+                  @if (m.offer !== null) { <span class="small ok">💰 Offre : {{ m.offer }} DT</span> }
+                  <span class="small msg-body">{{ m.body }}</span>
+                  <a class="vbtn wa" [href]="replyBuyer(m)" target="_blank" rel="noopener">Répondre à l'acheteur sur WhatsApp</a>
+                </div>
+              } @empty { <span class="muted small">Aucun message pour l'instant.</span> }
+            </div>
+            <div class="card card-pad">
+              <span class="list-title">Derniers clics de contact</span>
+              @for (e of c.events; track $index) {
+                <div class="line">
+                  <span class="ellipsis"><strong>{{ channelLabel(e.channel) }}</strong> · <a [routerLink]="['/piece', e.listingId, e.listingSlug]">{{ e.listingTitle }}</a> · {{ e.sellerName }}</span>
+                  <span class="muted small">{{ e.createdAt | date: 'd MMM HH:mm' }}</span>
+                </div>
+              } @empty { <span class="muted small">Aucun contact enregistré depuis la mise en place du suivi.</span> }
+            </div>
           </div>
+        }
+
+        }
+        @case ('vendeurs') {
+        <div class="stats">
+          <div class="card stat"><span class="value">{{ sellerTotals().contacts }}</span><span class="muted small">Clics contact</span></div>
+          <div class="card stat"><span class="value">{{ sellerTotals().views }}</span><span class="muted small">Vues annonces</span></div>
+          <div class="card stat"><span class="value">{{ sellerTotals().sold }}</span><span class="muted small">Pièces vendues</span></div>
+          <div class="card stat"><span class="value">{{ sellerTotals().via }}</span><span class="muted small">Vendues grâce à Ferraille</span></div>
         </div>
-        <h2 class="section-title">Vendeurs</h2>
-      }
-      <div class="stats">
-        <div class="card stat"><span class="value">{{ sellerTotals().contacts }}</span><span class="muted small">Clics contact</span></div>
-        <div class="card stat"><span class="value">{{ sellerTotals().views }}</span><span class="muted small">Vues annonces</span></div>
-        <div class="card stat"><span class="value">{{ sellerTotals().sold }}</span><span class="muted small">Pièces vendues</span></div>
-        <div class="card stat"><span class="value">{{ sellerTotals().via }}</span><span class="muted small">Vendues grâce à Ferraille</span></div>
-      </div>
-      <div class="card table-wrap">
-        <table>
-          <thead>
-            <tr><th>Vendeur</th><th>Ville</th><th>En ligne</th><th>Vues</th><th>Contacts</th><th>Vendues</th><th>Via Ferraille</th><th>Dernière annonce</th><th></th></tr>
-          </thead>
-          <tbody>
-            @for (s of sellers(); track s.id) {
-              <tr [class.demo]="s.demo">
-                <td><a [routerLink]="['/casse', s.id]">{{ s.name }}</a>
-                  @if (s.sellerType === 'PRO') { <span class="pill">PRO</span> }
-                  @if (s.verified) { <span class="pill ok">✓</span> }
-                  @if (s.demo) { <span class="pill">démo</span> }</td>
-                <td>{{ s.city || '—' }}</td>
-                <td>{{ s.activeListings }}</td>
-                <td>{{ s.views }}</td>
-                <td class="strong">{{ s.contactClicks }}</td>
-                <td>{{ s.soldListings }}</td>
-                <td>{{ s.soldViaFerraille }}</td>
-                <td>{{ s.lastListingAt ? (s.lastListingAt | date: 'd MMM HH:mm') : '—' }}</td>
-                <td>@if (!s.demo) { <a routerLink="/vendre/lot" [queryParams]="{ pour: s.id, nom: s.name }">Publier pour lui</a>
-                  · <button type="button" class="linkbtn" (click)="publishLink(s)">Lien de publication</button>
-                  @if (links()[s.id]; as url) {
-                    <div class="small linkbox"><a [href]="url" target="_blank" rel="noopener">{{ url }}</a>
-                      @if (s.whatsapp) { · <a [href]="linkWa(s, url)" target="_blank" rel="noopener">Envoyer sur WhatsApp</a> }</div>
-                  } }</td>
-              </tr>
-            } @empty {
-              <tr><td colspan="9" class="muted">Aucun vendeur pour le moment.</td></tr>
-            }
-          </tbody>
-        </table>
-      </div>
-      <p class="muted small">« Contacts » = clics sur WhatsApp, Messenger ou Appeler. « Via Ferraille » = le vendeur a indiqué que la vente s'est faite grâce au site.</p>
+        <div class="card table-wrap">
+          <table>
+            <thead>
+              <tr><th>Vendeur</th><th>Ville</th><th>En ligne</th><th>Vues</th><th>Contacts</th><th>Vendues</th><th>Via Ferraille</th><th>Dernière annonce</th><th></th></tr>
+            </thead>
+            <tbody>
+              @for (s of sellers(); track s.id) {
+                <tr [class.demo]="s.demo">
+                  <td><a [routerLink]="['/casse', s.id]">{{ s.name }}</a>
+                    @if (s.sellerType === 'PRO') { <span class="pill">PRO</span> }
+                    @if (s.verified) { <span class="pill ok">✓</span> }
+                    @if (s.demo) { <span class="pill">démo</span> }</td>
+                  <td>{{ s.city || '—' }}</td>
+                  <td>{{ s.activeListings }}</td>
+                  <td>{{ s.views }}</td>
+                  <td class="strong">{{ s.contactClicks }}</td>
+                  <td>{{ s.soldListings }}</td>
+                  <td>{{ s.soldViaFerraille }}</td>
+                  <td>{{ s.lastListingAt ? (s.lastListingAt | date: 'd MMM HH:mm') : '—' }}</td>
+                  <td>@if (!s.demo) { <a routerLink="/vendre/lot" [queryParams]="{ pour: s.id, nom: s.name }">Publier pour lui</a>
+                    · <button type="button" class="linkbtn" (click)="publishLink(s)">Lien de publication</button>
+                    @if (links()[s.id]; as url) {
+                      <div class="small linkbox"><a [href]="url" target="_blank" rel="noopener">{{ url }}</a>
+                        @if (s.whatsapp) { · <a [href]="linkWa(s, url)" target="_blank" rel="noopener">Envoyer sur WhatsApp</a> }</div>
+                    } }</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="9" class="muted">Aucun vendeur pour le moment.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="muted small">« Contacts » = clics sur WhatsApp, Messenger ou Appeler. « Via Ferraille » = le vendeur a indiqué que la vente s'est faite grâce au site.</p>
 
-      <details class="card card-pad managed">
-        <summary class="strong">Ajouter une casse qui m'envoie ses pièces (publication assistée)</summary>
-        <form class="stack mform" (ngSubmit)="createManaged()">
-          <p class="muted small">Pour une casse qui t'envoie ses photos sur WhatsApp et t'a <strong>donné son accord</strong> pour publier à sa place. Les acheteurs la contacteront directement sur son numéro.</p>
-          <div class="mgrid">
-            <input class="input" name="mName" [(ngModel)]="mName" placeholder="Nom du responsable" required maxlength="120">
-            <input class="input" name="mShop" [(ngModel)]="mShop" placeholder="Nom de la casse" maxlength="120">
-            <input class="input" name="mWa" [(ngModel)]="mWa" placeholder="WhatsApp (ex. 98123456)" maxlength="30">
-            <input class="input" name="mCity" [(ngModel)]="mCity" placeholder="Ville" maxlength="80">
-            <input class="input wide" name="mAddr" [(ngModel)]="mAddr" placeholder="Adresse (facultatif)" maxlength="200">
+        <details class="card card-pad managed">
+          <summary class="strong">Ajouter une casse qui m'envoie ses pièces (publication assistée)</summary>
+          <form class="stack mform" (ngSubmit)="createManaged()">
+            <p class="muted small">Pour une casse qui t'envoie ses photos sur WhatsApp et t'a <strong>donné son accord</strong> pour publier à sa place. Les acheteurs la contacteront directement sur son numéro.</p>
+            <div class="mgrid">
+              <input class="input" name="mName" [(ngModel)]="mName" placeholder="Nom du responsable" required maxlength="120">
+              <input class="input" name="mShop" [(ngModel)]="mShop" placeholder="Nom de la casse" maxlength="120">
+              <input class="input" name="mWa" [(ngModel)]="mWa" placeholder="WhatsApp (ex. 98123456)" maxlength="30">
+              <input class="input" name="mCity" [(ngModel)]="mCity" placeholder="Ville" maxlength="80">
+              <input class="input wide" name="mAddr" [(ngModel)]="mAddr" placeholder="Adresse (facultatif)" maxlength="200">
+            </div>
+            <label class="row consent"><input type="checkbox" name="mConsent" [(ngModel)]="mConsent"> Le vendeur m'a donné son accord pour publier ses pièces sur Ferraille.</label>
+            @if (mMessage()) { <span class="small">{{ mMessage() }}</span> }
+            <button type="submit" class="btn btn-primary" [disabled]="!mName.trim() || !mWa.trim() || !mConsent || mBusy()">Créer le vendeur puis publier ses pièces</button>
+          </form>
+        </details>
+
+        }
+        @case ('inscrits') {
+        <h2 class="section-title">Inscrits</h2>
+        <div class="stats">
+          <div class="card stat"><span class="value">{{ realUsers().length }}</span><span class="muted small">Inscrits réels</span></div>
+          <div class="card stat"><span class="value">{{ todayCount() }}</span><span class="muted small">Aujourd'hui</span></div>
+          <div class="card stat"><span class="value">{{ facebookCount() }}</span><span class="muted small">Via Facebook</span></div>
+          <div class="card stat"><span class="value">{{ sellersCount() }}</span><span class="muted small">Avec annonces</span></div>
+        </div>
+        <div class="card table-wrap">
+          <table>
+            <thead>
+              <tr><th>Inscrit le</th><th>Nom</th><th>E-mail</th><th>WhatsApp / tél.</th><th>Ville</th><th>Type</th><th>Annonces</th><th>Vérifié</th></tr>
+            </thead>
+            <tbody>
+              @for (u of realUsers(); track u.id) {
+                <tr>
+                  <td>{{ u.createdAt | date: 'd MMM HH:mm' }}</td>
+                  <td>{{ u.shopName || u.fullName }} @if (u.facebook) { <span class="tag">FB</span> } @if (u.role === 'ADMIN') { <span class="tag">admin</span> }</td>
+                  <td>@if (u.email) { <a [href]="'mailto:' + u.email">{{ u.email }}</a> } @else { <span class="muted">—</span> }</td>
+                  <td>{{ u.whatsapp || u.phone || '—' }}</td>
+                  <td>{{ u.city || '—' }}</td>
+                  <td>{{ u.sellerType === 'PRO' ? 'Casse' : 'Particulier' }}</td>
+                  <td>@if (u.activeListings) { <a [routerLink]="['/casse', u.id]">{{ u.activeListings }}</a> } @else { 0 }</td>
+                  <td><button type="button" class="vbtn" [class.on]="u.verified" (click)="toggleVerified(u)">{{ u.verified ? '✓ Vérifié' : 'Vérifier' }}</button></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="8" class="muted">Aucun inscrit pour le moment.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <span class="muted small">Tes propres visites ne sont plus comptées sur les appareils où tu t'es connecté en admin. « Acheteurs » = visiteurs uniques de l'accueil, des catégories et des fiches pièces. </span>
+        <span class="muted small">Les comptes de démo (&#64;demo.ferraille.tn) et les comptes supprimés sont masqués.</span>
+        }
+        @case ('visites') {
+        @if (visits(); as v) {
+          <h2 class="section-title">Visites</h2>
+          <div class="stats">
+            <div class="card stat"><span class="value">{{ v.visitorsToday }}</span><span class="muted small">Visiteurs aujourd'hui</span><span class="muted small">{{ v.visitsToday }} pages vues</span></div>
+            <div class="card stat"><span class="value">{{ v.visitors7d }}</span><span class="muted small">Visiteurs · 7 jours</span><span class="muted small">{{ v.visits7d }} pages vues</span></div>
+            <div class="card stat"><span class="value">{{ v.visitors30d }}</span><span class="muted small">Visiteurs · 30 jours</span><span class="muted small">{{ v.visits30d }} pages vues</span></div>
+            <div class="card stat"><span class="value">{{ v.buyersToday }}</span><span class="muted small">Acheteurs aujourd'hui</span><span class="muted small">{{ v.buyers7d }} sur 7 jours</span></div>
           </div>
-          <label class="row consent"><input type="checkbox" name="mConsent" [(ngModel)]="mConsent"> Le vendeur m'a donné son accord pour publier ses pièces sur Ferraille.</label>
-          @if (mMessage()) { <span class="small">{{ mMessage() }}</span> }
-          <button type="submit" class="btn btn-primary" [disabled]="!mName.trim() || !mWa.trim() || !mConsent || mBusy()">Créer le vendeur puis publier ses pièces</button>
-        </form>
-      </details>
-
-      <h2 class="section-title">Inscrits</h2>
-      <div class="stats">
-        <div class="card stat"><span class="value">{{ realUsers().length }}</span><span class="muted small">Inscrits réels</span></div>
-        <div class="card stat"><span class="value">{{ todayCount() }}</span><span class="muted small">Aujourd'hui</span></div>
-        <div class="card stat"><span class="value">{{ facebookCount() }}</span><span class="muted small">Via Facebook</span></div>
-        <div class="card stat"><span class="value">{{ sellersCount() }}</span><span class="muted small">Avec annonces</span></div>
-      </div>
-      <div class="card table-wrap">
-        <table>
-          <thead>
-            <tr><th>Inscrit le</th><th>Nom</th><th>E-mail</th><th>WhatsApp / tél.</th><th>Ville</th><th>Type</th><th>Annonces</th><th>Vérifié</th></tr>
-          </thead>
-          <tbody>
-            @for (u of realUsers(); track u.id) {
-              <tr>
-                <td>{{ u.createdAt | date: 'd MMM HH:mm' }}</td>
-                <td>{{ u.shopName || u.fullName }} @if (u.facebook) { <span class="tag">FB</span> } @if (u.role === 'ADMIN') { <span class="tag">admin</span> }</td>
-                <td>@if (u.email) { <a [href]="'mailto:' + u.email">{{ u.email }}</a> } @else { <span class="muted">—</span> }</td>
-                <td>{{ u.whatsapp || u.phone || '—' }}</td>
-                <td>{{ u.city || '—' }}</td>
-                <td>{{ u.sellerType === 'PRO' ? 'Casse' : 'Particulier' }}</td>
-                <td>@if (u.activeListings) { <a [routerLink]="['/casse', u.id]">{{ u.activeListings }}</a> } @else { 0 }</td>
-                <td><button type="button" class="vbtn" [class.on]="u.verified" (click)="toggleVerified(u)">{{ u.verified ? '✓ Vérifié' : 'Vérifier' }}</button></td>
-              </tr>
-            } @empty {
-              <tr><td colspan="8" class="muted">Aucun inscrit pour le moment.</td></tr>
-            }
-          </tbody>
-        </table>
-      </div>
-      <span class="muted small">Tes propres visites ne sont plus comptées sur les appareils où tu t'es connecté en admin. « Acheteurs » = visiteurs uniques de l'accueil, des catégories et des fiches pièces. </span>
-      <span class="muted small">Les comptes de démo (&#64;demo.ferraille.tn) et les comptes supprimés sont masqués.</span>
+          @if (v.daily.length) {
+            <div class="card card-pad chart">
+              <span class="muted small">Visiteurs par jour (30 jours)</span>
+              <div class="bars">
+                @for (d of v.daily; track d.day) {
+                  <div class="bar-col" [title]="d.day + ' : ' + d.visitors + ' visiteurs, ' + d.visits + ' pages'">
+                    <span class="bar-value">{{ d.visitors }}</span>
+                    <div class="bar" [style.height.%]="barHeight(d.visitors)"></div>
+                    <span class="bar-label">{{ d.day.slice(8) }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+          <div class="grid-lists">
+            <div class="card card-pad">
+              <span class="list-title">Pages les plus vues</span>
+              @for (p of v.topPages; track p.path) { <div class="line"><span class="ellipsis">{{ p.path }}</span><strong>{{ p.visits }}</strong></div> }
+            </div>
+            <div class="card card-pad">
+              <span class="list-title">Campagnes (?src=…)</span>
+              @for (s of v.sources; track s.source) { <div class="line"><span>{{ s.source }}</span><strong>{{ s.visitors }}</strong></div> }
+              @empty { <span class="muted small">Ajoute ?src=fb, ?src=tiktok ou ?src=groupe à tes liens partagés.</span> }
+              <span class="list-title spaced">Sites d'origine</span>
+              @for (r of v.topReferrers; track r.source) { <div class="line"><span>{{ r.source }}</span><strong>{{ r.visitors }}</strong></div> }
+              <span class="list-title spaced">Appareils</span>
+              @for (d of v.devices; track d.device) { <div class="line"><span>{{ d.device }}</span><strong>{{ d.visitors }}</strong></div> }
+            </div>
+          </div>
+        }
+        }
+      }
     </div>
   `,
   styles: `
+    .head { align-items: center; }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; position: sticky; top: 0; z-index: 5; background: var(--bg, #f6f7f5); padding: 8px 0; scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab { flex-shrink: 0; border: 1.5px solid var(--line); background: var(--white); color: var(--ink); font-weight: 700; font-size: 14px; padding: 9px 16px; border-radius: 999px; cursor: pointer; }
+    .tab.on { background: var(--green); border-color: var(--green); color: #fff; }
+    .stat.link { cursor: pointer; text-align: left; font: inherit; color: inherit; }
+    .todo { gap: 0; padding-top: 6px; padding-bottom: 6px; }
+    .todo-line { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; font-size: 15px; color: inherit; text-align: left; cursor: pointer; }
+    .todo-line:last-child { border-bottom: 0; }
+    .todo-line .go { margin-left: auto; font-size: 22px; color: var(--ink-2); }
     .track-list { gap: 10px; }
     .track summary { cursor: pointer; gap: 4px; list-style: none; }
     .track summary::-webkit-details-marker { display: none; }
@@ -373,6 +441,26 @@ interface AdminUser {
 export class AdminPage implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+
+  readonly tabs: { id: AdminTab; label: string }[] = [
+    { id: 'resume', label: 'Résumé' },
+    { id: 'demandes', label: 'Demandes' },
+    { id: 'messages', label: 'Messages' },
+    { id: 'vendeurs', label: 'Vendeurs' },
+    { id: 'inscrits', label: 'Inscrits' },
+    { id: 'visites', label: 'Visites' },
+  ];
+  readonly tab = signal<AdminTab>(readTab());
+  readonly unreadMessages = computed(() => (this.contacts()?.messages ?? []).filter((m) => m.managedSeller && !m.read).length);
+
+  setTab(tab: AdminTab): void {
+    this.tab.set(tab);
+    try {
+      sessionStorage.setItem(TAB_KEY, tab);
+    } catch {
+      return;
+    }
+  }
 
   mName = '';
   mShop = '';
@@ -502,6 +590,12 @@ export class AdminPage implements OnInit {
 
   linkWa(s: AdminSeller, url: string): string {
     return whatsappLink(s.whatsapp ?? '', `عسلامة 👋 هذا الرابط متاعك باش تحط قطعك على Ferraille وحدك، من غير كونت ومن غير كلمة سر. تصوّر القطعة، تختار الكرهبة والسوم، وتنشر في دقيقة:\n${url}`);
+  }
+
+  reload(): void {
+    this.error.set(null);
+    this.contactsError.set(null);
+    this.ngOnInit();
   }
 
   ngOnInit(): void {
