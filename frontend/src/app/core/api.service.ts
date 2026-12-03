@@ -329,7 +329,23 @@ export class ApiService {
   }
 
   recordContact(id: number, channel: 'whatsapp' | 'appel' | 'messenger' = 'whatsapp'): Observable<void> {
-    return this.http.post<void>(`/api/listings/${id}/contact`, {}, { params: { channel } });
+    const url = `/api/listings/${id}/contact?channel=${channel}`;
+    const headers: Record<string, string> = {};
+    try {
+      const token = localStorage.getItem('ferraille.token');
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+      if (localStorage.getItem('ferraille.staff') === '1') {
+        headers['X-Ferraille-Staff'] = '1';
+      }
+    } catch {
+      return this.http.post<void>(url, {});
+    }
+    if (typeof fetch === 'function') {
+      return from(fetch(url, { method: 'POST', headers, keepalive: true }).then(() => undefined));
+    }
+    return this.http.post<void>(url, {});
   }
 
   sendMessage(listingId: number, body: MessageCreate): Observable<void> {
