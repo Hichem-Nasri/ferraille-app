@@ -23,7 +23,24 @@ public class PushController {
     public record EndpointBody(@NotBlank @Size(max = 1000) String endpoint) {
     }
 
+    public record GuestBody(@NotBlank @Size(max = 1000) String endpoint, @Size(max = 64) String publishToken,
+                            @Size(max = 64) String dispatchToken) {
+    }
+
     private final PushService push;
+
+    @PostMapping("/subscribe-guest")
+    public ResponseEntity<Void> subscribeGuest(@Valid @RequestBody GuestBody body) {
+        if (!body.endpoint().startsWith("https://")) {
+            return ResponseEntity.badRequest().build();
+        }
+        Long userId = push.sellerForToken(body.publishToken(), body.dispatchToken());
+        if (userId == null) {
+            return ResponseEntity.notFound().build();
+        }
+        push.subscribe(userId, body.endpoint());
+        return ResponseEntity.noContent().build();
+    }
 
     @GetMapping("/key")
     public Map<String, String> key() {

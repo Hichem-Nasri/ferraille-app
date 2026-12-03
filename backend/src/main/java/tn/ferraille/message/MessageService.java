@@ -56,7 +56,7 @@ public class MessageService {
     }
 
     @Transactional
-    public void send(Long listingId, Long senderId, MessageCreate request) {
+    public void send(Long listingId, Long senderId, MessageCreate request, boolean test) {
         List<Map<String, Object>> rows = jdbc.queryForList(
                 "select seller_id, status, title from listings where id = ?", listingId);
         if (rows.isEmpty()) {
@@ -80,11 +80,13 @@ public class MessageService {
             throw ApiException.badRequest("Trop de messages envoyés, réessaie dans une heure");
         }
         jdbc.update("""
-                insert into messages (listing_id, seller_id, sender_id, sender_name, sender_phone, body, offer_price)
-                values (?, ?, ?, ?, ?, ?, ?)""",
-                listingId, sellerId, senderId, request.name().trim(), phone, request.body().trim(), request.offer());
-        jdbc.update("insert into contact_events (listing_id, channel) values (?, 'message')", listingId);
-        jdbc.update("update listings set contact_clicks = contact_clicks + 1 where id = ?", listingId);
+                insert into messages (listing_id, seller_id, sender_id, sender_name, sender_phone, body, offer_price, is_test)
+                values (?, ?, ?, ?, ?, ?, ?, ?)""",
+                listingId, sellerId, senderId, request.name().trim(), phone, request.body().trim(), request.offer(), test);
+        jdbc.update("insert into contact_events (listing_id, channel, is_test) values (?, 'message', ?)", listingId, test);
+        if (!test) {
+            jdbc.update("update listings set contact_clicks = contact_clicks + 1 where id = ?", listingId);
+        }
         String title = String.valueOf(rows.get(0).get("title"));
         if (request.offer() != null) {
             pushService.notifyUser(sellerId, "💰 Offre de " + request.offer().stripTrailingZeros().toPlainString() + " DT",

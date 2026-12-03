@@ -7,6 +7,8 @@ import { AuthService } from '../core/auth.service';
 import { CATEGORIES, MAKES } from '../core/labels';
 import { Category } from '../core/models';
 import { modelsFor, parseListingText } from '../core/quick-parse';
+import { PushPromptComponent } from './push-prompt.component';
+import { PushService } from '../core/push.service';
 import { IconComponent } from './icon.component';
 
 export const GUEST_TOKEN_KEY = 'ferraille.publishToken';
@@ -14,7 +16,7 @@ export const GUEST_TOKEN_KEY = 'ferraille.publishToken';
 @Component({
   selector: 'fr-sell-express',
   standalone: true,
-  imports: [FormsModule, RouterLink, IconComponent],
+  imports: [FormsModule, RouterLink, IconComponent, PushPromptComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page stack express">
@@ -24,6 +26,7 @@ export const GUEST_TOKEN_KEY = 'ferraille.publishToken';
           <span class="muted">Les acheteurs vont te contacter directement sur WhatsApp.</span>
           <a class="btn btn-ghost" [routerLink]="['/piece', d.id, d.slug]">Voir mon annonce</a>
           <button type="button" class="btn btn-lime" (click)="another()">📸 Publier une autre pièce</button>
+          <fr-push-prompt [publishToken]="token" [showOn]="true" />
           <span class="muted small">Garde ce téléphone : la prochaine fois, tu n'auras plus besoin de remettre ton numéro.</span>
         </div>
       } @else {
@@ -143,6 +146,7 @@ export class SellExpressComponent implements OnDestroy {
   @Output() readonly detailed = new EventEmitter<void>();
 
   private readonly api = inject(ApiService);
+  private readonly push = inject(PushService);
   readonly auth = inject(AuthService);
 
   readonly makes = MAKES;
@@ -243,6 +247,7 @@ export class SellExpressComponent implements OnDestroy {
       return;
     }
     this.busy.set(true);
+    this.push.askPermission();
     if (this.auth.isLoggedIn()) {
       this.publishAsUser();
       return;
@@ -293,6 +298,7 @@ export class SellExpressComponent implements OnDestroy {
           this.busy.set(false);
           this.done.set({ id: l.id, slug: l.slug });
           window.scrollTo({ top: 0 });
+          void this.push.enableIfAllowed({ publishToken: this.token });
         },
         error: (e) => {
           this.busy.set(false);
@@ -334,6 +340,7 @@ export class SellExpressComponent implements OnDestroy {
         next: (l) => {
           this.busy.set(false);
           this.done.set({ id: l.id, slug: l.slug });
+          void this.push.enableIfAllowed();
           window.scrollTo({ top: 0 });
         },
         error: (e) => {

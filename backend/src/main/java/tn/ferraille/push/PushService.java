@@ -62,6 +62,26 @@ public class PushService {
                 on conflict (endpoint) do update set user_id = excluded.user_id""", userId, endpoint);
     }
 
+    /**
+     * Retrouve le vendeur derrière un lien de publication ou un lien de réponse à une demande,
+     * pour qu'un vendeur sans compte puisse activer les notifications.
+     *
+     * @param publishToken  le jeton de publication sans compte, ou {@code null}
+     * @param dispatchToken le jeton d'une demande envoyée au vendeur, ou {@code null}
+     * @return l'identifiant du vendeur, ou {@code null} si aucun jeton n'est valide
+     */
+    public Long sellerForToken(String publishToken, String dispatchToken) {
+        List<Long> ids = List.of();
+        if (publishToken != null && publishToken.length() >= 16) {
+            ids = jdbc.queryForList("select id from users where publish_token = ? and full_name <> 'Compte supprimé'",
+                    Long.class, publishToken);
+        }
+        if (ids.isEmpty() && dispatchToken != null && dispatchToken.length() >= 8) {
+            ids = jdbc.queryForList("select seller_id from request_dispatches where token = ?", Long.class, dispatchToken);
+        }
+        return ids.isEmpty() ? null : ids.get(0);
+    }
+
     public void unsubscribe(String endpoint) {
         jdbc.update("delete from push_subscriptions where endpoint = ?", endpoint);
     }

@@ -1,13 +1,59 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { AuthService } from './auth.service';
+
+export interface PushGuest {
+  publishToken?: string | null;
+  dispatchToken?: string | null;
+}
 
 export type PushState = 'unsupported' | 'ios-install' | 'denied' | 'off' | 'on' | 'busy';
 
 @Injectable({ providedIn: 'root' })
 export class PushService {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
+  private guest: PushGuest | null = null;
   readonly state = signal<PushState>('off');
+
+  setGuest(guest: PushGuest | null): void {
+    this.guest = guest && (guest.publishToken || guest.dispatchToken) ? guest : null;
+  }
+
+  canSubscribe(): boolean {
+    return this.auth.isLoggedIn() || this.guest !== null;
+  }
+
+  askPermission(): void {
+    if (!this.supported() || Notification.permission !== 'default') {
+      return;
+    }
+    try {
+      void Notification.requestPermission();
+    } catch {
+      return;
+    }
+  }
+
+  async enableIfAllowed(guest?: PushGuest | null): Promise<void> {
+    if (guest) {
+      this.setGuest(guest);
+    }
+    if (!this.supported() || !this.canSubscribe()) {
+      return;
+    }
+    if (Notification.permission === 'default') {
+      try {
+        await Notification.requestPermission();
+      } catch {
+        return;
+      }
+    }
+    if (Notification.permission === 'granted') {
+      await this.enable();
+    }
+  }
 
   async refresh(): Promise<void> {
     if (!this.supported()) {
@@ -21,8 +67,8 @@ export class PushService {
     try {
       const reg = await navigator.serviceWorker.getRegistration('/');
       const sub = await reg?.pushManager.getSubscription();
-      if (sub && Notification.permission === 'granted') {
-        await firstValueFrom(this.http.post('/api/push/subscribe', { endpoint: sub.endpoint }));
+      if (sub && Notification.permission === 'granted' && this.canSubscribe()) {
+        await this.register(sub.endpoint);
         this.state.set('on');
         return;
       }
@@ -51,7 +97,7 @@ export class PushService {
       const sub =
         (await reg.pushManager.getSubscription()) ??
         (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toBytes(key) }));
-      await firstValueFrom(this.http.post('/api/push/subscribe', { endpoint: sub.endpoint }));
+      await this.register(sub.endpoint);
       this.state.set('on');
     } catch {
       this.state.set('off');
@@ -69,6 +115,22 @@ export class PushService {
     } finally {
       this.state.set('off');
     }
+  }
+
+  private async register(endpoint: string): Promise<void> {
+    if (this.auth.isLoggedIn()) {
+      await firstValueFrom(this.http.post('/api/push/subscribe', { endpoint }));
+      return;
+    }
+    if (this.guest) {
+      await firstValueFrom(this.http.post('/api/push/subscribe-guest', {
+        endpoint,
+        publishToken: this.guest.publishToken ?? null,
+        dispatchToken: this.guest.dispatchToken ?? null,
+      }));
+      return;
+    }
+    throw new Error('no owner');
   }
 
   private supported(): boolean {

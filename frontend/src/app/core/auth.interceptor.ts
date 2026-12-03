@@ -8,7 +8,16 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   const router = inject(Router);
   const token = auth.token;
-  const request = token && req.url.startsWith('/api/') ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
+  const headers: Record<string, string> = {};
+  if (req.url.startsWith('/api/')) {
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    if (staffDevice(auth.user()?.role === 'ADMIN')) {
+      headers['X-Ferraille-Staff'] = '1';
+    }
+  }
+  const request = Object.keys(headers).length ? req.clone({ setHeaders: headers }) : req;
   return next(request).pipe(
     catchError((error: HttpErrorResponse) => {
       if (error.status === 401 && token) {
@@ -19,3 +28,15 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     }),
   );
 };
+
+function staffDevice(isAdmin: boolean): boolean {
+  try {
+    if (isAdmin) {
+      localStorage.setItem('ferraille.staff', '1');
+      return true;
+    }
+    return localStorage.getItem('ferraille.staff') === '1';
+  } catch {
+    return isAdmin;
+  }
+}

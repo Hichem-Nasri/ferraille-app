@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, Input, OnInit, inject, signal } fro
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { PushService } from '../core/push.service';
+import { PushPromptComponent } from '../shared/push-prompt.component';
 import { ApiService, errorMessage } from '../core/api.service';
 import { phoneLink, whatsappLink } from '../core/contact';
 import { categoryMeta } from '../core/labels';
@@ -10,7 +12,7 @@ import { DispatchView } from '../core/models';
 @Component({
   selector: 'fr-dispatch-answer-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe],
+  imports: [FormsModule, RouterLink, DatePipe, PushPromptComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page answer">
@@ -66,6 +68,9 @@ import { DispatchView } from '../core/models';
             <button type="button" class="btn btn-ghost btn-block" [disabled]="busy()" (click)="send(false)">Je ne l'ai pas</button>
           </form>
         }
+        @if (v.answer) {
+          <fr-push-prompt [dispatchToken]="token" [showOn]="true" />
+        }
         <a class="muted small center" routerLink="/">ferraille-tn.com · pièces auto d'occasion en Tunisie</a>
       } @else if (!loadError()) {
         <div class="empty">Chargement…</div>
@@ -93,6 +98,7 @@ export class DispatchAnswerPage implements OnInit {
   @Input() token = '';
 
   private readonly api = inject(ApiService);
+  private readonly push = inject(PushService);
 
   readonly view = signal<DispatchView | null>(null);
   readonly loadError = signal(false);
@@ -109,12 +115,14 @@ export class DispatchAnswerPage implements OnInit {
   }
 
   send(available: boolean): void {
+    this.push.askPermission();
     this.busy.set(true);
     this.error.set(null);
     this.api.dispatchAnswer(this.token, { available, price: available ? this.price : null, note: available ? this.note : '' }).subscribe({
       next: (v) => {
         this.busy.set(false);
         this.view.set(v);
+        void this.push.enableIfAllowed({ dispatchToken: this.token });
       },
       error: (e) => {
         this.busy.set(false);

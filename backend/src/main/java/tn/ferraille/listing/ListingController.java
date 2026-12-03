@@ -77,8 +77,9 @@ public class ListingController {
     @PostMapping("/{id:\\d+}/contact")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void contact(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
-                        @RequestParam(required = false) String channel) {
-        if (user != null && ("ADMIN".equals(user.role()) || listingService.isSeller(id, user.id()))) {
+                        @RequestParam(required = false) String channel,
+                        @org.springframework.web.bind.annotation.RequestHeader(value = "X-Ferraille-Staff", required = false) String staff) {
+        if ("1".equals(staff) || (user != null && ("ADMIN".equals(user.role()) || listingService.isSeller(id, user.id())))) {
             return;
         }
         listingService.recordContact(id);

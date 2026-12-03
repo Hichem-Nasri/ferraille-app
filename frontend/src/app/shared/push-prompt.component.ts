@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnInit, inject } from '@angular/core';
 import { AuthService } from '../core/auth.service';
 import { PushService } from '../core/push.service';
 
@@ -7,7 +7,7 @@ import { PushService } from '../core/push.service';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (auth.isLoggedIn()) {
+    @if (auth.isLoggedIn() || publishToken || dispatchToken) {
       @switch (push.state()) {
         @case ('off') {
           <div class="card card-pad row box">
@@ -59,9 +59,14 @@ import { PushService } from '../core/push.service';
 export class PushPromptComponent implements OnInit {
   readonly auth = inject(AuthService);
   readonly push = inject(PushService);
-  showOn = false;
+  @Input() showOn = false;
+  @Input() publishToken: string | null = null;
+  @Input() dispatchToken: string | null = null;
 
   ngOnInit(): void {
+    if (this.publishToken || this.dispatchToken) {
+      this.push.setGuest({ publishToken: this.publishToken, dispatchToken: this.dispatchToken });
+    }
     this.push.refresh();
   }
 }
