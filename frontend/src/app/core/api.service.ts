@@ -214,6 +214,14 @@ export class ApiService {
     );
   }
 
+  updateListingPhotos(id: number, photos: string[]): Observable<ListingDetail> {
+    return this.http.put<ListingDetail>(`/api/listings/${id}/photos`, { photos });
+  }
+
+  quickUpdatePhotos(token: string, id: number, photos: string[]): Observable<ListingDetail> {
+    return this.http.put<ListingDetail>(`/api/quick/${encodeURIComponent(token)}/listings/${id}/photos`, { photos });
+  }
+
   quickPublish(token: string, body: ListingRequest): Observable<ListingDetail> {
     return this.http.post<ListingDetail>(`/api/quick/${encodeURIComponent(token)}/listings`, body);
   }

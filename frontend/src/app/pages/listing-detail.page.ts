@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Input, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnInit, computed, inject, signal, ElementRef, ViewChild } from '@angular/core';
 import { Location } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -18,6 +18,23 @@ import { buildListingImage } from '../core/share-image';
 import { PartIconComponent } from '../shared/part-icon.component';
 import { PhotoDirective } from '../shared/photo.directive';
 
+function guestToken(): string | null {
+  try {
+    return localStorage.getItem('ferraille.publishToken');
+  } catch {
+    return null;
+  }
+}
+
+function guestListings(): number[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem('ferraille.myListings') || '[]');
+    return Array.isArray(raw) ? raw.filter((x) => typeof x === 'number') : [];
+  } catch {
+    return [];
+  }
+}
+
 @Component({
   selector: 'fr-listing-detail-page',
   standalone: true,
@@ -31,7 +48,19 @@ import { PhotoDirective } from '../shared/photo.directive';
       <div class="detail">
       <div class="hero" [style.background]="meta().tint" [style.color]="meta().tone">
         @if (l.photos.length) {
-          <img [frPhoto]="l.photos[photoIndex()]" variant="m" [alt]="l.title + ' — photo ' + (photoIndex() + 1)" fetchpriority="high">
+          <div class="slides" #slides (scroll)="onSlide()">
+            @for (p of l.photos; track $index) {
+              <div class="slide">
+                <img [frPhoto]="p" variant="m" [alt]="l.title + ' — photo ' + ($index + 1)"
+                     [attr.fetchpriority]="$index === 0 ? 'high' : null" [attr.loading]="$index === 0 ? null : 'lazy'">
+              </div>
+            }
+          </div>
+          @if (l.photos.length > 1) {
+            <span class="counter">📷 {{ photoIndex() + 1 }} / {{ l.photos.length }}</span>
+            <button type="button" class="nav prev" aria-label="Photo précédente" [disabled]="photoIndex() === 0" (click)="goTo(photoIndex() - 1)"><fr-icon name="chevron-left" /></button>
+            <button type="button" class="nav next" aria-label="Photo suivante" [disabled]="photoIndex() === l.photos.length - 1" (click)="goTo(photoIndex() + 1)"><fr-icon name="chevron-left" /></button>
+          }
         } @else {
           <fr-part-icon [name]="meta().icon" [size]="180" [stroke]="1.6" />
         }
@@ -42,7 +71,7 @@ import { PhotoDirective } from '../shared/photo.directive';
         @if (l.photos.length > 1) {
           <div class="dots">
             @for (p of l.photos; track $index) {
-              <button type="button" [class.on]="$index === photoIndex()" (click)="photoIndex.set($index)"
+              <button type="button" [class.on]="$index === photoIndex()" (click)="goTo($index)"
                       [attr.aria-label]="'Photo ' + ($index + 1)"></button>
             }
           </div>
@@ -50,6 +79,15 @@ import { PhotoDirective } from '../shared/photo.directive';
       </div>
 
       <div class="sheet page">
+        @if (l.photos.length > 1) {
+          <div class="thumbs">
+            @for (p of l.photos; track $index) {
+              <button type="button" class="thumb" [class.on]="$index === photoIndex()" (click)="goTo($index)" [attr.aria-label]="'Voir la photo ' + ($index + 1)">
+                <img [frPhoto]="p" variant="t" alt="" loading="lazy">
+              </button>
+            }
+          </div>
+        }
         <div class="stack gap8">
           <div class="row tags">
             <span class="chip chip-dark small-chip">{{ condition() }}</span>
@@ -216,6 +254,41 @@ import { PhotoDirective } from '../shared/photo.directive';
           </div>
         }
 
+        @if (canManage() && l.status === 'ACTIVE') {
+          <div class="card card-pad stack manage">
+            @if (!managing()) {
+              <button type="button" class="btn btn-ghost" (click)="startManage(l)">📷 Gérer les photos ({{ l.photos.length }}/8)</button>
+            } @else {
+              <span class="strong">Photos de l'annonce</span>
+              <span class="muted small">La première photo est celle que les clients voient en premier. Jusqu'à 8 photos.</span>
+              <div class="mphotos">
+                @for (p of draftPhotos(); track p; let i = $index) {
+                  <div class="mphoto">
+                    <img [frPhoto]="p" variant="t" alt="">
+                    <button type="button" class="mx" (click)="removeDraft(i)" [attr.aria-label]="'Retirer la photo ' + (i + 1)">×</button>
+                    @if (i > 0) {
+                      <button type="button" class="mfirst" (click)="makeFirst(i)">Mettre en 1ʳᵉ</button>
+                    } @else {
+                      <span class="mfirst on">1ʳᵉ photo</span>
+                    }
+                  </div>
+                }
+                @if (draftPhotos().length < 8) {
+                  <label class="madd" [class.busy]="uploading()">
+                    <input type="file" accept="image/*" multiple hidden (change)="addDraft($event)" [disabled]="uploading()">
+                    <fr-icon name="camera" [size]="24" />
+                    <span>{{ uploading() ? 'Envoi…' : 'Ajouter' }}</span>
+                  </label>
+                }
+              </div>
+              @if (manageError()) { <div class="error">{{ manageError() }}</div> }
+              <div class="row gap8">
+                <button type="button" class="btn btn-primary grow" [disabled]="saving() || uploading() || !draftPhotos().length" (click)="savePhotos(l)">{{ saving() ? 'Enregistrement…' : 'Enregistrer' }}</button>
+                <button type="button" class="btn btn-ghost" (click)="managing.set(false)">Annuler</button>
+              </div>
+            }
+          </div>
+        }
         <div class="row protect">
           <fr-icon name="shield" class="green" />
           <span class="muted"><strong class="ink">Conseils :</strong> vérifie la pièce (référence, état) avant de payer, privilégie la remise en main propre ou le paiement à la livraison, et ne verse jamais d'acompte à un inconnu.</span>
@@ -265,7 +338,30 @@ import { PhotoDirective } from '../shared/photo.directive';
     .strong { font-weight: 700; }
     .danger { color: var(--danger); }
     .hero { height: 330px; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    .hero img { width: 100%; height: 100%; object-fit: cover; }
+    .slides { position: absolute; inset: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+    .slides::-webkit-scrollbar { display: none; }
+    .slide { flex: 0 0 100%; height: 100%; scroll-snap-align: center; display: flex; align-items: center; justify-content: center; }
+    .slide img { width: 100%; height: 100%; object-fit: contain; }
+    .counter { position: absolute; right: 16px; bottom: 34px; background: rgba(14, 59, 46, 0.85); color: #fff; font-size: 13px; font-weight: 700; padding: 5px 11px; border-radius: 999px; }
+    .nav { position: absolute; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.92); color: var(--forest); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); }
+    .nav:disabled { opacity: 0; pointer-events: none; }
+    .nav.prev { left: 12px; }
+    .nav.next { right: 12px; }
+    .nav.next fr-icon { transform: rotate(180deg); }
+    .manage { gap: 10px; margin-bottom: 14px; }
+    .mphotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+    .mphoto { position: relative; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: var(--white); border: 1px solid var(--line); }
+    .mphoto img { width: 100%; height: 100%; object-fit: cover; }
+    .mx { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; }
+    .mfirst { position: absolute; left: 4px; right: 4px; bottom: 4px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, 0.92); color: var(--forest); font-size: 11px; font-weight: 700; padding: 4px 0; cursor: pointer; text-align: center; }
+    .mfirst.on { background: var(--green); color: #fff; cursor: default; }
+    .madd { aspect-ratio: 1; border-radius: 14px; border: 1.5px dashed #9fb3a6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--green); font-weight: 700; font-size: 13px; cursor: pointer; }
+    .madd.busy { opacity: 0.6; }
+    .thumbs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 14px; scrollbar-width: none; }
+    .thumbs::-webkit-scrollbar { display: none; }
+    .thumb { flex: 0 0 64px; height: 64px; padding: 0; border-radius: 12px; overflow: hidden; border: 2px solid transparent; background: var(--white); cursor: pointer; }
+    .thumb.on { border-color: var(--green); }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; }
     .hero-actions { position: absolute; top: 20px; left: 20px; right: 20px; }
     .hero-actions .icon-btn { border: 0; }
     .dots { position: absolute; bottom: 40px; display: flex; gap: 6px; }
@@ -338,6 +434,99 @@ export class ListingDetailPage implements OnInit {
   readonly listing = signal<ListingDetail | null>(null);
   readonly error = signal<string | null>(null);
   readonly photoIndex = signal(0);
+  readonly managing = signal(false);
+  readonly draftPhotos = signal<string[]>([]);
+  readonly uploading = signal(false);
+  readonly saving = signal(false);
+  readonly manageError = signal<string | null>(null);
+  readonly canManage = computed(() => {
+    const l = this.listing();
+    if (!l) {
+      return false;
+    }
+    return this.isOwner() || this.auth.user()?.role === 'ADMIN' || (!this.auth.isLoggedIn() && !!guestToken() && guestListings().includes(l.id));
+  });
+
+  startManage(l: ListingDetail): void {
+    this.draftPhotos.set([...l.photos]);
+    this.manageError.set(null);
+    this.managing.set(true);
+  }
+
+  removeDraft(i: number): void {
+    this.draftPhotos.update((p) => p.filter((_, k) => k !== i));
+  }
+
+  makeFirst(i: number): void {
+    this.draftPhotos.update((p) => [p[i], ...p.filter((_, k) => k !== i)]);
+  }
+
+  addDraft(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []).slice(0, 8 - this.draftPhotos().length);
+    input.value = '';
+    if (!files.length) {
+      return;
+    }
+    this.uploading.set(true);
+    this.manageError.set(null);
+    const token = guestToken();
+    const upload$ = !this.auth.isLoggedIn() && token ? this.api.quickUpload(token, files) : this.api.uploadPhotos(files);
+    upload$.subscribe({
+      next: (urls) => {
+        this.draftPhotos.update((p) => [...p, ...urls].slice(0, 8));
+        this.uploading.set(false);
+      },
+      error: (e) => {
+        this.manageError.set(errorMessage(e));
+        this.uploading.set(false);
+      },
+    });
+  }
+
+  savePhotos(l: ListingDetail): void {
+    this.saving.set(true);
+    this.manageError.set(null);
+    const token = guestToken();
+    const save$ = !this.auth.isLoggedIn() && token
+      ? this.api.quickUpdatePhotos(token, l.id, this.draftPhotos())
+      : this.api.updateListingPhotos(l.id, this.draftPhotos());
+    save$.subscribe({
+      next: (r) => {
+        this.saving.set(false);
+        this.managing.set(false);
+        this.photoIndex.set(0);
+        this.listing.set({ ...l, photos: r.photos });
+        this.slidesRef?.nativeElement.scrollTo({ left: 0 });
+      },
+      error: (e) => {
+        this.manageError.set(errorMessage(e));
+        this.saving.set(false);
+      },
+    });
+  }
+  @ViewChild('slides') private slidesRef?: ElementRef<HTMLDivElement>;
+
+  onSlide(): void {
+    const el = this.slidesRef?.nativeElement;
+    if (!el || !el.clientWidth) {
+      return;
+    }
+    const i = Math.round(el.scrollLeft / el.clientWidth);
+    if (i !== this.photoIndex()) {
+      this.photoIndex.set(i);
+    }
+  }
+
+  goTo(i: number): void {
+    const count = this.listing()?.photos.length ?? 0;
+    const index = Math.max(0, Math.min(i, count - 1));
+    this.photoIndex.set(index);
+    const el = this.slidesRef?.nativeElement;
+    if (el) {
+      el.scrollTo({ left: index * el.clientWidth, behavior: 'smooth' });
+    }
+  }
 
   readonly meta = computed(() => categoryMeta(this.listing()!.category));
   readonly condition = computed(() => conditionLabel(this.listing()!.condition));
@@ -362,6 +551,7 @@ export class ListingDetailPage implements OnInit {
   ngOnInit(): void {
     this.api.listing(Number(this.id)).subscribe({
       next: (l) => {
+        this.photoIndex.set(0);
         this.listing.set(l);
         if (this.slug !== l.slug) {
           this.location.replaceState(`/piece/${l.id}/${l.slug}`);

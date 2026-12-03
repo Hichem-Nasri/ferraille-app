@@ -299,6 +299,7 @@ export class SellExpressComponent implements OnDestroy {
           this.done.set({ id: l.id, slug: l.slug });
           window.scrollTo({ top: 0 });
           void this.push.enableIfAllowed({ publishToken: this.token });
+          rememberGuestListing(l.id);
         },
         error: (e) => {
           this.busy.set(false);
@@ -390,5 +391,15 @@ function readToken(): string | null {
     return localStorage.getItem(GUEST_TOKEN_KEY);
   } catch {
     return null;
+  }
+}
+
+export function rememberGuestListing(id: number): void {
+  try {
+    const raw = JSON.parse(localStorage.getItem('ferraille.myListings') || '[]');
+    const ids = Array.isArray(raw) ? raw.filter((x) => typeof x === 'number') : [];
+    localStorage.setItem('ferraille.myListings', JSON.stringify([id, ...ids.filter((x) => x !== id)].slice(0, 200)));
+  } catch {
+    return;
   }
 }

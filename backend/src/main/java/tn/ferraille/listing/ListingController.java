@@ -117,6 +117,16 @@ public class ListingController {
         return listingService.update(user.id(), id, request);
     }
 
+    public record PhotosRequest(@jakarta.validation.constraints.NotEmpty @jakarta.validation.constraints.Size(max = 8)
+                                java.util.List<@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 400) String> photos) {
+    }
+
+    @PutMapping("/{id:\\d+}/photos")
+    public ListingDetail updatePhotos(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
+                                      @Valid @RequestBody PhotosRequest request) {
+        return listingService.updatePhotos(user.id(), "ADMIN".equals(user.role()), id, request.photos());
+    }
+
     @DeleteMapping("/{id:\\d+}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void archive(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id) {

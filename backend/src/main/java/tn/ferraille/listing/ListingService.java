@@ -98,6 +98,30 @@ public class ListingService {
         return ListingDetail.from(listing, 0);
     }
 
+    /**
+     * Remplace les photos d'une annonce en ligne : ajout, retrait ou nouvel ordre.
+     *
+     * @param actorId l'utilisateur qui fait la modification
+     * @param admin   {@code true} si l'utilisateur est administrateur et peut modifier toute annonce
+     * @param id      l'annonce
+     * @param photos  les chemins des photos déjà envoyées, dans l'ordre d'affichage
+     * @return l'annonce mise à jour
+     */
+    @Transactional
+    public ListingDetail updatePhotos(Long actorId, boolean admin, Long id, java.util.List<String> photos) {
+        Listing listing = admin ? require(id) : requireOwned(actorId, id);
+        if (listing.getStatus() != ListingStatus.ACTIVE) {
+            throw ApiException.conflict("Cette annonce ne peut plus être modifiée");
+        }
+        java.util.List<String> clean = photos.stream().map(String::trim).distinct().toList();
+        if (clean.isEmpty() || clean.size() > 8
+                || clean.stream().anyMatch(p -> !p.startsWith("/uploads/") || p.contains(".."))) {
+            throw ApiException.badRequest("Photos invalides");
+        }
+        listing.setPhotos(new ArrayList<>(clean));
+        return ListingDetail.from(listing, 0);
+    }
+
     @Transactional
     public void archive(Long sellerId, Long id) {
         Listing listing = requireOwned(sellerId, id);

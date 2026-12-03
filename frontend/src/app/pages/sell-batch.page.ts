@@ -11,7 +11,7 @@ import { IconComponent } from '../shared/icon.component';
 
 interface Row {
   key: number;
-  photo: string | null;
+  photos: string[];
   uploading: boolean;
   part: string;
   category: Category | null;
@@ -27,7 +27,7 @@ let nextKey = 1;
 function emptyRow(previous?: Row): Row {
   return {
     key: nextKey++,
-    photo: null,
+    photos: [],
     uploading: false,
     part: '',
     category: previous?.category ?? null,
@@ -51,7 +51,7 @@ function emptyRow(previous?: Row): Row {
         @if (forId()) {
           <div class="card card-pad for-banner">Publication <strong>pour {{ forName() || ('le vendeur n°' + forId()) }}</strong> (mode admin). Les annonces apparaîtront sur son compte, avec son numéro.</div>
         }
-        <span class="muted">Jusqu'à 10 pièces d'un coup : une photo, le nom de la pièce, le véhicule. Le titre se remplit tout seul.
+        <span class="muted">Jusqu'à 10 pièces d'un coup : jusqu'à 8 photos par pièce, le nom de la pièce, le véhicule. Le titre se remplit tout seul.
           <a routerLink="/vendre">Annonce détaillée</a></span>
       </div>
 
@@ -77,11 +77,12 @@ function emptyRow(previous?: Row): Row {
 
       @for (r of rows(); track r.key; let i = $index) {
         <div class="card card-pad row-card">
-          <label class="photo" [class.has]="r.photo">
-            @if (r.photo) { <img [src]="r.photo" alt=""> }
-            @else if (r.uploading) { <span class="small">…</span> }
+          <label class="photo" [class.has]="r.photos.length">
+            @if (r.uploading) { <span class="small">…</span> }
+            @else if (r.photos.length) { <img [src]="r.photos[0]" alt="">
+              <span class="pcount">{{ r.photos.length }}/8 · +</span> }
             @else { <fr-icon name="camera" [size]="26" /> }
-            <input type="file" accept="image/*" (change)="upload(r, $event)" hidden>
+            <input type="file" accept="image/*" multiple (change)="upload(r, $event)" hidden [disabled]="r.photos.length >= 8">
           </label>
           <div class="fields">
             <input class="input wide-field" [(ngModel)]="r.part" [name]="'part' + r.key" maxlength="80" placeholder="Pièce : phare avant gauche, démarreur…" aria-label="Nom de la pièce">
@@ -128,7 +129,9 @@ function emptyRow(previous?: Row): Row {
     .row-card { display: flex; gap: 12px; align-items: flex-start; position: relative; }
     .photo { width: 84px; height: 84px; border-radius: 14px; border: 1.5px dashed #9fb3a6; display: flex; align-items: center; justify-content: center; color: var(--green); cursor: pointer; flex-shrink: 0; overflow: hidden; }
     .photo.has { border-style: solid; border-color: var(--line); }
+    .photo { position: relative; }
     .photo img { width: 100%; height: 100%; object-fit: cover; }
+    .pcount { position: absolute; left: 4px; right: 4px; bottom: 4px; background: rgba(14, 59, 46, 0.85); color: #fff; font-size: 11px; font-weight: 700; border-radius: 6px; text-align: center; padding: 2px 0; }
     .fields { flex: 1; min-width: 0; display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .fields .input { height: 42px; font-size: 14px; }
     .wide-field { grid-column: 1 / -1; }
@@ -192,14 +195,17 @@ export class SellBatchPage implements OnInit {
 
   upload(row: Row, event: Event): void {
     const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
+    const files = Array.from(input.files ?? []).slice(0, 8 - row.photos.length);
     input.value = '';
-    if (!file) {
+    if (!files.length) {
       return;
     }
     this.patch(row, { uploading: true });
-    this.api.uploadPhotos([file]).subscribe({
-      next: (urls) => this.patch(row, { photo: urls[0] ?? null, uploading: false }),
+    this.api.uploadPhotos(files).subscribe({
+      next: (urls) => {
+        const current = this.rows().find((r) => r.key === row.key) ?? row;
+        this.patch(row, { photos: [...current.photos, ...urls].slice(0, 8), uploading: false });
+      },
       error: (e) => {
         this.patch(row, { uploading: false });
         this.error.set(errorMessage(e));
@@ -228,7 +234,7 @@ export class SellBatchPage implements OnInit {
       price: r.price && r.price >= 5 ? r.price : null,
       negotiable: this.negotiable,
       city: this.city,
-      photos: [r.photo!],
+      photos: r.photos,
       fits: [{ make: r.make, model: r.model.trim(), yearFrom: r.yearFrom, yearTo: r.yearTo }],
     }));
     this.saving.set(true);
@@ -245,7 +251,7 @@ export class SellBatchPage implements OnInit {
   }
 
   private ready(r: Row): boolean {
-    return !!r.photo && !!r.category && !!r.make && r.model.trim().length > 0;
+    return r.photos.length > 0 && !!r.category && !!r.make && r.model.trim().length > 0;
   }
 
   private yearsOk(r: Row): boolean {

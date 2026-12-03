@@ -98,6 +98,12 @@ public class QuickPublishController {
         return listingService.create(sellerId, body);
     }
 
+    @org.springframework.web.bind.annotation.PutMapping("/api/quick/{token}/listings/{id:\\d+}/photos")
+    public ListingDetail updatePhotos(@PathVariable String token, @PathVariable Long id,
+                                      @Valid @RequestBody tn.ferraille.listing.ListingController.PhotosRequest body) {
+        return listingService.updatePhotos(sellerId(token), false, id, body.photos());
+    }
+
     @PostMapping("/api/quick/{token}/identify")
     public Identification identifyForSeller(@PathVariable String token, @RequestParam("file") MultipartFile file) throws IOException {
         sellerId(token);

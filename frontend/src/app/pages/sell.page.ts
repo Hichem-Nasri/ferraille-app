@@ -7,7 +7,7 @@ import { AuthService } from '../core/auth.service';
 import { FacebookService } from '../core/facebook.service';
 import { CATEGORIES, CITIES, CONDITIONS, MAKES } from '../core/labels';
 import { Category, ListingRequest, PartCondition, User, VehicleFit } from '../core/models';
-import { SellExpressComponent } from '../shared/sell-express.component';
+import { SellExpressComponent, rememberGuestListing } from '../shared/sell-express.component';
 import { IconComponent } from '../shared/icon.component';
 import { PartIconComponent } from '../shared/part-icon.component';
 
@@ -521,6 +521,7 @@ export class SellPage implements OnInit {
       .pipe(switchMap((photos) => this.api.quickPublish(token, this.listingBody(category, photos))))
       .subscribe({
         next: (l) => {
+          rememberGuestListing(l.id);
           this.pendingFiles.forEach((_, url) => URL.revokeObjectURL(url));
           this.pendingFiles.clear();
           this.accountOpen.set(false);
