@@ -126,7 +126,9 @@ interface AdminUser {
               @for (v of t.sellers; track $index) {
                 <div class="msg-line row between track-line">
                   <span class="small"><strong>{{ v.name }}</strong>
-                    <span class="muted"> · {{ dispatchChannel(v.channel) }}</span></span>
+                    <span class="muted"> · {{ dispatchChannel(v.channel) }}</span>
+                    @if (v.whatsAppAt) { <span class="ok"> · 📱 WhatsApp auto ✓</span> }
+                    @else if (v.whatsAppError) { <span class="muted"> · 📱 WhatsApp : {{ v.whatsAppError }}</span> }</span>
                   <span class="small">
                     @if (v.answer === 'YES') {
                       <span class="ok">✅ L'a@if (v.price) { · {{ v.price }} DT }</span>

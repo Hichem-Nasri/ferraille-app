@@ -484,6 +484,8 @@ export interface TrackedSeller {
   answer: 'YES' | 'NO' | null;
   price: number | null;
   answeredAt: string | null;
+  whatsAppAt: string | null;
+  whatsAppError: string | null;
 }
 
 export interface TrackedRequest {

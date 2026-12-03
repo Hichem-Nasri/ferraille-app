@@ -51,6 +51,11 @@ ferraille:
     app-secret: ${FACEBOOK_APP_SECRET:}
     login-enabled: ${FACEBOOK_LOGIN_ENABLED:false}
     group-url: ${FACEBOOK_GROUP_URL:}
+  whatsapp:
+    token: ${WHATSAPP_TOKEN:}
+    phone-id: ${WHATSAPP_PHONE_ID:}
+    template: ${WHATSAPP_TEMPLATE:nouvelle_demande}
+    language: ${WHATSAPP_TEMPLATE_LANG:fr}
   ai:
     anthropic-key: ${ANTHROPIC_API_KEY:}
     model: ${AI_MODEL:claude-haiku-5-5}

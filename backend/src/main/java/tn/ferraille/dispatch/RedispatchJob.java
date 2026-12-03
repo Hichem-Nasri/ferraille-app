@@ -26,6 +26,7 @@ public class RedispatchJob {
             if (sent > 0) {
                 log.info("DISPATCH auto : {} nouvel(s) envoi(s) de demandes en cours", sent);
             }
+            dispatchService.catchUpWhatsApp();
         } catch (RuntimeException e) {
             log.warn("DISPATCH auto impossible : {}", e.getMessage());
         }

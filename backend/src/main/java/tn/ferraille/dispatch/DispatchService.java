@@ -61,7 +61,7 @@ public class DispatchService {
     }
 
     public record TrackedSeller(String name, String channel, Instant sentAt, Instant seenAt, String answer,
-                                BigDecimal price, Instant answeredAt) {
+                                BigDecimal price, Instant answeredAt, Instant whatsAppAt, String whatsAppError) {
     }
 
     public record TrackedRequest(Long id, String title, String buyerName, Instant createdAt, int sent, int seen,
@@ -74,11 +74,21 @@ public class DispatchService {
     private final JdbcTemplate jdbc;
     private final String publicUrl;
     private final tn.ferraille.push.PushService push;
+    private final tn.ferraille.whatsapp.WhatsAppClient whatsApp;
+    private final String whatsAppTemplate;
+    private final java.util.concurrent.ExecutorService whatsAppQueue = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "whatsapp-dispatch");
+        t.setDaemon(true);
+        return t;
+    });
 
     public DispatchService(JdbcTemplate jdbc, @Value("${ferraille.public-url:}") String publicUrl,
-                           tn.ferraille.push.PushService push) {
+                           tn.ferraille.push.PushService push, tn.ferraille.whatsapp.WhatsAppClient whatsApp,
+                           @Value("${ferraille.whatsapp.template:nouvelle_demande}") String whatsAppTemplate) {
         this.jdbc = jdbc;
         this.push = push;
+        this.whatsApp = whatsApp;
+        this.whatsAppTemplate = whatsAppTemplate;
         this.publicUrl = publicUrl.endsWith("/") ? publicUrl.substring(0, publicUrl.length() - 1) : publicUrl;
     }
 
@@ -125,6 +135,7 @@ public class DispatchService {
         }
         markReachableInApp(requestId, fresh);
         notifyNewRequest(requestId, fresh, before == null || before == 0);
+        sendWhatsAppAfterCommit(requestId, fresh);
         return created;
     }
 
@@ -174,6 +185,101 @@ public class DispatchService {
                 where d.seller_id = ? and d.answer is null and r.status = 'OPEN'
                   and r.created_at > now() - interval '30 days'""", Long.class, sellerId);
         return count == null ? 0 : count;
+    }
+
+    private void sendWhatsAppAfterCommit(Long requestId, List<Long> sellers) {
+        if (!whatsApp.enabled() || sellers.isEmpty()) {
+            return;
+        }
+        List<Long> targets = List.copyOf(sellers);
+        Runnable task = () -> whatsAppQueue.execute(() -> sendWhatsApp(requestId, targets));
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            task.run();
+                        }
+                    });
+        } else {
+            task.run();
+        }
+    }
+
+    /**
+     * Envoie par WhatsApp les demandes ouvertes de la dernière semaine aux vendeurs déjà prévenus
+     * par la messagerie mais pas encore par WhatsApp, par exemple juste après l'activation de l'API.
+     */
+    public void catchUpWhatsApp() {
+        if (!whatsApp.enabled()) {
+            return;
+        }
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                select d.request_id, d.seller_id from request_dispatches d
+                join part_requests r on r.id = d.request_id
+                where r.status = 'OPEN' and r.created_at > now() - interval '7 days'
+                  and d.wa_sent_at is null and d.wa_error is null and d.answer is null
+                order by d.request_id""");
+        Map<Long, List<Long>> byRequest = new java.util.LinkedHashMap<>();
+        for (Map<String, Object> row : rows) {
+            byRequest.computeIfAbsent(((Number) row.get("request_id")).longValue(), k -> new java.util.ArrayList<>())
+                    .add(((Number) row.get("seller_id")).longValue());
+        }
+        byRequest.forEach((requestId, sellers) -> whatsAppQueue.execute(() -> sendWhatsApp(requestId, sellers)));
+    }
+
+    private void sendWhatsApp(Long requestId, List<Long> sellers) {
+        try {
+            List<Map<String, Object>> rows = jdbc.queryForList("""
+                    select d.id, d.token, d.seller_id, coalesce(nullif(u.shop_name, ''), u.full_name) as seller_name,
+                           coalesce(nullif(u.whatsapp, ''), u.phone) as number,
+                           r.make, r.model, r.year, r.description, r.city
+                    from request_dispatches d
+                    join users u on u.id = d.seller_id
+                    join part_requests r on r.id = d.request_id
+                    where d.request_id = ? and d.wa_sent_at is null and d.answer is null and r.status = 'OPEN'""",
+                    requestId);
+            for (Map<String, Object> row : rows) {
+                Long sellerId = ((Number) row.get("seller_id")).longValue();
+                if (!sellers.contains(sellerId)) {
+                    continue;
+                }
+                Long dispatchId = ((Number) row.get("id")).longValue();
+                String number = tn.ferraille.whatsapp.WhatsAppClient.normalize((String) row.get("number"));
+                if (number == null) {
+                    jdbc.update("update request_dispatches set wa_error = 'numéro absent ou invalide' where id = ?", dispatchId);
+                    continue;
+                }
+                Integer today = jdbc.queryForObject("""
+                        select count(*) from request_dispatches
+                        where seller_id = ? and wa_sent_at > now() - interval '24 hours'""", Integer.class, sellerId);
+                if (today != null && today >= 6) {
+                    jdbc.update("update request_dispatches set wa_error = 'limite de 6 WhatsApp par jour atteinte' where id = ?", dispatchId);
+                    continue;
+                }
+                Object year = row.get("year");
+                String car = (row.get("make") + " " + row.get("model") + (year != null ? " " + year : "")).trim();
+                String piece = String.valueOf(row.get("description")).replaceAll("\\s+", " ").trim();
+                String city = row.get("city") == null || String.valueOf(row.get("city")).isBlank() ? "Tunisie" : String.valueOf(row.get("city"));
+                String name = row.get("seller_name") == null ? "" : String.valueOf(row.get("seller_name")).trim().split(" ")[0];
+                tn.ferraille.whatsapp.WhatsAppClient.Result result = whatsApp.sendTemplate(number, whatsAppTemplate,
+                        List.of(name.isEmpty() ? "ami" : name, car + " : " + piece, city), String.valueOf(row.get("token")));
+                if (result.sent()) {
+                    jdbc.update("""
+                            update request_dispatches set wa_sent_at = now(), sent_at = coalesce(sent_at, now()), wa_error = null
+                            where id = ?""", dispatchId);
+                } else {
+                    String error = result.error() == null ? "échec" : result.error();
+                    jdbc.update("update request_dispatches set wa_error = ? where id = ?",
+                            error.length() > 200 ? error.substring(0, 200) : error, dispatchId);
+                }
+                Thread.sleep(300);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger(DispatchService.class).warn("WHATSAPP demande {} : {}", requestId, e.getMessage());
+        }
     }
 
     private void notifyNewRequest(Long requestId, List<Long> sellers, boolean firstTime) {
@@ -307,7 +413,7 @@ public class DispatchService {
                        case when exists (select 1 from push_subscriptions p where p.user_id = u.id) then 'notification'
                             when u.email is not null or u.password_hash is not null or u.facebook_id is not null then 'messagerie'
                             else 'whatsapp' end as channel,
-                       d.sent_at, d.seen_at, d.answer, d.price, d.answered_at
+                       d.sent_at, d.seen_at, d.answer, d.price, d.answered_at, d.wa_sent_at, d.wa_error
                 from part_requests r
                 join users b on b.id = r.user_id
                 left join request_dispatches d on d.request_id = r.id and d.answer is distinct from 'SKIP'
@@ -338,7 +444,8 @@ public class DispatchService {
                 yes += "YES".equals(answer) ? 1 : 0;
                 no += "NO".equals(answer) ? 1 : 0;
                 sellers.add(new TrackedSeller((String) row.get("seller_name"), (String) row.get("channel"), sentAt, seenAt,
-                        answer, (BigDecimal) row.get("price"), instant((Timestamp) row.get("answered_at"))));
+                        answer, (BigDecimal) row.get("price"), instant((Timestamp) row.get("answered_at")),
+                        instant((Timestamp) row.get("wa_sent_at")), (String) row.get("wa_error")));
             }
             Object year = first.get("year");
             String desc = String.valueOf(first.get("description"));

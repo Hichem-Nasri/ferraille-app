@@ -1,0 +1,121 @@
+package tn.ferraille.whatsapp;
+
+import java.util.List;
+import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpStatusCodeException;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+
+/**
+ * Envoi de messages modèles par l'API WhatsApp Cloud de Meta.
+ * Inactif tant que le jeton et l'identifiant du numéro ne sont pas configurés.
+ */
+@Component
+public class WhatsAppClient {
+
+    public record Result(boolean sent, String error) {
+    }
+
+    private static final Logger log = LoggerFactory.getLogger(WhatsAppClient.class);
+
+    private final String token;
+    private final String phoneId;
+    private final String language;
+    private final RestClient restClient;
+
+    public WhatsAppClient(@Value("${ferraille.whatsapp.token:}") String token,
+                          @Value("${ferraille.whatsapp.phone-id:}") String phoneId,
+                          @Value("${ferraille.whatsapp.language:fr}") String language) {
+        this.token = token == null ? "" : token.trim();
+        this.phoneId = phoneId == null ? "" : phoneId.trim();
+        this.language = language;
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(5000);
+        factory.setReadTimeout(10000);
+        this.restClient = RestClient.builder().requestFactory(factory).baseUrl("https://graph.facebook.com/v21.0").build();
+    }
+
+    /**
+     * Indique si l'envoi automatique est configuré.
+     *
+     * @return {@code true} si le jeton et le numéro sont renseignés
+     */
+    public boolean enabled() {
+        return !token.isEmpty() && !phoneId.isEmpty();
+    }
+
+    /**
+     * Convertit un numéro saisi par un vendeur au format international attendu par WhatsApp.
+     *
+     * @param raw le numéro tel que saisi
+     * @return le numéro en chiffres avec l'indicatif, ou {@code null} s'il est inutilisable
+     */
+    public static String normalize(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String digits = raw.replaceAll("[^0-9]", "");
+        if (digits.startsWith("00")) {
+            digits = digits.substring(2);
+        }
+        if (digits.length() == 8) {
+            digits = "216" + digits;
+        }
+        return digits.length() >= 10 && digits.length() <= 15 ? digits : null;
+    }
+
+    /**
+     * Envoie un message modèle avec un bouton lien dynamique.
+     *
+     * @param to          le numéro au format international, chiffres uniquement
+     * @param template    le nom du modèle approuvé par Meta
+     * @param bodyParams  les valeurs des variables du texte, dans l'ordre
+     * @param buttonParam la fin d'URL du bouton, ou {@code null} si le modèle n'a pas de bouton dynamique
+     * @return le résultat de l'envoi
+     */
+    public Result sendTemplate(String to, String template, List<String> bodyParams, String buttonParam) {
+        if (!enabled()) {
+            return new Result(false, "non configuré");
+        }
+        List<Map<String, Object>> components = new java.util.ArrayList<>();
+        components.add(Map.of("type", "body", "parameters", bodyParams.stream()
+                .map(p -> Map.<String, Object>of("type", "text", "text", clean(p))).toList()));
+        if (buttonParam != null) {
+            components.add(Map.of("type", "button", "sub_type", "url", "index", "0",
+                    "parameters", List.of(Map.of("type", "text", "text", buttonParam))));
+        }
+        Map<String, Object> payload = Map.of(
+                "messaging_product", "whatsapp",
+                "to", to,
+                "type", "template",
+                "template", Map.of("name", template, "language", Map.of("code", language), "components", components));
+        try {
+            restClient.post().uri("/{id}/messages", phoneId)
+                    .header("Authorization", "Bearer " + token)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(payload)
+                    .retrieve()
+                    .toBodilessEntity();
+            return new Result(true, null);
+        } catch (HttpStatusCodeException e) {
+            String body = e.getResponseBodyAsString();
+            String error = "HTTP " + e.getStatusCode().value() + " " + (body.length() > 180 ? body.substring(0, 180) : body);
+            log.warn("WHATSAPP envoi refusé : {}", error);
+            return new Result(false, error);
+        } catch (RestClientException e) {
+            log.warn("WHATSAPP erreur réseau : {}", e.getMessage());
+            return new Result(false, "réseau : " + e.getMessage());
+        }
+    }
+
+    private String clean(String value) {
+        String text = value == null ? "" : value.replaceAll("[\\r\\n\\t]+", " ").replaceAll(" {4,}", "   ").trim();
+        return text.isEmpty() ? "-" : (text.length() > 120 ? text.substring(0, 119) + "…" : text);
+    }
+}
