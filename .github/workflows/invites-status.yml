@@ -1,0 +1,37 @@
+name: Suivi des invitations vendeurs
+
+on:
+  workflow_dispatch:
+
+jobs:
+  suivi:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lister les vendeurs invités sans données personnelles
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script: |
+            cd /opt/ferraille
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              select u.id,
+                     to_char(u.push_invited_at at time zone 'Africa/Tunis', 'DD/MM HH24:MI') as invite,
+                     (select count(*) from push_subscriptions p where p.user_id = u.id) as abonnements,
+                     (select to_char(max(p.created_at) at time zone 'Africa/Tunis', 'DD/MM HH24:MI') from push_subscriptions p where p.user_id = u.id) as dernier_abonnement,
+                     (select count(*) from request_dispatches d where d.seller_id = u.id and d.seen_at >= u.push_invited_at) as demandes_vues,
+                     (select count(*) from request_dispatches d where d.seller_id = u.id and d.answered_at >= u.push_invited_at) as reponses,
+                     (select string_agg(distinct d.answer, ',') from request_dispatches d where d.seller_id = u.id and d.answered_at >= u.push_invited_at) as types_reponse
+              from users u
+              where u.push_invited_at is not null
+              order by u.push_invited_at;"
+            echo "--- Visites des liens personnels depuis ce matin ---"
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              select regexp_replace(path, '/r/.*', '/r/…') as page, count(*) as vues, count(distinct visitor) as visiteurs
+              from page_visits
+              where created_at >= date_trunc('day', now() at time zone 'Africa/Tunis') at time zone 'Africa/Tunis'
+                and (path like '/r/%' or path like '/demande%' or path like '/messages%')
+              group by 1 order by 2 desc;"
