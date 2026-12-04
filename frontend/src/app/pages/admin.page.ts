@@ -58,14 +58,40 @@ interface AdminUser {
   createdAt: string;
 }
 
-type AdminTab = 'resume' | 'demandes' | 'messages' | 'vendeurs' | 'inscrits' | 'visites';
+interface WaSetup {
+  sending: boolean;
+  signed: boolean;
+  webhookUrl: string;
+  verifyToken: string;
+  received: number;
+}
+
+interface WaConversation {
+  waId: string;
+  name: string | null;
+  sellerName: string | null;
+  lastBody: string;
+  lastDirection: 'IN' | 'OUT';
+  lastAt: string;
+  unread: number;
+  canReply: boolean;
+}
+
+interface WaMessage {
+  id: number;
+  direction: 'IN' | 'OUT';
+  body: string;
+  createdAt: string;
+}
+
+type AdminTab = 'resume' | 'demandes' | 'whatsapp' | 'messages' | 'vendeurs' | 'inscrits' | 'visites';
 
 const TAB_KEY = 'ferraille.adminTab';
 
 function readTab(): AdminTab {
   try {
     const v = sessionStorage.getItem(TAB_KEY);
-    return v === 'demandes' || v === 'messages' || v === 'vendeurs' || v === 'inscrits' || v === 'visites' ? v : 'resume';
+    return v === 'demandes' || v === 'whatsapp' || v === 'messages' || v === 'vendeurs' || v === 'inscrits' || v === 'visites' ? v : 'resume';
   } catch {
     return 'resume';
   }
@@ -198,6 +224,60 @@ function readTab(): AdminTab {
           </div>
         }
 
+        }
+        @case ('whatsapp') {
+          @if (waSetup(); as w) {
+            @if (!w.sending || w.received === 0) {
+              <div class="card card-pad stack wa-setup">
+                <span class="strong">Configuration WhatsApp</span>
+                <span class="small">{{ w.sending ? '✅' : '⏳' }} Envoi automatique des demandes {{ w.sending ? 'actif' : 'pas encore branché (jeton et identifiant du numéro dans GitHub)' }}</span>
+                <span class="small">{{ w.received > 0 ? '✅' : '⏳' }} Réception des messages : dans Meta, WhatsApp → Configuration → Webhook, colle ces deux valeurs puis abonne-toi au champ « messages ».</span>
+                <label class="small strong">URL de rappel</label>
+                <div class="row gap8"><input class="input grow" [value]="w.webhookUrl" readonly><button type="button" class="vbtn" (click)="copy(w.webhookUrl)">Copier</button></div>
+                <label class="small strong">Jeton de vérification</label>
+                <div class="row gap8"><input class="input grow" [value]="w.verifyToken" readonly><button type="button" class="vbtn" (click)="copy(w.verifyToken)">Copier</button></div>
+                <span class="small">{{ w.signed ? '✅ Signature des messages vérifiée' : '⚠️ Ajoute la clé secrète de l’appli Meta dans le secret GitHub WHATSAPP_APP_SECRET pour vérifier que les messages viennent bien de Meta.' }}</span>
+              </div>
+            }
+          }
+          @if (waThread(); as t) {
+            <div class="card card-pad stack wa-thread">
+              <div class="row between">
+                <button type="button" class="vbtn" (click)="closeWaThread()">‹ Retour</button>
+                <span class="strong">{{ t.title }}</span>
+              </div>
+              <div class="stack wa-msgs">
+                @for (m of t.messages; track m.id) {
+                  <div class="wa-msg" [class.out]="m.direction === 'OUT'">
+                    <span>{{ m.body }}</span>
+                    <span class="muted tiny">{{ m.createdAt | date: 'd MMM HH:mm' }}</span>
+                  </div>
+                }
+              </div>
+              @if (t.canReply) {
+                <textarea class="input" rows="3" [(ngModel)]="waReply" placeholder="Ta réponse…" maxlength="4000"></textarea>
+                @if (waError()) { <div class="error">{{ waError() }}</div> }
+                <button type="button" class="btn btn-primary" [disabled]="waSending() || !waReply.trim()" (click)="sendWaReply(t.waId)">{{ waSending() ? 'Envoi…' : 'Envoyer' }}</button>
+              } @else {
+                <span class="muted small">Plus de 24 h depuis son dernier message : WhatsApp n’autorise plus de réponse libre. Écris-lui depuis ton téléphone ou attends qu'il réécrive.</span>
+              }
+            </div>
+          } @else {
+            <h2 class="section-title">Messages WhatsApp reçus</h2>
+            @if (waConversations().length === 0) {
+              <div class="empty card">Aucun message reçu pour l'instant.</div>
+            } @else {
+              <div class="card wa-list">
+                @for (c of waConversations(); track c.waId) {
+                  <button type="button" class="wa-conv" [class.unread]="c.unread > 0" (click)="openWaThread(c)">
+                    <span class="row between"><strong>{{ c.sellerName || c.name || ('+' + c.waId) }}</strong><span class="muted tiny">{{ c.lastAt | date: 'd MMM HH:mm' }}</span></span>
+                    <span class="small muted">{{ c.lastDirection === 'OUT' ? 'Toi : ' : '' }}{{ c.lastBody }}</span>
+                    @if (c.unread > 0) { <span class="wa-badge">{{ c.unread }}</span> }
+                  </button>
+                }
+              </div>
+            }
+          }
         }
         @case ('messages') {
         @if (contactsError()) {
@@ -381,6 +461,17 @@ function readTab(): AdminTab {
     </div>
   `,
   styles: `
+    .wa-setup { gap: 8px; margin-bottom: 14px; }
+    .wa-list { display: flex; flex-direction: column; overflow: hidden; }
+    .wa-conv { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+    .wa-conv:last-child { border-bottom: 0; }
+    .wa-conv.unread { background: #f1f8f3; }
+    .wa-badge { position: absolute; right: 14px; bottom: 12px; min-width: 22px; height: 22px; border-radius: 11px; background: var(--green); color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; padding: 0 6px; }
+    .wa-thread { gap: 10px; }
+    .wa-msgs { gap: 8px; max-height: 60vh; overflow-y: auto; }
+    .wa-msg { align-self: flex-start; max-width: 85%; background: #f1f1f1; border-radius: 14px; padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; white-space: pre-wrap; }
+    .wa-msg.out { align-self: flex-end; background: #dcf8c6; }
+    .tiny { font-size: 11px; }
     .head { align-items: center; }
     .tabs { display: flex; gap: 8px; overflow-x: auto; position: sticky; top: 0; z-index: 5; background: var(--bg, #f6f7f5); padding: 8px 0; scrollbar-width: none; }
     .tabs::-webkit-scrollbar { display: none; }
@@ -445,6 +536,7 @@ export class AdminPage implements OnInit {
   readonly tabs: { id: AdminTab; label: string }[] = [
     { id: 'resume', label: 'Résumé' },
     { id: 'demandes', label: 'Demandes' },
+    { id: 'whatsapp', label: 'WhatsApp' },
     { id: 'messages', label: 'Messages' },
     { id: 'vendeurs', label: 'Vendeurs' },
     { id: 'inscrits', label: 'Inscrits' },
@@ -453,7 +545,63 @@ export class AdminPage implements OnInit {
   readonly tab = signal<AdminTab>(readTab());
   readonly unreadMessages = computed(() => (this.contacts()?.messages ?? []).filter((m) => m.managedSeller && !m.read).length);
 
+  readonly waSetup = signal<WaSetup | null>(null);
+  readonly waConversations = signal<WaConversation[]>([]);
+  readonly waThread = signal<{ waId: string; title: string; canReply: boolean; messages: WaMessage[] } | null>(null);
+  readonly waSending = signal(false);
+  readonly waError = signal<string | null>(null);
+  waReply = '';
+
+  loadWhatsApp(): void {
+    this.http.get<WaSetup>('/api/admin/whatsapp/setup').subscribe({ next: (w) => this.waSetup.set(w), error: () => undefined });
+    this.http.get<WaConversation[]>('/api/admin/whatsapp/conversations').subscribe({ next: (c) => this.waConversations.set(c), error: () => undefined });
+  }
+
+  openWaThread(c: WaConversation): void {
+    this.waError.set(null);
+    this.waReply = '';
+    this.http.get<WaMessage[]>(`/api/admin/whatsapp/conversations/${c.waId}`).subscribe({
+      next: (messages) => {
+        this.waThread.set({ waId: c.waId, title: c.sellerName || c.name || '+' + c.waId, canReply: c.canReply, messages });
+        this.waConversations.update((list) => list.map((x) => (x.waId === c.waId ? { ...x, unread: 0 } : x)));
+      },
+      error: () => undefined,
+    });
+  }
+
+  closeWaThread(): void {
+    this.waThread.set(null);
+    this.loadWhatsApp();
+  }
+
+  sendWaReply(waId: string): void {
+    const text = this.waReply.trim();
+    if (!text) {
+      return;
+    }
+    this.waSending.set(true);
+    this.waError.set(null);
+    this.http.post<void>(`/api/admin/whatsapp/conversations/${waId}/reply`, { text }).subscribe({
+      next: () => {
+        this.waSending.set(false);
+        this.waReply = '';
+        this.waThread.update((t) => (t ? { ...t, messages: [...t.messages, { id: Date.now(), direction: 'OUT', body: text, createdAt: new Date().toISOString() }] } : t));
+      },
+      error: (e) => {
+        this.waSending.set(false);
+        this.waError.set(e?.error?.message ?? 'Envoi impossible');
+      },
+    });
+  }
+
+  copy(text: string): void {
+    void navigator.clipboard?.writeText(text);
+  }
+
   setTab(tab: AdminTab): void {
+    if (tab === 'whatsapp') {
+      this.loadWhatsApp();
+    }
     this.tab.set(tab);
     try {
       sessionStorage.setItem(TAB_KEY, tab);
@@ -599,6 +747,9 @@ export class AdminPage implements OnInit {
   }
 
   ngOnInit(): void {
+    if (this.tab() === 'whatsapp') {
+      this.loadWhatsApp();
+    }
     this.loadDispatch();
     this.http.get<AdminContacts>('/api/admin/contacts').subscribe({
       next: (c) => this.contacts.set(c),

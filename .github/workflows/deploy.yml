@@ -115,6 +115,7 @@ jobs:
             upsert WHATSAPP_PHONE_ID '${{ vars.WHATSAPP_PHONE_ID }}'
             upsert WHATSAPP_TEMPLATE '${{ vars.WHATSAPP_TEMPLATE }}'
             upsert WHATSAPP_TEMPLATE_LANG '${{ vars.WHATSAPP_TEMPLATE_LANG }}'
+            upsert WHATSAPP_APP_SECRET '${{ secrets.WHATSAPP_APP_SECRET }}'
             REGISTRY="ghcr.io/$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')"
             echo '${{ secrets.GITHUB_TOKEN }}' | docker login ghcr.io -u '${{ github.actor }}' --password-stdin
             export REGISTRY TAG='${{ github.sha }}'

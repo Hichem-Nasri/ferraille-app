@@ -95,6 +95,10 @@ public class WhatsAppClient {
                 "to", to,
                 "type", "template",
                 "template", Map.of("name", template, "language", Map.of("code", language), "components", components));
+        return post(payload);
+    }
+
+    private Result post(Map<String, Object> payload) {
         try {
             restClient.post().uri("/{id}/messages", phoneId)
                     .header("Authorization", "Bearer " + token)
@@ -112,6 +116,22 @@ public class WhatsAppClient {
             log.warn("WHATSAPP erreur réseau : {}", e.getMessage());
             return new Result(false, "réseau : " + e.getMessage());
         }
+    }
+
+    /**
+     * Envoie un texte libre, autorisé seulement dans les 24 heures qui suivent le dernier message du contact.
+     *
+     * @param to   le numéro au format international, chiffres uniquement
+     * @param text le texte à envoyer
+     * @return le résultat de l'envoi
+     */
+    public Result sendText(String to, String text) {
+        if (!enabled()) {
+            return new Result(false, "non configuré");
+        }
+        Map<String, Object> payload = Map.of("messaging_product", "whatsapp", "to", to, "type", "text",
+                "text", Map.of("preview_url", true, "body", text));
+        return post(payload);
     }
 
     private String clean(String value) {
