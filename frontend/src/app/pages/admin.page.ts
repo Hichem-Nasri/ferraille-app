@@ -58,6 +58,16 @@ interface AdminUser {
   createdAt: string;
 }
 
+interface SellerInvite {
+  sellerId: number;
+  name: string;
+  whatsapp: string;
+  openRequests: number;
+  requestTitle: string;
+  link: string;
+  invitedAt: string | null;
+}
+
 interface WaSetup {
   sending: boolean;
   signed: boolean;
@@ -144,6 +154,19 @@ function readTab(): AdminTab {
         <fr-push-prompt />
         }
         @case ('demandes') {
+        @if (invites().length > 0) {
+          <h2 class="section-title">🔔 Inviter les vendeurs aux notifications</h2>
+          <div class="card card-pad stack invites">
+            <span class="muted small">Un seul message par vendeur : il ouvre son lien, répond, accepte les notifications, et reçoit ensuite toutes les demandes tout seul.</span>
+            @for (v of invites(); track v.sellerId) {
+              <div class="msg-line row between invite-line" [attr.data-seller-id]="v.sellerId">
+                <span class="small"><strong>{{ v.name }}</strong> · {{ v.openRequests }} demande{{ v.openRequests > 1 ? 's' : '' }}
+                  @if (v.invitedAt) { <span class="muted"> · invité le {{ v.invitedAt | date: 'd MMM' }}</span> }</span>
+                <a class="vbtn wa invite-wa" [href]="inviteWa(v)" target="_blank" rel="noopener" (click)="markInvited(v)">WhatsApp</a>
+              </div>
+            }
+          </div>
+        }
         @if (tracking().length > 0) {
           <h2 class="section-title">Demandes en cours</h2>
           <div class="stack track-list">
@@ -462,6 +485,8 @@ function readTab(): AdminTab {
   `,
   styles: `
     .wa-setup { gap: 8px; margin-bottom: 14px; }
+    .invites { gap: 6px; margin-bottom: 14px; }
+    .invite-line { gap: 8px; align-items: center; }
     .wa-list { display: flex; flex-direction: column; overflow: hidden; }
     .wa-conv { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
     .wa-conv:last-child { border-bottom: 0; }
@@ -692,11 +717,13 @@ export class AdminPage implements OnInit {
 
   readonly dispatch = signal<AdminDispatch | null>(null);
   readonly tracking = signal<TrackedRequest[]>([]);
+  readonly invites = signal<SellerInvite[]>([]);
   readonly links = signal<Record<number, string>>({});
 
   loadDispatch(): void {
     this.http.get<AdminDispatch>('/api/admin/dispatch').subscribe({ next: (d) => this.dispatch.set(d), error: () => undefined });
     this.http.get<TrackedRequest[]>('/api/admin/dispatch/tracking').subscribe({ next: (t) => this.tracking.set(t), error: () => undefined });
+    this.http.get<SellerInvite[]>('/api/admin/dispatch/invites').subscribe({ next: (i) => this.invites.set(i), error: () => undefined });
   }
 
   refreshDispatch(): void {
@@ -705,6 +732,18 @@ export class AdminPage implements OnInit {
 
   dispatchChannel(channel: TrackedSeller['channel']): string {
     return channel === 'notification' ? '🔔 Notification' : channel === 'messagerie' ? '💬 Messagerie' : '📱 WhatsApp';
+  }
+
+  inviteWa(v: SellerInvite): string {
+    const first = (v.name || '').trim().split(' ')[0];
+    const count = v.openRequests > 1 ? `${v.openRequests} طلبات` : 'طلب';
+    const text = `عسلامة ${first} 👋 هذا هشام من Ferraille.\nعندك ${count} من حرفاء يلوجو على قطع تنجم تكون عندك، آخرهم:\n🔧 ${v.requestTitle}\nجاوب في ثانية من هنا 👇\n${v.link}\nوباش توصلك الطلبات الجاية وحدها، كي يسألك التليفون اضغط «Autoriser» للإشعارات 🔔`;
+    return whatsappLink(v.whatsapp, text);
+  }
+
+  markInvited(v: SellerInvite): void {
+    this.http.post(`/api/admin/dispatch/invites/${v.sellerId}/sent`, {}).subscribe({ error: () => undefined });
+    this.invites.update((list) => list.map((x) => (x.sellerId === v.sellerId ? { ...x, invitedAt: new Date().toISOString() } : x)));
   }
 
   dispatchWa(q: DispatchQueueItem): string {

@@ -60,6 +60,17 @@ public class DispatchController {
         return service.admin();
     }
 
+    @GetMapping("/admin/dispatch/invites")
+    public List<DispatchService.Invite> invites() {
+        return service.invites();
+    }
+
+    @PostMapping("/admin/dispatch/invites/{sellerId:\\d+}/sent")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void invited(@PathVariable Long sellerId) {
+        service.markInvited(sellerId);
+    }
+
     @PostMapping("/admin/dispatch/{id:\\d+}/sent")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void sent(@PathVariable Long id) {

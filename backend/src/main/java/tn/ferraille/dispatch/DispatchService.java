@@ -68,6 +68,10 @@ public class DispatchService {
                                  int yes, int no, int waiting, List<TrackedSeller> sellers) {
     }
 
+    public record Invite(Long sellerId, String name, String whatsapp, int openRequests, String requestTitle,
+                         String link, Instant invitedAt) {
+    }
+
     public record SellerRequest(String token, String title, String city, Instant createdAt, String answer) {
     }
 
@@ -455,6 +459,44 @@ public class DispatchService {
                     instant((Timestamp) first.get("created_at")), sent, seen, yes, no, sellers.size() - yes - no, sellers));
         }
         return result;
+    }
+
+    /**
+     * Vendeurs qui ont des demandes en attente mais n'ont pas encore activé les notifications,
+     * avec le lien personnel de leur demande la plus récente pour les inviter une fois.
+     *
+     * @return les vendeurs à inviter, ceux jamais invités d'abord
+     */
+    public List<Invite> invites() {
+        return jdbc.query("""
+                select u.id, coalesce(nullif(u.shop_name, ''), u.full_name) as name,
+                       coalesce(nullif(u.whatsapp, ''), u.phone) as number, u.push_invited_at,
+                       count(*) as open_count,
+                       (array_agg(d.token order by r.created_at desc))[1] as token,
+                       (array_agg(r.make || ' ' || r.model || ' : ' || r.description order by r.created_at desc))[1] as title
+                from request_dispatches d
+                join users u on u.id = d.seller_id
+                join part_requests r on r.id = d.request_id
+                where r.status = 'OPEN' and d.answer is null and r.created_at > now() - interval '30 days'
+                  and coalesce(nullif(u.whatsapp, ''), u.phone) is not null
+                  and not exists (select 1 from push_subscriptions p where p.user_id = u.id)
+                group by u.id
+                order by u.push_invited_at nulls first, count(*) desc""",
+                (rs, i) -> {
+                    String title = rs.getString("title");
+                    return new Invite(rs.getLong("id"), rs.getString("name"), rs.getString("number"), rs.getInt("open_count"),
+                            title != null && title.length() > 90 ? title.substring(0, 89) + "…" : title,
+                            link(rs.getString("token")), instant(rs.getTimestamp("push_invited_at")));
+                });
+    }
+
+    /**
+     * Note qu'un vendeur a été invité à activer les notifications.
+     *
+     * @param sellerId le vendeur
+     */
+    public void markInvited(Long sellerId) {
+        jdbc.update("update users set push_invited_at = now() where id = ?", sellerId);
     }
 
     public void markSent(Long dispatchId) {
