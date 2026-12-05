@@ -418,11 +418,24 @@ export interface AdminContactEvent {
   listingSlug: string;
   sellerName: string;
   channel: 'whatsapp' | 'appel' | 'messenger' | 'message';
+  source?: string | null;
+  fromAds: boolean;
   createdAt: string;
 }
 
 export interface AdminContacts {
-  totals: { today: number; week: number; month: number; whatsapp: number; appel: number; messenger: number; message: number };
+  totals: {
+    today: number;
+    week: number;
+    month: number;
+    whatsapp: number;
+    appel: number;
+    messenger: number;
+    message: number;
+    ads_today: number;
+    requests_today: number;
+    ads_visitors_today: number;
+  };
   byDay: { day: string; contacts: number }[];
   messages: AdminMessage[];
   events: AdminContactEvent[];

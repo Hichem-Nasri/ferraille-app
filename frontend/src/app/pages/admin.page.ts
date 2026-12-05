@@ -130,9 +130,20 @@ function readTab(): AdminTab {
         <div class="stats">
           <button type="button" class="card stat link" (click)="setTab('demandes')"><span class="value">{{ tracking().length }}</span><span class="muted small">Demandes ouvertes</span></button>
           <button type="button" class="card stat link" (click)="setTab('demandes')"><span class="value">{{ dispatch()?.totals?.available ?? 0 }}</span><span class="muted small">« J'ai la pièce »</span></button>
-          <button type="button" class="card stat link" (click)="setTab('messages')"><span class="value">{{ contacts()?.totals?.today ?? 0 }}</span><span class="muted small">Contacts aujourd'hui</span></button>
+          <button type="button" class="card stat link" (click)="setTab('messages')"><span class="value">{{ (contacts()?.totals?.today ?? 0) + (contacts()?.totals?.requests_today ?? 0) }}</span><span class="muted small">Contacts aujourd'hui</span></button>
           <button type="button" class="card stat link" (click)="setTab('visites')"><span class="value">{{ visits()?.visitorsToday ?? 0 }}</span><span class="muted small">Visiteurs aujourd'hui</span></button>
         </div>
+        @if (contacts(); as c) {
+          <div class="card card-pad ads-card">
+            <span class="list-title">📣 Pub Meta aujourd'hui</span>
+            <div class="ads-row">
+              <span><strong>{{ c.totals.ads_visitors_today }}</strong> visiteurs venus de la pub</span>
+              <span><strong>{{ c.totals.ads_today }}</strong> contacts depuis la pub</span>
+              <span><strong>{{ c.totals.today + c.totals.requests_today }}</strong> contacts au total</span>
+            </div>
+            <span class="muted small">Compare avec « Contacts sur le site web » dans le Gestionnaire de publicités. Meta compte aussi les gens qui ont seulement vu la pub.</span>
+          </div>
+        }
         <h2 class="section-title">À faire</h2>
         <div class="card card-pad todo stack">
           @if ((dispatch()?.answers?.length ?? 0) > 0) {
@@ -347,7 +358,7 @@ function readTab(): AdminTab {
               <span class="list-title">Derniers clics de contact</span>
               @for (e of c.events; track $index) {
                 <div class="line">
-                  <span class="ellipsis"><strong>{{ channelLabel(e.channel) }}</strong> · <a [routerLink]="['/piece', e.listingId, e.listingSlug]">{{ e.listingTitle }}</a> · {{ e.sellerName }}</span>
+                  <span class="ellipsis">@if (e.fromAds) { <span class="ads-tag">PUB</span> }<strong>{{ channelLabel(e.channel) }}</strong> · <a [routerLink]="['/piece', e.listingId, e.listingSlug]">{{ e.listingTitle }}</a> · {{ e.sellerName }}</span>
                   <span class="muted small">{{ e.createdAt | date: 'd MMM HH:mm' }}</span>
                 </div>
               } @empty { <span class="muted small">Aucun contact enregistré depuis la mise en place du suivi.</span> }
@@ -493,6 +504,9 @@ function readTab(): AdminTab {
     </div>
   `,
   styles: `
+    .ads-card { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .ads-row { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+    .ads-tag { background: #1877f2; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 6px; margin-right: 6px; }
     .pixel { gap: 10px; }
     .pixel-row { gap: 10px; align-items: center; }
     .wa-setup { gap: 8px; margin-bottom: 14px; }

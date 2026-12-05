@@ -3,6 +3,7 @@ package tn.ferraille.match;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.ferraille.message.MessageService;
 import tn.ferraille.push.PushService;
 
 import java.util.List;
@@ -89,10 +90,11 @@ public class SellerMatchService {
      * @param requestId identifiant de la demande
      * @param sellerId  identifiant du vendeur contacté
      * @param channel   canal utilisé (whatsapp ou appel)
+     * @param source    source de la visite de l'acheteur
      * @param test      contact fait par l'équipe, exclu des statistiques
      */
     @Transactional
-    public void recordContact(Long requestId, Long sellerId, String channel, boolean test) {
+    public void recordContact(Long requestId, Long sellerId, String channel, String source, boolean test) {
         String clean = channel == null ? "whatsapp" : channel.toLowerCase(Locale.ROOT);
         if (!CHANNELS.contains(clean)) {
             clean = "whatsapp";
@@ -106,8 +108,8 @@ public class SellerMatchService {
         Integer before = jdbc.queryForObject(
                 "select count(*) from seller_contacts where request_id = ? and seller_id = ?",
                 Integer.class, requestId, sellerId);
-        jdbc.update("insert into seller_contacts (request_id, seller_id, channel, is_test) values (?, ?, ?, ?)",
-                requestId, sellerId, clean, test);
+        jdbc.update("insert into seller_contacts (request_id, seller_id, channel, source, is_test) values (?, ?, ?, ?, ?)",
+                requestId, sellerId, clean, MessageService.cleanSource(source), test);
         if (!test && before != null && before == 0) {
             Map<String, Object> r = request.get(0);
             push.notifyUser(sellerId, "📞 Un client va te contacter",

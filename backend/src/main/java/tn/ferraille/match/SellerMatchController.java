@@ -44,14 +44,16 @@ public class SellerMatchController {
      * @param id       identifiant de la demande
      * @param sellerId identifiant du vendeur
      * @param channel  canal utilisé
+     * @param src      source de la visite de l'acheteur
      * @param staff    en-tête posé par les comptes de l'équipe
      */
     @PostMapping("/{id:\\d+}/sellers/{sellerId:\\d+}/contact")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void contact(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
                         @PathVariable Long sellerId, @RequestParam(required = false) String channel,
+                        @RequestParam(required = false) String src,
                         @RequestHeader(value = "X-Ferraille-Staff", required = false) String staff) {
         boolean test = "1".equals(staff) || (user != null && "ADMIN".equals(user.role()));
-        service.recordContact(id, sellerId, channel, test);
+        service.recordContact(id, sellerId, channel, src, test);
     }
 }

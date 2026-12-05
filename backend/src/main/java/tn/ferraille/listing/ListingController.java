@@ -77,13 +77,13 @@ public class ListingController {
     @PostMapping("/{id:\\d+}/contact")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void contact(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
-                        @RequestParam(required = false) String channel,
+                        @RequestParam(required = false) String channel, @RequestParam(required = false) String src,
                         @org.springframework.web.bind.annotation.RequestHeader(value = "X-Ferraille-Staff", required = false) String staff) {
         if ("1".equals(staff) || (user != null && ("ADMIN".equals(user.role()) || listingService.isSeller(id, user.id())))) {
             return;
         }
         listingService.recordContact(id);
-        messageService.recordEvent(id, channel);
+        messageService.recordEvent(id, channel, src);
     }
 
     public record BulkRequest(@jakarta.validation.constraints.NotEmpty @jakarta.validation.constraints.Size(max = 10)

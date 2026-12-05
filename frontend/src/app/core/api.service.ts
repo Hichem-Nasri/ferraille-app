@@ -341,9 +341,14 @@ export class ApiService {
     return this.keepalivePost(`/api/listings/${id}/contact?channel=${channel}`);
   }
 
-  private keepalivePost(url: string): Observable<void> {
+  private keepalivePost(path: string): Observable<void> {
     const headers: Record<string, string> = {};
+    let url = path;
     try {
+      const src = sessionStorage.getItem('ferraille.src');
+      if (src) {
+        url += `${url.includes('?') ? '&' : '?'}src=${encodeURIComponent(src)}`;
+      }
       const token = localStorage.getItem('ferraille.token');
       if (token) {
         headers['Authorization'] = `Bearer ${token}`;

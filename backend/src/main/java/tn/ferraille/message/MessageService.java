@@ -40,8 +40,13 @@ public class MessageService {
     }
 
     public record AdminEvent(Long listingId, String listingTitle, String listingSlug, String sellerName,
-                             String channel, Instant createdAt) {
+                             String channel, String source, boolean fromAds, Instant createdAt) {
     }
+
+    /**
+     * Condition SQL vraie quand une source de visite ou de contact vient d'une publicité Meta.
+     */
+    public static final String ADS_SOURCE = "(source like 'fbads%' or source in ('fb', 'an', 'ig', 'msg', 'facebook', 'instagram'))";
 
     public record AdminContacts(Map<String, Object> totals, List<Map<String, Object>> byDay,
                                 List<AdminMessage> messages, List<AdminEvent> events) {
@@ -97,13 +102,30 @@ public class MessageService {
         }
     }
 
-    public void recordEvent(Long listingId, String channel) {
+    public void recordEvent(Long listingId, String channel, String source) {
         String clean = channel == null ? "whatsapp" : channel.toLowerCase(Locale.ROOT);
         if (!CHANNELS.contains(clean)) {
             clean = "whatsapp";
         }
-        jdbc.update("insert into contact_events (listing_id, channel) select id, ? from listings where id = ?",
-                clean, listingId);
+        jdbc.update("insert into contact_events (listing_id, channel, source) select id, ?, ? from listings where id = ?",
+                clean, cleanSource(source), listingId);
+    }
+
+    /**
+     * Normalise la source transmise par le navigateur.
+     *
+     * @param source source brute
+     * @return source nettoyée, ou {@code null} si vide
+     */
+    public static String cleanSource(String source) {
+        if (source == null) {
+            return null;
+        }
+        String clean = source.replaceAll("[^A-Za-z0-9_-]", "");
+        if (clean.isEmpty()) {
+            return null;
+        }
+        return clean.length() > 40 ? clean.substring(0, 40) : clean;
     }
 
     public List<MessageView> inbox(Long sellerId) {
@@ -141,8 +163,13 @@ public class MessageService {
                        count(*) filter (where channel = 'whatsapp' and created_at >= now() - interval '30 days') as whatsapp,
                        count(*) filter (where channel = 'appel' and created_at >= now() - interval '30 days') as appel,
                        count(*) filter (where channel = 'messenger' and created_at >= now() - interval '30 days') as messenger,
-                       count(*) filter (where channel = 'message' and created_at >= now() - interval '30 days') as message
-                from contact_events where not is_test""");
+                       count(*) filter (where channel = 'message' and created_at >= now() - interval '30 days') as message,
+                       count(*) filter (where %s and created_at >= date_trunc('day', now() at time zone 'Africa/Tunis') at time zone 'Africa/Tunis') as ads_today,
+                       (select count(*) from seller_contacts where not is_test
+                          and created_at >= date_trunc('day', now() at time zone 'Africa/Tunis') at time zone 'Africa/Tunis') as requests_today,
+                       (select count(distinct visitor) from page_visits where %s
+                          and created_at >= date_trunc('day', now() at time zone 'Africa/Tunis') at time zone 'Africa/Tunis') as ads_visitors_today
+                from contact_events where not is_test""".formatted(ADS_SOURCE, ADS_SOURCE));
         List<Map<String, Object>> byDay = jdbc.queryForList("""
                 select to_char(created_at at time zone 'Africa/Tunis', 'YYYY-MM-DD') as day, count(*) as contacts
                 from contact_events where not is_test and created_at >= now() - interval '14 days'
@@ -162,12 +189,13 @@ public class MessageService {
                         rs.getTimestamp("read_at") != null));
         List<AdminEvent> events = jdbc.query("""
                 select e.listing_id, l.title, coalesce(nullif(u.shop_name, ''), u.full_name) as seller_name,
-                       e.channel, e.created_at
+                       e.channel, e.source, %s as from_ads, e.created_at
                 from contact_events e join listings l on l.id = e.listing_id join users u on u.id = l.seller_id
                 where not e.is_test
-                order by e.created_at desc limit 100""",
+                order by e.created_at desc limit 100""".formatted(ADS_SOURCE.replace("source", "e.source")),
                 (rs, i) -> new AdminEvent(rs.getLong("listing_id"), rs.getString("title"), Slugs.of(rs.getString("title")),
-                        rs.getString("seller_name"), rs.getString("channel"), instant(rs.getTimestamp("created_at"))));
+                        rs.getString("seller_name"), rs.getString("channel"), rs.getString("source"),
+                        rs.getBoolean("from_ads"), instant(rs.getTimestamp("created_at"))));
         return new AdminContacts(totals, byDay, messages, events);
     }
 
