@@ -18,6 +18,12 @@ on:
       annee_a:
         description: "Année de fin (facultatif)"
         required: false
+      titre:
+        description: "Nouveau titre (facultatif)"
+        required: false
+      categorie:
+        description: "Nouvelle catégorie (facultatif, ex : ECLAIRAGE)"
+        required: false
 
 jobs:
   fix:
@@ -31,13 +37,15 @@ jobs:
           MODELE: ${{ github.event.inputs.modele }}
           DE: ${{ github.event.inputs.annee_de }}
           A: ${{ github.event.inputs.annee_a }}
+          TITRE: ${{ github.event.inputs.titre }}
+          CATEGORIE: ${{ github.event.inputs.categorie }}
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           password: ${{ secrets.VPS_PASSWORD }}
           port: ${{ secrets.VPS_PORT || 22 }}
-          envs: ID,MARQUE,MODELE,DE,A
+          envs: ID,MARQUE,MODELE,DE,A,TITRE,CATEGORIE
           script: |
             cd /opt/ferraille
             LID=$(printf '%s' "$ID" | tr -cd '0-9')
@@ -45,10 +53,15 @@ jobs:
             MD=$(printf '%s' "$MODELE" | tr -cd '[:alnum:] éèëêàâçôöûüîïÉ-')
             YF=$(printf '%s' "$DE" | tr -cd '0-9'); YF=${YF:-null}
             YT=$(printf '%s' "$A" | tr -cd '0-9'); YT=${YT:-null}
+            TI=$(printf '%s' "$TITRE" | tr -cd '[:alnum:] éèëêàâçôöûüîïÉ()/.,+-' | cut -c1-140)
+            CA=$(printf '%s' "$CATEGORIE" | tr -cd 'A-Z_')
+            SETS=""
+            [ -n "$TI" ] && SETS="${SETS}, title = '${TI}'"
+            [ -n "$CA" ] && SETS="${SETS}, category = '${CA}'"
             docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
               begin;
               delete from listing_fits where listing_id = ${LID};
               insert into listing_fits (listing_id, make, model, year_from, year_to) values (${LID}, '${MK}', '${MD}', ${YF}, ${YT});
-              update listings set updated_at = now() where id = ${LID};
+              update listings set updated_at = now()${SETS} where id = ${LID};
               commit;
-              select l.id, l.title, f.make, f.model, f.year_from, f.year_to from listings l join listing_fits f on f.listing_id = l.id where l.id = ${LID};"
+              select l.id, l.title, l.category, f.make, f.model, f.year_from, f.year_to from listings l join listing_fits f on f.listing_id = l.id where l.id = ${LID};"
