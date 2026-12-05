@@ -47,3 +47,11 @@ jobs:
             docker compose logs --since 30h frontend 2>/dev/null | grep -oE '"(GET|POST) /api/[a-z]+' | sort | uniq -c | sort -rn | head -12
             echo "--- Erreurs API ---"
             docker compose logs --since 3h backend 2>/dev/null | grep -E "ERROR|Exception|Caused by" | sed -E 's/[0-9]{8,}/[n]/g' | cut -c1-300 | tail -25
+            echo "--- Contacts depuis minuit (Tunis) ---"
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              select 'listing' as type, listing_id as id, channel, coalesce(source,'') as source, is_test, to_char(created_at at time zone 'Africa/Tunis','DD/MM HH24:MI') from contact_events
+              where created_at >= date_trunc('day', now() at time zone 'Africa/Tunis') at time zone 'Africa/Tunis'
+              union all select 'demande', request_id, channel, coalesce(source,''), is_test, to_char(created_at at time zone 'Africa/Tunis','DD/MM HH24:MI') from seller_contacts
+              where created_at >= date_trunc('day', now() at time zone 'Africa/Tunis') at time zone 'Africa/Tunis'
+              union all select 'message', listing_id, 'message', '', is_test, to_char(created_at at time zone 'Africa/Tunis','DD/MM HH24:MI') from messages
+              where created_at >= now() - interval '1 day';"
