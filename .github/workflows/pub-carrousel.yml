@@ -1,0 +1,32 @@
+name: Bilan pub carrousel
+
+on:
+  workflow_dispatch:
+
+jobs:
+  bilan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mesurer la pub carrousel sur le site
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script: |
+            cd /opt/ferraille
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              with v as (select distinct visitor, min(created_at) as first_at from page_visits
+                         where source = 'fbads-carrousel' group by visitor)
+              select 'visiteurs carrousel', count(*) from v
+              union all select 'pages vues par ces visiteurs', count(*) from page_visits p join v on v.visitor = p.visitor where p.created_at >= v.first_at
+              union all select 'clics contact (tous) depuis 05/12 17h', count(*) from contact_events where not is_test and created_at >= '2026-12-05 16:00+00'
+              union all select 'acheteurs -> vendeurs depuis 05/12 17h', count(*) from seller_contacts where not is_test and created_at >= '2026-12-05 16:00+00';"
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              select regexp_replace(path, '\?.*', '') as page, count(*) as vues from page_visits
+              where source = 'fbads-carrousel' group by 1 order by 2 desc limit 10;"
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              select listing_id, channel, to_char(created_at at time zone 'Africa/Tunis', 'DD/MM HH24:MI') as le
+              from contact_events where not is_test and created_at >= '2026-12-05 16:00+00' order by created_at;"
