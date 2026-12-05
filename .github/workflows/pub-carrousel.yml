@@ -45,3 +45,5 @@ jobs:
             echo "POST visits 30h: $(docker compose logs --since 30h frontend 2>/dev/null | grep -c 'POST /api/visits')"
             echo "api POST contact (logs api) 30h: $(docker compose logs --since 30h api 2>/dev/null | grep -ci 'contact')"
             docker compose logs --since 30h frontend 2>/dev/null | grep -oE '"(GET|POST) /api/[a-z]+' | sort | uniq -c | sort -rn | head -12
+            echo "--- Erreurs API ---"
+            docker compose logs --since 3h backend 2>/dev/null | grep -E "ERROR|Exception|Caused by" | sed -E 's/[0-9]{8,}/[n]/g' | cut -c1-300 | tail -25
