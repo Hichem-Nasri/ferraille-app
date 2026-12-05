@@ -1,0 +1,38 @@
+name: Revue des annonces récentes
+
+on:
+  workflow_dispatch:
+    inputs:
+      nombre:
+        description: "Nombre d'annonces"
+        required: false
+        default: "3"
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lister les annonces récentes sans données personnelles
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          NOMBRE: ${{ github.event.inputs.nombre }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: NOMBRE
+          script: |
+            cd /opt/ferraille
+            N=$(printf '%s' "$NOMBRE" | tr -cd '0-9'); N=${N:-3}
+            docker compose exec -T db psql -U ferraille -d ferraille -x -c "
+              select l.id, to_char(l.created_at at time zone 'Africa/Tunis', 'DD/MM HH24:MI') as le, l.status, l.title,
+                     l.category, l.part_condition, l.price, l.negotiable, l.city as ville_annonce, left(regexp_replace(l.description, '[0-9]{8,}', '[num]', 'g'), 300) as description,
+                     l.seller_id, u.seller_type, (u.push_invited_at is not null) as invite_wa, (select count(*) from push_subscriptions p where p.user_id = u.id) as notifs,
+                     (select count(*) from listing_photos p where p.listing_id = l.id) as photos,
+                     (select string_agg(f.make || ' ' || f.model || ' ' || coalesce(f.year_from::text, '') || '-' || coalesce(f.year_to::text, ''), ' | ')
+                      from listing_fits f where f.listing_id = l.id) as compatibilites,
+                     (select count(*) from listings x where x.seller_id = l.seller_id) as annonces_du_vendeur
+              from listings l join users u on u.id = l.seller_id
+              order by l.created_at desc limit $N;"
