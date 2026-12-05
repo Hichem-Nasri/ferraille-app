@@ -1,0 +1,31 @@
+name: Rattrapage des contacts du 05/12
+
+on:
+  workflow_dispatch:
+
+jobs:
+  rattrapage:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ajouter les 3 clics perdus sur l'annonce 36
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script: |
+            cd /opt/ferraille
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              begin;
+              insert into contact_events (listing_id, channel, source, created_at)
+              select 36, v.channel, 'fbads-carrousel', v.at::timestamptz
+              from (values ('appel', '2026-12-05 18:36:55+00'), ('whatsapp', '2026-12-05 18:36:56+00'), ('appel', '2026-12-05 18:45:16+00')) as v(channel, at)
+              where not exists (select 1 from contact_events e where e.listing_id = 36 and e.created_at = v.at::timestamptz);
+              update listings set contact_clicks = contact_clicks + 3 where id = 36
+                and (select count(*) from contact_events where listing_id = 36 and source = 'fbads-carrousel' and created_at between '2026-12-05 18:36:00+00' and '2026-12-05 18:46:00+00') = 3
+                and contact_clicks < 100;
+              commit;
+              select listing_id, channel, source, to_char(created_at at time zone 'Africa/Tunis', 'DD/MM HH24:MI:SS') from contact_events where listing_id = 36 and not is_test order by created_at;
+              select id, contact_clicks from listings where id = 36;"
