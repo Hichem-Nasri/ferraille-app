@@ -148,6 +148,7 @@ public class ListingService {
         return listingRepository.findById(listingId).map(l -> l.getSeller().getId().equals(userId)).orElse(false);
     }
 
+    @Transactional
     public void recordContact(Long id) {
         if (listingRepository.existsById(id)) {
             listingRepository.incrementContactClicks(id);
