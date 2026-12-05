@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { FavoritesService } from '../core/favorites.service';
 import { ApiService, errorMessage } from '../core/api.service';
+import { MetaPixelService } from '../core/meta-pixel.service';
 import { AuthService } from '../core/auth.service';
 import { DinarPipe } from '../core/dinar.pipe';
 import { GarageService } from '../core/garage.service';
@@ -426,6 +427,7 @@ export class ListingDetailPage implements OnInit {
   private readonly api = inject(ApiService);
   private readonly favorites = inject(FavoritesService);
   private readonly seo = inject(SeoService);
+  private readonly pixel = inject(MetaPixelService);
   private readonly auth = inject(AuthService);
   private readonly garage = inject(GarageService);
   private readonly router = inject(Router);
@@ -553,6 +555,7 @@ export class ListingDetailPage implements OnInit {
       next: (l) => {
         this.photoIndex.set(0);
         this.listing.set(l);
+        this.pixel.viewContent(l.id, l.title, l.price);
         if (this.slug !== l.slug) {
           this.location.replaceState(`/piece/${l.id}/${l.slug}`);
         }
@@ -807,6 +810,7 @@ export class ListingDetailPage implements OnInit {
 
   track(l: ListingDetail, channel: 'whatsapp' | 'appel' | 'messenger'): void {
     this.api.recordContact(l.id, channel).subscribe({ error: () => undefined });
+    this.pixel.contact(channel);
     if (this.auth.isLoggedIn()) {
       setTimeout(() => this.contacted.set(true), 1500);
     }

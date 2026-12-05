@@ -8,6 +8,7 @@ import { phoneLink, whatsappLink } from '../core/contact';
 import { TranslatePipe } from '../core/i18n';
 import { CATEGORIES, CITIES, MAKES, categoryMeta } from '../core/labels';
 import { Category, PartRequest, RequestOffer } from '../core/models';
+import { MetaPixelService } from '../core/meta-pixel.service';
 import { NotifService } from '../core/notif.service';
 import { SITE_NAME, SeoService } from '../core/seo.service';
 import { BottomNavComponent } from '../shared/bottom-nav.component';
@@ -197,6 +198,7 @@ export class RequestsPage implements OnInit {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   private readonly seo = inject(SeoService);
+  private readonly pixel = inject(MetaPixelService);
 
   readonly makes = MAKES;
   readonly cities = CITIES;
@@ -330,6 +332,7 @@ export class RequestsPage implements OnInit {
       .subscribe({
         next: (created) => {
           rememberMyRequest(created.id);
+          this.pixel.lead(created.make);
           this.mineIds.add(created.id);
           this.sending.set(false);
           this.formOpen.set(false);

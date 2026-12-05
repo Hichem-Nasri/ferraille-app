@@ -5,6 +5,7 @@ import { ApiService, errorMessage } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { GarageService } from '../core/garage.service';
 import { MAKES } from '../core/labels';
+import { MetaPixelService } from '../core/meta-pixel.service';
 import { IconComponent } from './icon.component';
 import { RequestSellersComponent, RequestSummary, rememberMyRequest } from './request-sellers.component';
 
@@ -107,6 +108,7 @@ export class QuickRequestComponent {
   readonly auth = inject(AuthService);
   private readonly api = inject(ApiService);
   private readonly garage = inject(GarageService);
+  private readonly pixel = inject(MetaPixelService);
 
   readonly makes = MAKES;
   readonly open = signal(false);
@@ -156,6 +158,7 @@ export class QuickRequestComponent {
     request$.subscribe({
       next: (r) => {
         rememberMyRequest(r.id);
+        this.pixel.lead(r.make);
         this.created.set({ id: r.id, make: r.make, model: r.model, year: r.year, description: r.description });
         this.saving.set(false);
         this.open.set(false);

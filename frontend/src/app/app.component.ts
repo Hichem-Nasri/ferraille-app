@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from './core/auth.service';
+import { MetaPixelService } from './core/meta-pixel.service';
 import { SITE_NAME, SeoService } from './core/seo.service';
 import { TopNavComponent } from './shared/top-nav.component';
 
@@ -18,9 +19,11 @@ export class AppComponent {
   private readonly seo = inject(SeoService);
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
+  private readonly pixel = inject(MetaPixelService);
   private firstVisit = true;
 
   constructor() {
+    this.pixel.start();
     this.router.events
       .pipe(
         filter((e): e is NavigationEnd => e instanceof NavigationEnd),
@@ -55,6 +58,7 @@ export class AppComponent {
     const referrer = this.firstVisit ? document.referrer : '';
     this.firstVisit = false;
     const source = sessionStorage.getItem('ferraille.src') ?? undefined;
+    this.pixel.pageView();
     this.http.post('/api/visits', { path, referrer, source }).subscribe({ error: () => undefined });
   }
 }

@@ -43,7 +43,7 @@ public class SecurityConfig {
                                 "/api/listings/{id:\\d+}/favorite", "/api/listings/{id:\\d+}/unfavorite").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/visits").permitAll()
                         .requestMatchers("/api/r/*", "/api/quick/*", "/api/quick/*/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/push/key").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/push/key", "/api/settings").permitAll()
                         .requestMatchers("/api/whatsapp/webhook").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/push/inbox", "/api/push/unsubscribe", "/api/push/subscribe-guest").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/identify").permitAll()

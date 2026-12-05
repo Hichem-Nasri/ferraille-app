@@ -152,6 +152,15 @@ function readTab(): AdminTab {
           }
         </div>
         <fr-push-prompt />
+        <h2 class="section-title">Pixel Meta</h2>
+        <div class="card card-pad stack pixel">
+          <span class="muted small">Identifiant du pixel (Gestionnaire d'événements Meta). Le site envoie alors à Meta les vues de pièces, les demandes et les clics WhatsApp.</span>
+          <div class="row pixel-row">
+            <input class="input grow" inputmode="numeric" placeholder="Ex : 123456789012345" [(ngModel)]="pixelId" aria-label="Identifiant du pixel Meta">
+            <button type="button" class="btn btn-primary" (click)="savePixel()" [disabled]="pixelSaving()">Enregistrer</button>
+          </div>
+          @if (pixelMessage()) { <span class="small">{{ pixelMessage() }}</span> }
+        </div>
         }
         @case ('demandes') {
         @if (invites().length > 0) {
@@ -484,6 +493,8 @@ function readTab(): AdminTab {
     </div>
   `,
   styles: `
+    .pixel { gap: 10px; }
+    .pixel-row { gap: 10px; align-items: center; }
     .wa-setup { gap: 8px; margin-bottom: 14px; }
     .invites { gap: 6px; margin-bottom: 14px; }
     .invite-line { gap: 8px; align-items: center; }
@@ -569,6 +580,37 @@ export class AdminPage implements OnInit {
   ];
   readonly tab = signal<AdminTab>(readTab());
   readonly unreadMessages = computed(() => (this.contacts()?.messages ?? []).filter((m) => m.managedSeller && !m.read).length);
+
+  pixelId = '';
+  readonly pixelSaving = signal(false);
+  readonly pixelMessage = signal<string | null>(null);
+
+  loadPixel(): void {
+    this.http.get<{ metaPixelId?: string | null }>('/api/settings').subscribe({
+      next: (s) => (this.pixelId = s.metaPixelId ?? ''),
+      error: () => undefined,
+    });
+  }
+
+  savePixel(): void {
+    const id = this.pixelId.replace(/\s/g, '');
+    if (id && !/^[0-9]{10,20}$/.test(id)) {
+      this.pixelMessage.set('L’identifiant du pixel contient seulement des chiffres (10 à 20).');
+      return;
+    }
+    this.pixelSaving.set(true);
+    this.http.put<void>('/api/admin/settings/meta-pixel', { metaPixelId: id }).subscribe({
+      next: () => {
+        this.pixelSaving.set(false);
+        this.pixelId = id;
+        this.pixelMessage.set(id ? '✅ Pixel enregistré : il est actif pour les visiteurs.' : 'Pixel désactivé.');
+      },
+      error: () => {
+        this.pixelSaving.set(false);
+        this.pixelMessage.set('Enregistrement impossible, réessaie.');
+      },
+    });
+  }
 
   readonly waSetup = signal<WaSetup | null>(null);
   readonly waConversations = signal<WaConversation[]>([]);
@@ -786,6 +828,7 @@ export class AdminPage implements OnInit {
   }
 
   ngOnInit(): void {
+    this.loadPixel();
     if (this.tab() === 'whatsapp') {
       this.loadWhatsApp();
     }
