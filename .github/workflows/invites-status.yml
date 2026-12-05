@@ -35,3 +35,27 @@ jobs:
               where created_at >= date_trunc('day', now() at time zone 'Africa/Tunis') at time zone 'Africa/Tunis'
                 and (path like '/r/%' or path like '/demande%' or path like '/messages%')
               group by 1 order by 2 desc;"
+            echo "--- Journée d'hier (heure de Tunis) ---"
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              with b as (select (date_trunc('day', now() at time zone 'Africa/Tunis') - interval '1 day') at time zone 'Africa/Tunis' as d0,
+                                 date_trunc('day', now() at time zone 'Africa/Tunis') at time zone 'Africa/Tunis' as d1)
+              select 'visiteurs', count(distinct visitor) from page_visits, b where created_at >= d0 and created_at < d1
+              union all select 'pages vues', count(*) from page_visits, b where created_at >= d0 and created_at < d1
+              union all select 'visiteurs pub fbads', count(distinct visitor) from page_visits, b where created_at >= d0 and created_at < d1 and source like 'fbads%'
+              union all select 'visiteurs pub fbads-pros', count(distinct visitor) from page_visits, b where created_at >= d0 and created_at < d1 and source = 'fbads-pros'
+              union all select 'inscriptions', count(*) from users, b where created_at >= d0 and created_at < d1 and role <> 'ADMIN'
+              union all select 'annonces publiees', count(*) from listings, b where created_at >= d0 and created_at < d1
+              union all select 'demandes de pieces', count(*) from part_requests, b where created_at >= d0 and created_at < d1
+              union all select 'reponses vendeurs aux demandes', count(*) from request_dispatches, b where answered_at >= d0 and answered_at < d1 and answer in ('YES','NO')
+              union all select 'demandes vues par vendeurs', count(*) from request_dispatches, b where seen_at >= d0 and seen_at < d1
+              union all select 'abonnements notifications', count(*) from push_subscriptions, b where created_at >= d0 and created_at < d1
+              union all select 'contacts (clics + messages)', count(*) from contact_events, b where not is_test and created_at >= d0 and created_at < d1
+              union all select 'messages acheteurs', count(*) from messages, b where not is_test and created_at >= d0 and created_at < d1
+              union all select 'favoris', count(*) from listing_favorites, b where created_at >= d0 and created_at < d1
+              union all select 'demandes ouvertes (maintenant)', count(*) from part_requests where status = 'OPEN'
+              union all select 'annonces en ligne (maintenant)', count(*) from listings where status = 'ACTIVE';"
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              select coalesce(source,'direct') as source, count(distinct visitor) as visiteurs from page_visits
+              where created_at >= (date_trunc('day', now() at time zone 'Africa/Tunis') - interval '1 day') at time zone 'Africa/Tunis'
+                and created_at < date_trunc('day', now() at time zone 'Africa/Tunis') at time zone 'Africa/Tunis'
+              group by 1 order by 2 desc limit 8;"
