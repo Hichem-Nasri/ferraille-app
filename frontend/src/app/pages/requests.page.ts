@@ -13,13 +13,14 @@ import { SITE_NAME, SeoService } from '../core/seo.service';
 import { BottomNavComponent } from '../shared/bottom-nav.component';
 import { IconComponent } from '../shared/icon.component';
 import { PushPromptComponent } from '../shared/push-prompt.component';
+import { RequestSellersComponent, myRequestIds, rememberMyRequest } from '../shared/request-sellers.component';
 
 type Tab = 'all' | 'forme' | 'mine';
 
 @Component({
   selector: 'fr-requests-page',
   standalone: true,
-  imports: [PushPromptComponent, FormsModule, RouterLink, DatePipe, TranslatePipe, IconComponent, BottomNavComponent],
+  imports: [PushPromptComponent, RequestSellersComponent, FormsModule, RouterLink, DatePipe, TranslatePipe, IconComponent, BottomNavComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page wide">
@@ -132,8 +133,9 @@ type Tab = 'all' | 'forme' | 'mine';
                     } @empty { <span class="muted small">Chargement…</span> }
                   </div>
                 }
-              } @else if (r.mine && r.status === 'OPEN') {
-                <span class="muted small">📨 Demande transmise aux vendeurs de ta marque. Leurs réponses s'afficheront ici.</span>
+              }
+              @if ((r.mine || isMine(r.id)) && r.status === 'OPEN') {
+                <fr-request-sellers [request]="r" />
               }
               <a class="share-link small" [href]="shareRequest(r)" target="_blank" rel="noopener">Partager sur WhatsApp pour l'aider →</a>
               <span class="muted small">{{ r.author.displayName }}@if (r.city) { · {{ r.city }} } · {{ r.createdAt | date: 'd MMM' }}@if (r.status === 'CLOSED') { · fermée }</span>
@@ -211,6 +213,7 @@ export class RequestsPage implements OnInit {
   readonly counts = signal<Record<string, number>>({});
   readonly openOffers = signal<number | null>(null);
   readonly offers = signal<RequestOffer[]>([]);
+  private readonly mineIds = new Set(myRequestIds());
   private prefillPiece = '';
   private prefillCat: Category | null = null;
 
@@ -258,6 +261,10 @@ export class RequestsPage implements OnInit {
       return;
     }
     this.api.requestOfferCounts(ids).subscribe({ next: (c) => this.counts.set(c), error: () => undefined });
+  }
+
+  isMine(id: number): boolean {
+    return this.mineIds.has(id);
   }
 
   toggleOffers(id: number): void {
@@ -321,7 +328,9 @@ export class RequestsPage implements OnInit {
         city: this.city || undefined,
       })
       .subscribe({
-        next: () => {
+        next: (created) => {
+          rememberMyRequest(created.id);
+          this.mineIds.add(created.id);
           this.sending.set(false);
           this.formOpen.set(false);
           this.model = '';

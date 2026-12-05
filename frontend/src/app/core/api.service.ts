@@ -9,6 +9,7 @@ import {
   PartIdentification,
   QuickSeller,
   RequestOffer,
+  SuggestedSeller,
   AdminContacts,
   InboxMessage, SellerRequest,
   MessageCreate,
@@ -167,6 +168,14 @@ export class ApiService {
 
   requestOffers(id: number): Observable<RequestOffer[]> {
     return this.http.get<RequestOffer[]>(`/api/requests/${id}/offers`);
+  }
+
+  requestSellers(id: number): Observable<SuggestedSeller[]> {
+    return this.http.get<SuggestedSeller[]>(`/api/requests/${id}/sellers`);
+  }
+
+  recordSellerContact(requestId: number, sellerId: number, channel: 'whatsapp' | 'appel'): Observable<void> {
+    return this.keepalivePost(`/api/requests/${requestId}/sellers/${sellerId}/contact?channel=${channel}`);
   }
 
   requestOfferCounts(ids: number[]): Observable<Record<string, number>> {
@@ -329,7 +338,10 @@ export class ApiService {
   }
 
   recordContact(id: number, channel: 'whatsapp' | 'appel' | 'messenger' = 'whatsapp'): Observable<void> {
-    const url = `/api/listings/${id}/contact?channel=${channel}`;
+    return this.keepalivePost(`/api/listings/${id}/contact?channel=${channel}`);
+  }
+
+  private keepalivePost(url: string): Observable<void> {
     const headers: Record<string, string> = {};
     try {
       const token = localStorage.getItem('ferraille.token');
@@ -347,6 +359,7 @@ export class ApiService {
     }
     return this.http.post<void>(url, {});
   }
+
 
   sendMessage(listingId: number, body: MessageCreate): Observable<void> {
     return this.http.post<void>(`/api/listings/${listingId}/messages`, body);

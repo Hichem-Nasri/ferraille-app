@@ -6,18 +6,20 @@ import { AuthService } from '../core/auth.service';
 import { GarageService } from '../core/garage.service';
 import { MAKES } from '../core/labels';
 import { IconComponent } from './icon.component';
+import { RequestSellersComponent, RequestSummary, rememberMyRequest } from './request-sellers.component';
 
 @Component({
   selector: 'fr-quick-request',
   standalone: true,
-  imports: [FormsModule, RouterLink, IconComponent],
+  imports: [FormsModule, RouterLink, IconComponent, RequestSellersComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="card card-pad stack qr">
       @if (sent()) {
         <div class="stack done">
           <span class="title">✅ Demande envoyée</span>
-          <span class="muted">Les vendeurs qui ont ta pièce vont te contacter directement sur WhatsApp. Garde ton téléphone à portée de main.</span>
+          <span class="muted">On l'a transmise aux vendeurs. Pour aller plus vite, écris-leur toi-même :</span>
+          @if (created(); as c) { <fr-request-sellers [request]="c" /> }
           <div class="row actions">
             <a class="btn btn-ghost" routerLink="/demandes">Voir les demandes</a>
             <button type="button" class="link" (click)="reset()">Nouvelle demande</button>
@@ -111,6 +113,7 @@ export class QuickRequestComponent {
   readonly sent = signal(false);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
+  readonly created = signal<RequestSummary | null>(null);
 
   description = '';
   make = '';
@@ -132,6 +135,7 @@ export class QuickRequestComponent {
 
   reset(): void {
     this.description = '';
+    this.created.set(null);
     this.sent.set(false);
     this.open.set(true);
   }
@@ -150,7 +154,9 @@ export class QuickRequestComponent {
       ? this.api.createRequest(body)
       : this.api.createQuickRequest({ ...body, name: this.name.trim(), whatsapp: this.whatsapp.trim() });
     request$.subscribe({
-      next: () => {
+      next: (r) => {
+        rememberMyRequest(r.id);
+        this.created.set({ id: r.id, make: r.make, model: r.model, year: r.year, description: r.description });
         this.saving.set(false);
         this.open.set(false);
         this.sent.set(true);

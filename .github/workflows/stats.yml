@@ -39,7 +39,9 @@ jobs:
               union all select 'messages acheteurs (total)', count(*) from messages where not is_test
               union all select 'messages 7 derniers jours', count(*) from messages where not is_test and created_at >= now() - interval '7 days'
               union all select 'contacts dates (total)', count(*) from contact_events where not is_test
-              union all select 'contacts dates aujourd''hui', count(*) from contact_events where not is_test and created_at >= date_trunc('day', now());"
+              union all select 'contacts dates aujourd''hui', count(*) from contact_events where not is_test and created_at >= date_trunc('day', now())
+              union all select 'acheteurs -> vendeurs (total)', count(*) from seller_contacts where not is_test
+              union all select 'acheteurs -> vendeurs aujourd''hui', count(*) from seller_contacts where not is_test and created_at >= date_trunc('day', now());"
             docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "select channel, count(*) from contact_events where not is_test group by 1 order by 2 desc;"
             echo "--- Pub Facebook (src=fbads) ---"
             docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "select source, count(distinct visitor) as visiteurs, count(*) as pages, count(distinct visitor) filter (where created_at >= date_trunc('day', now() at time zone 'Africa/Tunis') at time zone 'Africa/Tunis') as visiteurs_aujourdhui, count(distinct visitor) filter (where path like '/piece/%') as ont_vu_piece, count(distinct visitor) filter (where path like '/vendre%') as ont_vu_vendre from page_visits where source like 'fbads%' group by source;"

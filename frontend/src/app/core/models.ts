@@ -450,6 +450,17 @@ export interface RequestOffer {
   answeredAt: string;
 }
 
+export interface SuggestedSeller {
+  sellerId: number;
+  name: string;
+  city?: string;
+  verified: boolean;
+  whatsapp?: string;
+  phone?: string;
+  matching: number;
+  listings: number;
+}
+
 export interface DispatchQueueItem {
   dispatchId: number;
   requestId: number;

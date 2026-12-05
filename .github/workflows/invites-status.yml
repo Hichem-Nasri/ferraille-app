@@ -50,6 +50,7 @@ jobs:
               union all select 'demandes vues par vendeurs', count(*) from request_dispatches, b where seen_at >= d0 and seen_at < d1
               union all select 'abonnements notifications', count(*) from push_subscriptions, b where created_at >= d0 and created_at < d1
               union all select 'contacts (clics + messages)', count(*) from contact_events, b where not is_test and created_at >= d0 and created_at < d1
+              union all select 'acheteurs -> vendeurs', count(*) from seller_contacts, b where not is_test and created_at >= d0 and created_at < d1
               union all select 'messages acheteurs', count(*) from messages, b where not is_test and created_at >= d0 and created_at < d1
               union all select 'favoris', count(*) from listing_favorites, b where created_at >= d0 and created_at < d1
               union all select 'demandes ouvertes (maintenant)', count(*) from part_requests where status = 'OPEN'
