@@ -1,0 +1,34 @@
+{
+  "id": 6,
+  "slug": "lot-de-4-jantes-alu-16",
+  "title": "Lot de 4 jantes alu 16″",
+  "description": "Quatre jantes alliage, entraxe 5x112. Pas de voile, quelques traces de trottoir.",
+  "price": 780.000,
+  "negotiable": true,
+  "category": "JANTES_PNEUS",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": null,
+  "photos": [
+    "https://images.pexels.com/photos/36202185/pexels-photo-36202185.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "https://images.pexels.com/photos/5661682/pexels-photo-5661682.jpeg?auto=compress&cs=tinysrgb&w=900"
+  ],
+  "fits": [
+    {
+      "make": "Volkswagen",
+      "model": "Golf 7",
+      "yearFrom": 2013,
+      "yearTo": 2020
+    },
+    {
+      "make": "Skoda",
+      "model": "Octavia",
+      "yearFrom": 2013,
+      "yearTo": 2020
+    }
+  ],
+  "createdAt": "2026-11-22T14:45:05.880921Z",
+  "sellerId": 4,
+  "sellerName": "Hichem Nasri",
+  "sellerType": "PARTICULIER"
+}

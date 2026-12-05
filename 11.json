@@ -1,0 +1,27 @@
+{
+  "id": 11,
+  "slug": "paire-de-sieges-avant-cuir",
+  "title": "Paire de sièges avant cuir",
+  "description": "Sièges cuir beige avec rails, chauffants. Aucune déchirure.",
+  "price": 1200.000,
+  "negotiable": true,
+  "category": "INTERIEUR",
+  "condition": "TRES_BON",
+  "city": "Tunis",
+  "oemReference": null,
+  "photos": [
+    "https://images.pexels.com/photos/5507145/pexels-photo-5507145.jpeg?auto=compress&cs=tinysrgb&w=900"
+  ],
+  "fits": [
+    {
+      "make": "Mercedes",
+      "model": "Classe C",
+      "yearFrom": 2014,
+      "yearTo": 2020
+    }
+  ],
+  "createdAt": "2026-11-22T14:45:05.889861Z",
+  "sellerId": 4,
+  "sellerName": "Hichem Nasri",
+  "sellerType": "PARTICULIER"
+}

@@ -1,0 +1,31 @@
+{
+  "id": 22,
+  "slug": "moteur-hyundai-i20-1-2-essence-2026-12000-klm-bakoi",
+  "title": "moteur hyundai i20 1.2 essence 2026 12000 klm bakoi",
+  "description": "12000 klm bakou awel vidonge ",
+  "price": 5600.000,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "NEUF",
+  "city": "Tunis",
+  "oemReference": null,
+  "photos": [
+    "/uploads/2026-11/c2ac1e50-d9f5-42bf-857c-f917c2ec8f42.jpg",
+    "/uploads/2026-11/2147398f-867c-414d-a46b-e01922d9950c.jpg",
+    "/uploads/2026-11/710e6b7c-ea94-4a40-9569-a8eac809003e.jpg",
+    "/uploads/2026-11/bb492674-e783-47c7-a67d-25df8e14f986.jpg",
+    "/uploads/2026-11/1552faff-c2eb-424f-b148-d956f8430e65.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Hyundai",
+      "model": "I20",
+      "yearFrom": 2026,
+      "yearTo": 2026
+    }
+  ],
+  "createdAt": "2026-11-23T18:22:26.723777Z",
+  "sellerId": 9,
+  "sellerName": "Fahmiabidi",
+  "sellerType": "PARTICULIER"
+}

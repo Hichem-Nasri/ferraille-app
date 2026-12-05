@@ -1,0 +1,27 @@
+{
+  "id": 49,
+  "slug": "volan-208-modele-2023-tel-22759373",
+  "title": "Volan 208 modele 2023 , tel 22759373",
+  "description": "Volan 208 modele 2023 , tel 22759373",
+  "price": 100.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/bd8b3d85-9c92-4725-bb10-056f6bbdd887.jpg",
+    "/uploads/2026-12/7761036e-7c99-41b5-a606-65f8220e3aa1.jpg",
+    "/uploads/2026-12/c60b4e3b-cacb-40a5-9046-a3999fe56848.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Peugeot",
+      "model": "208"
+    }
+  ],
+  "createdAt": "2026-12-02T16:21:03.775807Z",
+  "sellerId": 50,
+  "sellerName": "Sami Ben ammar",
+  "sellerType": "PARTICULIER"
+}

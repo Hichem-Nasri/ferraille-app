@@ -1,0 +1,27 @@
+{
+  "id": 8,
+  "slug": "retroviseur-exterieur-chrome",
+  "title": "Rétroviseur extérieur chromé",
+  "description": "Rétroviseur électrique complet, coque chromée sans rayure.",
+  "price": 110.000,
+  "negotiable": true,
+  "category": "CARROSSERIE",
+  "condition": "TRES_BON",
+  "city": "Tunis",
+  "oemReference": null,
+  "photos": [
+    "https://images.pexels.com/photos/7540400/pexels-photo-7540400.jpeg?auto=compress&cs=tinysrgb&w=900"
+  ],
+  "fits": [
+    {
+      "make": "Volkswagen",
+      "model": "Passat",
+      "yearFrom": 2011,
+      "yearTo": 2015
+    }
+  ],
+  "createdAt": "2026-11-22T14:45:05.884873Z",
+  "sellerId": 4,
+  "sellerName": "Hichem Nasri",
+  "sellerType": "PARTICULIER"
+}

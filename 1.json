@@ -1,0 +1,33 @@
+{
+  "id": 1,
+  "slug": "disque-et-etrier-de-frein-avant",
+  "title": "Disque et étrier de frein avant",
+  "description": "Disque ventilé et étrier démontés d'un véhicule à faible kilométrage. Plaquettes à 70 %.",
+  "price": 140.000,
+  "negotiable": true,
+  "category": "FREINAGE",
+  "condition": "TRES_BON",
+  "city": "Tunis",
+  "oemReference": null,
+  "photos": [
+    "https://images.pexels.com/photos/34277926/pexels-photo-34277926.jpeg?auto=compress&cs=tinysrgb&w=900"
+  ],
+  "fits": [
+    {
+      "make": "Peugeot",
+      "model": "301",
+      "yearFrom": 2012,
+      "yearTo": 2020
+    },
+    {
+      "make": "Citroën",
+      "model": "C-Elysée",
+      "yearFrom": 2012,
+      "yearTo": 2020
+    }
+  ],
+  "createdAt": "2026-11-22T14:45:05.857508Z",
+  "sellerId": 4,
+  "sellerName": "Hichem Nasri",
+  "sellerType": "PARTICULIER"
+}

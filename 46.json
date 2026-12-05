@@ -1,0 +1,27 @@
+{
+  "id": 46,
+  "slug": "phare",
+  "title": "Phare",
+  "description": "2 optiques  k9 pour  berlango 2019",
+  "price": 350.000,
+  "negotiable": true,
+  "category": "ECLAIRAGE",
+  "condition": "BON",
+  "city": "Manouba cite Ibn walid",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/be005a4e-be9c-4857-82d7-45073f291228.jpg",
+    "/uploads/2026-12/d92bb3d8-00a8-4f95-b6ae-ed87f869f068.jpg",
+    "/uploads/2026-12/73da289f-8f6d-459b-bf5a-919613171349.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Citroën",
+      "model": "Berlingo"
+    }
+  ],
+  "createdAt": "2026-12-02T13:17:56.630239Z",
+  "sellerId": 47,
+  "sellerName": "علي الفطناسي",
+  "sellerType": "PARTICULIER"
+}

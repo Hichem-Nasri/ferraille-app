@@ -1,0 +1,25 @@
+{
+  "id": 37,
+  "slug": "fisou-golf-7-audi-mercedes-polo",
+  "title": "Fisou golf 7 audi mercedes polo",
+  "description": null,
+  "price": null,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "TRES_BON",
+  "city": "Tunis",
+  "oemReference": null,
+  "photos": [
+    "/uploads/2026-11/8b67e38f-ea56-485c-9016-0cd00e55a856.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Volkswagen",
+      "model": "Golf"
+    }
+  ],
+  "createdAt": "2026-11-30T10:37:14.329063Z",
+  "sellerId": 16,
+  "sellerName": "GRM",
+  "sellerType": "PRO"
+}

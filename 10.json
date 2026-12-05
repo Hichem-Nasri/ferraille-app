@@ -1,0 +1,27 @@
+{
+  "id": 10,
+  "slug": "phare-avant-led-gauche",
+  "title": "Phare avant LED gauche",
+  "description": "Phare d'origine, optique claire sans buée. Une patte de fixation recollée.",
+  "price": 420.000,
+  "negotiable": true,
+  "category": "ECLAIRAGE",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": null,
+  "photos": [
+    "https://images.pexels.com/photos/16352272/pexels-photo-16352272.jpeg?auto=compress&cs=tinysrgb&w=900"
+  ],
+  "fits": [
+    {
+      "make": "Kia",
+      "model": "Sportage",
+      "yearFrom": 2016,
+      "yearTo": 2021
+    }
+  ],
+  "createdAt": "2026-11-22T14:45:05.887526Z",
+  "sellerId": 4,
+  "sellerName": "Hichem Nasri",
+  "sellerType": "PARTICULIER"
+}

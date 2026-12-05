@@ -1,0 +1,25 @@
+{
+  "id": 50,
+  "slug": "alternateu-bmw-318i-e90",
+  "title": "Alternateu BMW 318i e90",
+  "description": "Alternateu BMW 318i e90",
+  "price": 400.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/c1cb7229-35dc-4e37-b113-c037d6a95a77.jpg"
+  ],
+  "fits": [
+    {
+      "make": "BMW",
+      "model": "Serie 3"
+    }
+  ],
+  "createdAt": "2026-12-02T18:41:05.755940Z",
+  "sellerId": 54,
+  "sellerName": "issam",
+  "sellerType": "PARTICULIER"
+}

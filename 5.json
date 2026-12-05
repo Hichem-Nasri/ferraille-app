@@ -1,0 +1,27 @@
+{
+  "id": 5,
+  "slug": "arbre-a-cames-avec-ressorts-de-soupapes",
+  "title": "Arbre à cames avec ressorts de soupapes",
+  "description": "Arbre à cames et ressorts en bon état, sans usure visible sur les cames.",
+  "price": 180.000,
+  "negotiable": false,
+  "category": "MOTEUR",
+  "condition": "TRES_BON",
+  "city": "Tunis",
+  "oemReference": null,
+  "photos": [
+    "https://images.pexels.com/photos/29226618/pexels-photo-29226618.jpeg?auto=compress&cs=tinysrgb&w=900"
+  ],
+  "fits": [
+    {
+      "make": "Renault",
+      "model": "Mégane 3",
+      "yearFrom": 2008,
+      "yearTo": 2016
+    }
+  ],
+  "createdAt": "2026-11-22T14:45:05.878190Z",
+  "sellerId": 4,
+  "sellerName": "Hichem Nasri",
+  "sellerType": "PARTICULIER"
+}
