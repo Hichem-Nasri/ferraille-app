@@ -60,3 +60,9 @@ jobs:
               where created_at >= (date_trunc('day', now() at time zone 'Africa/Tunis') - interval '1 day') at time zone 'Africa/Tunis'
                 and created_at < date_trunc('day', now() at time zone 'Africa/Tunis') at time zone 'Africa/Tunis'
               group by 1 order by 2 desc limit 8;"
+            echo "--- Vendeurs proposés aux acheteurs (dernières demandes ouvertes) ---"
+            for ID in $(docker compose exec -T db psql -U ferraille -d ferraille -A -t -c "select id from part_requests where status = 'OPEN' order by created_at desc limit 5;"); do
+              N=$(curl -s -m 10 "https://ferraille-tn.com/api/requests/$ID/sellers" | grep -o '"sellerId"' | wc -l)
+              M=$(docker compose exec -T db psql -U ferraille -d ferraille -A -t -c "select make from part_requests where id = $ID;")
+              echo "demande $ID ($M) : $N vendeurs proposés"
+            done
