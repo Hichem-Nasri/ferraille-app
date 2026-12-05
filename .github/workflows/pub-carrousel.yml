@@ -41,4 +41,7 @@ jobs:
               where created_at >= '2026-12-05 16:00+00' and path like '/piece/%' group by 1,2 order by 3 desc limit 15;"
             echo "--- Appels /contact vus par nginx (statut seulement) ---"
             docker compose logs --since 30h frontend 2>/dev/null | grep -E '"POST /api/(listings/[0-9]+/contact|requests/[0-9]+/sellers/[0-9]+/contact)' | sed -E 's/.*\[([^]]+)\] "(POST [^ ]+) [^"]*" ([0-9]{3}).*/\1 \2 \3/' | tail -20
-            docker compose logs --since 30h frontend 2>/dev/null | grep -cE '"POST /api/listings/[0-9]+/contact' || true
+            echo "lignes nginx 30h: $(docker compose logs --since 30h frontend 2>/dev/null | wc -l)"
+            echo "POST visits 30h: $(docker compose logs --since 30h frontend 2>/dev/null | grep -c 'POST /api/visits')"
+            echo "api POST contact (logs api) 30h: $(docker compose logs --since 30h api 2>/dev/null | grep -ci 'contact')"
+            docker compose logs --since 30h frontend 2>/dev/null | grep -oE '"(GET|POST) /api/[a-z]+' | sort | uniq -c | sort -rn | head -12
