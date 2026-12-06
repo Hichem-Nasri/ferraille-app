@@ -1,0 +1,40 @@
+name: Vérifier le numéro de contact d'une annonce
+
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: "Id de l'annonce"
+        required: true
+      attendu:
+        description: "8 derniers chiffres attendus"
+        required: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comparer sans afficher les numéros
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          LID: ${{ github.event.inputs.id }}
+          ATT: ${{ github.event.inputs.attendu }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: LID,ATT
+          script: |
+            cd /opt/ferraille
+            I=$(printf '%s' "$LID" | tr -cd '0-9'); A=$(printf '%s' "$ATT" | tr -cd '0-9')
+            docker compose exec -T db psql -U ferraille -d ferraille -x -c "
+              select l.id, l.seller_id, u.shop_name, u.full_name,
+                     length(regexp_replace(coalesce(u.whatsapp,''), '[^0-9]', '', 'g')) as wa_chiffres,
+                     right(regexp_replace(coalesce(u.whatsapp,''), '[^0-9]', '', 'g'), 8) = '$A' as wa_correspond,
+                     left(regexp_replace(coalesce(u.whatsapp,''), '[^0-9]', '', 'g'), 3) as wa_debut,
+                     length(regexp_replace(coalesce(u.phone,''), '[^0-9]', '', 'g')) as tel_chiffres,
+                     right(regexp_replace(coalesce(u.phone,''), '[^0-9]', '', 'g'), 8) = '$A' as tel_correspond,
+                     (select count(*) from users x where right(regexp_replace(coalesce(x.whatsapp,x.phone,''), '[^0-9]', '', 'g'), 8) = '$A') as comptes_avec_ce_numero
+              from listings l join users u on u.id = l.seller_id where l.id = $I;"
