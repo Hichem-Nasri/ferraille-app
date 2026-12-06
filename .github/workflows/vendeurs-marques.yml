@@ -1,0 +1,48 @@
+name: Vendeurs par marque
+
+on:
+  workflow_dispatch:
+    inputs:
+      marques:
+        description: "Marques séparées par des virgules"
+        required: false
+        default: "toyota,volkswagen,renault"
+
+jobs:
+  vendeurs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lister les vendeurs par marque sans données personnelles
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          MARQUES: ${{ github.event.inputs.marques }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: MARQUES
+          script: |
+            cd /opt/ferraille
+            LISTE=$(printf '%s' "$MARQUES" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9,-')
+            IFS=','
+            for M in $LISTE; do
+              [ -z "$M" ] && continue
+              echo "===== $M ====="
+              docker compose exec -T db psql -U ferraille -d ferraille -c "
+                select * from (
+                  select u.id, coalesce(nullif(u.shop_name, ''), 'particulier') as boutique, u.city as ville, u.seller_type as type,
+                         (select count(distinct l.id) from listings l join listing_fits f on f.listing_id = l.id
+                          where l.seller_id = u.id and l.status = 'ACTIVE' and lower(f.make) like '%$M%') as annonces_marque,
+                         lower(coalesce(u.makes, '')) like '%$M%' as declare_marque,
+                         (u.whatsapp is not null or u.phone is not null) as joignable,
+                         (select count(*) from push_subscriptions p where p.user_id = u.id) as notifs,
+                         (select string_agg(left(l.title, 40), ' | ') from listings l join listing_fits f on f.listing_id = l.id
+                          where l.seller_id = u.id and l.status = 'ACTIVE' and lower(f.make) like '%$M%') as titres
+                  from users u where u.role <> 'ADMIN'
+                ) s
+                where s.annonces_marque > 0 or s.declare_marque
+                order by s.annonces_marque desc, s.declare_marque desc
+                limit 15;"
+            done
