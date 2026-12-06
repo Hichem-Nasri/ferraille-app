@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input, OnChanges, inject, signal } from '@angular/core';
 import { ApiService } from '../core/api.service';
-import { phoneLink, whatsappLink } from '../core/contact';
+import { inAppBrowser, phoneLink, whatsappAppLink, whatsappLink } from '../core/contact';
 import { MetaPixelService } from '../core/meta-pixel.service';
 import { FollowUpService } from '../core/follow-up.service';
 import { SuggestedSeller } from '../core/models';
@@ -52,7 +52,7 @@ export function myRequestIds(): number[] {
               <span class="muted small">@if (s.city) { {{ s.city }} · }@if (s.matching) { {{ s.matching }} pièce{{ s.matching > 1 ? 's' : '' }} {{ request.make }} } @else { {{ s.listings }} annonce{{ s.listings > 1 ? 's' : '' }} }</span>
             </span>
             @if (s.whatsapp || s.phone) {
-              <a class="btn wa" [href]="wa(s)" target="_blank" rel="noopener" (click)="track(s, 'whatsapp')">WhatsApp</a>
+              <a class="btn wa" [href]="wa(s)" [attr.target]="inApp ? null : '_blank'" rel="noopener" (click)="track(s, 'whatsapp')">WhatsApp</a>
             }
             @if (s.phone || s.whatsapp) {
               <a class="btn btn-ghost call" [href]="tel(s)" (click)="track(s, 'appel')" aria-label="Appeler">📞</a>
@@ -78,6 +78,7 @@ export class RequestSellersComponent implements OnChanges {
 
   @Input({ required: true }) request!: RequestSummary;
 
+  readonly inApp = inAppBrowser();
   readonly sellers = signal<SuggestedSeller[]>([]);
   readonly loading = signal(true);
 
@@ -95,8 +96,8 @@ export class RequestSellersComponent implements OnChanges {
   wa(s: SuggestedSeller): string {
     const r = this.request;
     const car = `${r.make} ${r.model}${r.year ? ' ' + r.year : ''}`;
-    return whatsappLink(s.whatsapp || s.phone || '',
-      `Bonjour ${s.name}, je cherche une pièce pour ${car} : ${r.description}. Vous l'avez ? (vu sur Ferraille)`);
+    const text = `Bonjour ${s.name}, je cherche une pièce pour ${car} : ${r.description}. Vous l'avez ? (vu sur Ferraille)`;
+    return this.inApp ? whatsappAppLink(s.whatsapp || s.phone || '', text) : whatsappLink(s.whatsapp || s.phone || '', text);
   }
 
   tel(s: SuggestedSeller): string {
