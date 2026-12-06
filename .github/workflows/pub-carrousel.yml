@@ -58,3 +58,7 @@ jobs:
             echo "--- Retours acheteurs ---"
             docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
               select answer, count(*) from contact_feedback where not is_test group by 1;"
+            echo "--- messages depuis 06/12 ---"
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              select listing_id, left(body, 40) as debut, to_char(created_at at time zone 'Africa/Tunis','DD/MM HH24:MI') from messages
+              where not is_test and created_at >= '2026-12-05 23:00+00' order by created_at;"
