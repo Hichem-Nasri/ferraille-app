@@ -55,3 +55,6 @@ jobs:
               where created_at >= date_trunc('day', now() at time zone 'Africa/Tunis') at time zone 'Africa/Tunis'
               union all select 'message', listing_id, 'message', '', is_test, to_char(created_at at time zone 'Africa/Tunis','DD/MM HH24:MI') from messages
               where created_at >= now() - interval '1 day';"
+            echo "--- Retours acheteurs ---"
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              select answer, count(*) from contact_feedback where not is_test group by 1;"
