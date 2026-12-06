@@ -5,14 +5,15 @@ import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterOutlet } from '@an
 import { filter } from 'rxjs';
 import { AuthService } from './core/auth.service';
 import { MetaPixelService } from './core/meta-pixel.service';
+import { FollowUpComponent } from './shared/follow-up.component';
 import { SITE_NAME, SeoService } from './core/seo.service';
 import { TopNavComponent } from './shared/top-nav.component';
 
 @Component({
   selector: 'fr-root',
   standalone: true,
-  imports: [RouterOutlet, TopNavComponent],
-  template: `<div class="app-shell"><fr-top-nav /><router-outlet /></div>`,
+  imports: [RouterOutlet, TopNavComponent, FollowUpComponent],
+  template: `<div class="app-shell"><fr-top-nav /><router-outlet /><fr-follow-up /></div>`,
 })
 export class AppComponent {
   private readonly router = inject(Router);

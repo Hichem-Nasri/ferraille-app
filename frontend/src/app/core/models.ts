@@ -423,6 +423,19 @@ export interface AdminContactEvent {
   createdAt: string;
 }
 
+export interface FeedbackSummary {
+  totals: { bought: number; answered: number; no_answer: number; total: number };
+  latest: {
+    listingId: number | null;
+    listingTitle: string | null;
+    sellerId: number | null;
+    sellerName: string | null;
+    answer: 'BOUGHT' | 'ANSWERED' | 'NO_ANSWER';
+    channel: string | null;
+    createdAt: string;
+  }[];
+}
+
 export interface AdminContacts {
   totals: {
     today: number;

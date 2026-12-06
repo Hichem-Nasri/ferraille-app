@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, Input, OnChanges, inject, signal } 
 import { ApiService } from '../core/api.service';
 import { phoneLink, whatsappLink } from '../core/contact';
 import { MetaPixelService } from '../core/meta-pixel.service';
+import { FollowUpService } from '../core/follow-up.service';
 import { SuggestedSeller } from '../core/models';
 
 export interface RequestSummary {
@@ -73,6 +74,7 @@ export function myRequestIds(): number[] {
 export class RequestSellersComponent implements OnChanges {
   private readonly api = inject(ApiService);
   private readonly pixel = inject(MetaPixelService);
+  private readonly followUps = inject(FollowUpService);
 
   @Input({ required: true }) request!: RequestSummary;
 
@@ -104,5 +106,13 @@ export class RequestSellersComponent implements OnChanges {
   track(s: SuggestedSeller, channel: 'whatsapp' | 'appel'): void {
     this.api.recordSellerContact(this.request.id, s.sellerId, channel).subscribe({ error: () => undefined });
     this.pixel.contact(channel);
+    const r = this.request;
+    this.followUps.remember({
+      sellerId: s.sellerId,
+      requestId: r.id,
+      title: `${r.make} ${r.model} : ${r.description}`,
+      seller: s.name,
+      channel,
+    });
   }
 }

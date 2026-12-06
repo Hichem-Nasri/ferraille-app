@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { FavoritesService } from '../core/favorites.service';
 import { ApiService, errorMessage } from '../core/api.service';
 import { MetaPixelService } from '../core/meta-pixel.service';
+import { FollowUpService } from '../core/follow-up.service';
 import { AuthService } from '../core/auth.service';
 import { DinarPipe } from '../core/dinar.pipe';
 import { GarageService } from '../core/garage.service';
@@ -428,6 +429,7 @@ export class ListingDetailPage implements OnInit {
   private readonly favorites = inject(FavoritesService);
   private readonly seo = inject(SeoService);
   private readonly pixel = inject(MetaPixelService);
+  private readonly followUps = inject(FollowUpService);
   private readonly auth = inject(AuthService);
   private readonly garage = inject(GarageService);
   private readonly router = inject(Router);
@@ -811,6 +813,7 @@ export class ListingDetailPage implements OnInit {
   track(l: ListingDetail, channel: 'whatsapp' | 'appel' | 'messenger'): void {
     this.api.recordContact(l.id, channel).subscribe({ error: () => undefined });
     this.pixel.contact(channel);
+    this.followUps.remember({ listingId: l.id, title: l.title, seller: l.seller.displayName, channel });
     if (this.auth.isLoggedIn()) {
       setTimeout(() => this.contacted.set(true), 1500);
     }

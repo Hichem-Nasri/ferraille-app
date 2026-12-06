@@ -5,7 +5,7 @@ import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { errorMessage } from '../core/api.service';
 import { whatsappLink } from '../core/contact';
-import { AdminContacts, AdminDispatch, TrackedRequest, TrackedSeller, AdminMessage, DispatchAnswerItem, DispatchQueueItem } from '../core/models';
+import { AdminContacts, AdminDispatch, TrackedRequest, TrackedSeller, AdminMessage, DispatchAnswerItem, DispatchQueueItem, FeedbackSummary } from '../core/models';
 import { PushPromptComponent } from '../shared/push-prompt.component';
 
 interface VisitSummary {
@@ -142,6 +142,22 @@ function readTab(): AdminTab {
               <span><strong>{{ c.totals.today + c.totals.requests_today }}</strong> contacts au total</span>
             </div>
             <span class="muted small">Compare avec « Contacts sur le site web » dans le Gestionnaire de publicités. Meta compte aussi les gens qui ont seulement vu la pub.</span>
+          </div>
+        }
+        @if (feedback(); as f) {
+          <div class="card card-pad ads-card">
+            <span class="list-title">🗣️ Retours des acheteurs</span>
+            <div class="ads-row">
+              <span><strong>{{ f.totals.bought }}</strong> ✅ ont acheté</span>
+              <span><strong>{{ f.totals.answered }}</strong> 💬 réponse sans achat</span>
+              <span><strong>{{ f.totals.no_answer }}</strong> ❌ sans réponse du vendeur</span>
+            </div>
+            @for (r of f.latest.slice(0, 6); track $index) {
+              <div class="line">
+                <span class="ellipsis">{{ r.answer === 'BOUGHT' ? '✅' : r.answer === 'ANSWERED' ? '💬' : '❌' }} {{ r.sellerName }} · {{ r.listingTitle ?? 'demande' }}</span>
+                <span class="muted small">{{ r.createdAt | date: 'd MMM HH:mm' }}</span>
+              </div>
+            } @empty { <span class="muted small">Les acheteurs reçoivent la question 3 h après leur clic, quand ils reviennent sur le site.</span> }
           </div>
         }
         <h2 class="section-title">À faire</h2>
@@ -595,6 +611,7 @@ export class AdminPage implements OnInit {
   readonly tab = signal<AdminTab>(readTab());
   readonly unreadMessages = computed(() => (this.contacts()?.messages ?? []).filter((m) => m.managedSeller && !m.read).length);
 
+  readonly feedback = signal<FeedbackSummary | null>(null);
   pixelId = '';
   readonly pixelSaving = signal(false);
   readonly pixelMessage = signal<string | null>(null);
@@ -851,6 +868,7 @@ export class AdminPage implements OnInit {
       next: (c) => this.contacts.set(c),
       error: (e) => this.contactsError.set(errorMessage(e)),
     });
+    this.http.get<FeedbackSummary>('/api/admin/feedback').subscribe({ next: (f) => this.feedback.set(f), error: () => undefined });
     this.http.get<VisitSummary>('/api/admin/visits').subscribe({ next: (v) => this.visits.set(v), error: () => undefined });
     this.http.get<AdminSeller[]>('/api/admin/sellers').subscribe({ next: (s) => this.sellers.set(s), error: () => undefined });
     this.http.get<AdminUser[]>('/api/admin/users').subscribe({
