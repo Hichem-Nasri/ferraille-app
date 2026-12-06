@@ -410,6 +410,7 @@ export interface AdminMessage extends InboxMessage {
   sellerId: number;
   sellerName: string;
   managedSeller: boolean;
+  sellerPhone?: string | null;
 }
 
 export interface AdminContactEvent {

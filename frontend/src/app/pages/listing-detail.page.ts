@@ -205,6 +205,13 @@ function guestListings(): number[] {
                 <fr-icon name="cash" [size]="20" />Proposer un prix
               </button>
             </div>
+            @if (relay() && !messageOpen() && !isOwner()) {
+              <div class="card card-pad stack gap8 relay">
+                <span class="strong">Le vendeur ne répond pas, ou WhatsApp ne s'est pas ouvert ?</span>
+                <span class="small">Laisse ton numéro : on te met en relation avec lui rapidement.</span>
+                <button type="button" class="btn btn-primary" (click)="openRelay()">Laisser mon numéro</button>
+              </div>
+            }
             @if (messageOpen()) {
               @if (messageSent()) {
                 <div class="card card-pad sent row">
@@ -325,6 +332,7 @@ function guestListings(): number[] {
     }
   `,
   styles: `
+    .relay { margin-top: 10px; background: #fff8e6; border: 1px solid #f1d58a; }
     a.spec { color: var(--ink); font-weight: 400; }
     .see-more { color: var(--green); font-weight: 600; margin-top: 4px; }
     .share-box { gap: 10px; }
@@ -762,6 +770,16 @@ export class ListingDetailPage implements OnInit {
     this.favoriteTick.update((n) => n + 1);
   }
 
+  readonly relay = signal(false);
+
+  openRelay(): void {
+    this.offerMode.set(false);
+    this.msgOffer = null;
+    this.messageSent.set(false);
+    this.msgBody = 'Je n’ai pas réussi à joindre le vendeur. Rappelez-moi s’il vous plaît, la pièce m’intéresse.';
+    this.openMessage(false);
+  }
+
   openOffer(): void {
     this.offerMode.set(true);
     this.messageSent.set(false);
@@ -814,6 +832,7 @@ export class ListingDetailPage implements OnInit {
     this.api.recordContact(l.id, channel).subscribe({ error: () => undefined });
     this.pixel.contact(channel);
     this.followUps.remember({ listingId: l.id, title: l.title, seller: l.seller.displayName, channel });
+    setTimeout(() => this.relay.set(true), 1200);
     if (this.auth.isLoggedIn()) {
       setTimeout(() => this.contacted.set(true), 1500);
     }

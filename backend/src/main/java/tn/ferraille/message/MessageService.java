@@ -36,7 +36,7 @@ public class MessageService {
 
     public record AdminMessage(Long id, Long listingId, String listingTitle, String listingSlug, Long sellerId,
                                String sellerName, boolean managedSeller, String senderName, String senderPhone,
-                               String body, BigDecimal offer, Instant createdAt, boolean read) {
+                               String body, BigDecimal offer, Instant createdAt, boolean read, String sellerPhone) {
     }
 
     public record AdminEvent(Long listingId, String listingTitle, String listingSlug, String sellerName,
@@ -99,6 +99,10 @@ public class MessageService {
         } else {
             pushService.notifyUser(sellerId, "💬 Nouveau message",
                     request.name().trim() + " t'écrit à propos de « " + title + " ».", "/messages");
+        }
+        if (!test) {
+            pushService.notifyAdmins("📩 Acheteur à mettre en relation",
+                    request.name().trim() + " a laissé son numéro pour « " + title + " ».", "/admin?tab=messages");
         }
     }
 
@@ -177,6 +181,7 @@ public class MessageService {
         List<AdminMessage> messages = jdbc.query("""
                 select m.id, m.listing_id, l.title, u.id as seller_id,
                        coalesce(nullif(u.shop_name, ''), u.full_name) as seller_name,
+                       coalesce(nullif(u.whatsapp, ''), u.phone) as seller_phone,
                        (u.email is null and u.password_hash is null and u.facebook_id is null) as managed,
                        m.sender_name, m.sender_phone, m.body, m.offer_price, m.created_at, m.read_at
                 from messages m join listings l on l.id = m.listing_id join users u on u.id = m.seller_id
@@ -186,7 +191,7 @@ public class MessageService {
                         Slugs.of(rs.getString("title")), rs.getLong("seller_id"), rs.getString("seller_name"),
                         rs.getBoolean("managed"), rs.getString("sender_name"), rs.getString("sender_phone"),
                         rs.getString("body"), rs.getBigDecimal("offer_price"), instant(rs.getTimestamp("created_at")),
-                        rs.getTimestamp("read_at") != null));
+                        rs.getTimestamp("read_at") != null, rs.getString("seller_phone")));
         List<AdminEvent> events = jdbc.query("""
                 select e.listing_id, l.title, coalesce(nullif(u.shop_name, ''), u.full_name) as seller_name,
                        e.channel, e.source, %s as from_ads, e.created_at

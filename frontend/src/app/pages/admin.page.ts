@@ -367,6 +367,9 @@ function readTab(): AdminTab {
                   @if (m.offer !== null) { <span class="small ok">💰 Offre : {{ m.offer }} DT</span> }
                   <span class="small msg-body">{{ m.body }}</span>
                   <a class="vbtn wa" [href]="replyBuyer(m)" target="_blank" rel="noopener">Répondre à l'acheteur sur WhatsApp</a>
+                  @if (m.sellerPhone) {
+                    <a class="vbtn wa" [href]="forwardToSeller(m)" target="_blank" rel="noopener">Transmettre au vendeur sur WhatsApp</a>
+                  }
                 </div>
               } @empty { <span class="muted small">Aucun message pour l'instant.</span> }
             </div>
@@ -779,6 +782,11 @@ export class AdminPage implements OnInit {
 
   readonly contacts = signal<AdminContacts | null>(null);
   readonly contactsError = signal<string | null>(null);
+
+  forwardToSeller(m: AdminMessage): string {
+    return whatsappLink(m.sellerPhone ?? '',
+      `عسلامة 👋 هشام من Ferraille. فما حريف يلوّج على « ${m.listingTitle} » : ${m.senderName} – ${m.senderPhone}. كلّمو الله يخليك 🙏`);
+  }
 
   replyBuyer(m: AdminMessage): string {
     return whatsappLink(m.senderPhone, `Bonjour ${m.senderName}, c'est Ferraille. Suite à votre message pour « ${m.listingTitle} » : `);
