@@ -1,0 +1,33 @@
+{
+  "id": 12,
+  "slug": "lot-de-pieces-d-echappement",
+  "title": "Lot de pièces d'échappement",
+  "description": "Silencieux, tubes intermédiaires et colliers. Vendu en lot ou au détail.",
+  "price": 220.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": null,
+  "photos": [
+    "https://images.pexels.com/photos/34133277/pexels-photo-34133277.jpeg?auto=compress&cs=tinysrgb&w=900"
+  ],
+  "fits": [
+    {
+      "make": "Renault",
+      "model": "Symbol",
+      "yearFrom": 2008,
+      "yearTo": 2016
+    },
+    {
+      "make": "Renault",
+      "model": "Clio 3",
+      "yearFrom": 2005,
+      "yearTo": 2012
+    }
+  ],
+  "createdAt": "2026-11-22T14:45:05.891737Z",
+  "sellerId": 4,
+  "sellerName": "Hichem Nasri",
+  "sellerType": "PARTICULIER"
+}

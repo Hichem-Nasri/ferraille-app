@@ -1,0 +1,28 @@
+{
+  "id": 45,
+  "slug": "pompe-essence-thp-508-5008-3008-c5-ds5-ds4-308cc-rcz-mini-cooper",
+  "title": "pompe essence thp 508 5008 3008 C5 DS5 DS4 308Cc RCZ mini Cooper",
+  "description": "pompe essence thp 508 5008 3008 C5 DS5 DS4 308Cc RCZ mini Cooper",
+  "price": 5.000,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "borj Cedria",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/3eac0458-8e17-4b55-a2c3-d67571df4ec8.jpg",
+    "/uploads/2026-12/a99f5dd5-e523-4742-aed5-1ddc0f69aef0.jpg",
+    "/uploads/2026-12/12594d48-8756-4bbf-9728-c7ff73a7dcac.jpg",
+    "/uploads/2026-12/1f602fd3-dade-46e5-a09a-c9946be24468.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Peugeot",
+      "model": "3008"
+    }
+  ],
+  "createdAt": "2026-12-02T10:34:29.633774Z",
+  "sellerId": 45,
+  "sellerName": "mansouri Noureddine",
+  "sellerType": "PARTICULIER"
+}

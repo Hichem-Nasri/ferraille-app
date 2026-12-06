@@ -1,0 +1,32 @@
+{
+  "id": 42,
+  "slug": "moteur-peugeot-206",
+  "title": "Moteur Peugeot 206",
+  "description": "Moteur Peugeot 206 1.1 essence Z05",
+  "price": null,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "Bizerte",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/8c676263-d999-45ac-9709-f745b8812217.jpg",
+    "/uploads/2026-12/b0f4f37e-24b6-4319-bde1-4221c008708e.jpg",
+    "/uploads/2026-12/f52150f4-52cb-48ba-b313-b81927fab214.jpg",
+    "/uploads/2026-12/7c745040-2a0c-48c7-838f-9f9ca2a882cf.jpg",
+    "/uploads/2026-12/445e2fac-42c5-4c33-9db6-241924c44925.jpg",
+    "/uploads/2026-12/44854a08-3838-4f70-b66b-6f1f3d691a76.jpg",
+    "/uploads/2026-12/cf31c71a-7a1b-4f11-b60c-f9febc90dc1f.jpg",
+    "/uploads/2026-12/c7bc78c4-a3ef-4ee8-9b5d-27a378af905c.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Peugeot",
+      "model": "206"
+    }
+  ],
+  "createdAt": "2026-12-01T07:15:13.367388Z",
+  "sellerId": 30,
+  "sellerName": "Ridha Chebab",
+  "sellerType": "PARTICULIER"
+}

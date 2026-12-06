@@ -1,0 +1,25 @@
+{
+  "id": 53,
+  "slug": "polo-4",
+  "title": "Polo 4",
+  "description": "Polo 4",
+  "price": null,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/dc309920-eb53-46b9-8b0c-fed8e22a0ade.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Volkswagen",
+      "model": "Polo"
+    }
+  ],
+  "createdAt": "2026-12-06T15:18:12.455549Z",
+  "sellerId": 93,
+  "sellerName": "Achref",
+  "sellerType": "PARTICULIER"
+}
