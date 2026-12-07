@@ -64,6 +64,18 @@ class ListingSeoTextTest {
 
         // Alors elle tient en 160 caractères
         assertThat(resultat.length()).isLessThanOrEqualTo(160);
-        assertThat(resultat).startsWith("Cache-chaîne d'occasion à Tunis : 45 DT, négociable.");
+        assertThat(resultat).startsWith("Cache-chaîne d'occasion à Tunis : 45 DT, négociable. Bon état.");
+    }
+
+    @Test
+    void prixADiscuterNEstPasDitNegociable() {
+        // Étant donné une annonce sans prix
+        String prix = "Prix à discuter";
+
+        // Quand on construit la description
+        String resultat = ListingSeoText.description("Polo 4", "Tunis", prix, true, "bon état", "");
+
+        // Alors la mention « négociable » n'est pas répétée
+        assertThat(resultat).isEqualTo("Polo 4 d'occasion à Tunis : Prix à discuter. Bon état. Contacte le vendeur sur WhatsApp, sans commission.");
     }
 }

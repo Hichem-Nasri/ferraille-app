@@ -50,7 +50,7 @@ public final class ListingSeoText {
                                      String vehicles) {
         String place = clean(city);
         String text = capitalize(clean(title)) + " d'occasion à " + (place.isEmpty() ? "Tunisie" : place) + " : " + price
-                + (negotiable ? ", négociable" : "") + ". État " + condition.toLowerCase(Locale.ROOT) + ". "
+                + (negotiable && !price.startsWith("Prix") ? ", négociable" : "") + ". " + capitalize(clean(condition)) + ". "
                 + (vehicles == null || vehicles.isBlank() ? "" : "Compatible " + vehicles + ". ")
                 + "Contacte le vendeur sur WhatsApp, sans commission.";
         return text.length() <= 160 ? text : text.substring(0, 159).trim() + "…";

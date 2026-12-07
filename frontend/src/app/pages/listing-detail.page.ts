@@ -636,7 +636,7 @@ export class ListingDetailPage implements OnInit {
     const capName = name.charAt(0).toUpperCase() + name.slice(1);
     const place = (l.city || '').trim() || 'Tunisie';
     const rawDescription =
-      `${capName} d'occasion à ${place} : ${price}${l.negotiable ? ', négociable' : ''}. État ${conditionLabel(l.condition).toLowerCase()}. ` +
+      `${capName} d'occasion à ${place} : ${price}${l.negotiable && l.price !== null ? ', négociable' : ''}. ${conditionLabel(l.condition)}. ` +
       (vehicles ? `Compatible ${vehicles}. ` : '') +
       'Contacte le vendeur sur WhatsApp, sans commission.';
     const description = rawDescription.length <= 160 ? rawDescription : rawDescription.slice(0, 159).trim() + '…';
