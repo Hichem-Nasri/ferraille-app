@@ -1,0 +1,30 @@
+name: Détail des retours acheteurs
+
+on:
+  workflow_dispatch:
+
+jobs:
+  retours:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lister les retours sans données personnelles
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script: |
+            cd /opt/ferraille
+            docker compose exec -T db psql -U ferraille -d ferraille -c "
+              select f.id, to_char(f.created_at at time zone 'Africa/Tunis','DD/MM HH24:MI') as le, f.listing_id, f.request_id,
+                     f.answer, f.channel, f.source, f.is_test
+              from contact_feedback f order by f.created_at desc limit 10;"
+            docker compose exec -T db psql -U ferraille -d ferraille -c "
+              select to_char(created_at at time zone 'Africa/Tunis','DD/MM HH24:MI') as le, left(md5(visitor),6) as visiteur, device,
+                     coalesce(source,'-') as source, coalesce(nullif(referrer,''),'direct') as referrer, regexp_replace(path, '/[0-9]+/.*', '/…') as page
+              from page_visits
+              where created_at between (select max(created_at) from contact_feedback) - interval '3 minutes'
+                                   and (select max(created_at) from contact_feedback) + interval '1 minute'
+              order by created_at;"
