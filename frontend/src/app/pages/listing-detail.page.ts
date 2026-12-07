@@ -236,7 +236,7 @@ function guestListings(): number[] {
                 <form class="card card-pad stack gap8 msg-form" id="message-form" (ngSubmit)="sendMessage(l)">
                   <label class="small strong" for="mname">Ton nom</label>
                   <input id="mname" class="input" name="name" [(ngModel)]="msgName" required maxlength="80" autocomplete="name">
-                  <label class="small strong" for="mphone">Ton téléphone (le vendeur te répond dessus)</label>
+                  <label class="small strong" for="mphone">{{ chatMode() ? 'Ton téléphone (si le vendeur préfère t\'appeler)' : 'Ton téléphone (le vendeur te répond dessus)' }}</label>
                   <input id="mphone" class="input" name="phone" type="tel" [(ngModel)]="msgPhone" required maxlength="30" autocomplete="tel" placeholder="20 123 456">
                   @if (offerMode()) {
                     <label class="small strong" for="moffer">Ton prix (DT)</label>

@@ -209,7 +209,7 @@ export class DiscussionPage implements OnInit, OnDestroy {
       return false;
     }
     const other = c.role === 'BUYER' ? 'SELLER' : 'BUYER';
-    return c.messages.some((m) => m.author === other) || c.soldBy !== null;
+    return c.messages.some((m) => m.author === other) || !!c.soldBy;
   });
 
   ngOnInit(): void {
