@@ -157,12 +157,11 @@ public class SeoService {
     public SeoPage listing(Listing l) {
         Category category = l.getCategory();
         String vehicles = fitsSentence(l.getFits());
-        String title = l.getTitle() + (vehicles.isEmpty() ? "" : " — " + firstFit(l.getFits()))
-                + " d'occasion | " + price(l.getPrice()) + " | " + SITE_NAME;
-        String description = truncate(l.getTitle() + " d'occasion, " + conditionLabel(l.getCondition()).toLowerCase()
-                + ", " + price(l.getPrice()) + " à " + l.getCity() + ". "
-                + (vehicles.isEmpty() ? "" : "Compatible " + vehicles + ". ")
-                + "Contacte directement le vendeur par WhatsApp ou téléphone.", 160);
+        VehicleFit first = l.getFits().isEmpty() ? null : l.getFits().get(0);
+        String title = ListingSeoText.title(l.getTitle(), first == null ? null : first.getMake(),
+                first == null ? null : first.getModel(), l.getCity(), price(l.getPrice()));
+        String description = ListingSeoText.description(l.getTitle(), l.getCity(), price(l.getPrice()), l.isNegotiable(),
+                conditionLabel(l.getCondition()), vehicles);
 
         List<Map.Entry<String, String>> crumbs = List.of(
                 Map.entry("Accueil", "/"),

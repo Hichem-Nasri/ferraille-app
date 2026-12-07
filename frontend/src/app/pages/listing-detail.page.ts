@@ -38,6 +38,20 @@ function guestListings(): number[] {
   }
 }
 
+function missingCar(title: string, make?: string, model?: string): string {
+  const m = (model || '').replace(/\s+/g, ' ').trim();
+  if (!m || m.toLowerCase() === 'tous modèles') {
+    return '';
+  }
+  const hay = ' ' + title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ') + ' ';
+  const first = m.toLowerCase().split(/[^\p{L}\p{N}]+/u)[0];
+  if (first && hay.includes(' ' + first + ' ')) {
+    return '';
+  }
+  const mk = (make || '').trim();
+  return ' ' + (!mk || hay.includes(' ' + mk.toLowerCase() + ' ') ? m : `${mk} ${m}`);
+}
+
 @Component({
   selector: 'fr-listing-detail-page',
   standalone: true,
@@ -614,15 +628,18 @@ export class ListingDetailPage implements OnInit {
     const meta = categoryMeta(l.category);
     const path = `/piece/${l.id}/${l.slug}`;
     const price = l.price === null ? 'Prix à discuter' : `${Number(l.price).toLocaleString('fr-FR', { maximumFractionDigits: 3 })} DT`;
-    const fit = l.fits[0] ? ` — ${l.fits[0].make} ${l.fits[0].model}` : '';
     const vehicles = l.fits
       .slice(0, 3)
       .map((f) => `${f.make} ${f.model}`)
       .join(', ');
-    const description =
-      `${l.title} d'occasion, ${conditionLabel(l.condition).toLowerCase()}, ${price} à ${l.city}. ` +
+    const name = l.title.replace(/\s+/g, ' ').trim();
+    const capName = name.charAt(0).toUpperCase() + name.slice(1);
+    const place = (l.city || '').trim() || 'Tunisie';
+    const rawDescription =
+      `${capName} d'occasion à ${place} : ${price}${l.negotiable ? ', négociable' : ''}. État ${conditionLabel(l.condition).toLowerCase()}. ` +
       (vehicles ? `Compatible ${vehicles}. ` : '') +
-      'Contacte directement le vendeur par WhatsApp ou téléphone.';
+      'Contacte le vendeur sur WhatsApp, sans commission.';
+    const description = rawDescription.length <= 160 ? rawDescription : rawDescription.slice(0, 159).trim() + '…';
     const condition =
       l.condition === 'NEUF'
         ? 'https://schema.org/NewCondition'
@@ -630,7 +647,7 @@ export class ListingDetailPage implements OnInit {
           ? 'https://schema.org/DamagedCondition'
           : 'https://schema.org/UsedCondition';
     this.seo.set({
-      title: `${l.title}${fit} d'occasion | ${price} | ${SITE_NAME}`,
+      title: `${capName}${missingCar(name, l.fits[0]?.make, l.fits[0]?.model)} occasion ${place} | ${price} | ${SITE_NAME}`,
       description,
       path,
       image: l.photos[0],
