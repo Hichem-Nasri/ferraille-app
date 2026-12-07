@@ -5,6 +5,7 @@ import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { errorMessage } from '../core/api.service';
 import { whatsappLink } from '../core/contact';
+import { AdminConversation, ChatService } from '../core/chat';
 import { AdminContacts, AdminDispatch, TrackedRequest, TrackedSeller, AdminMessage, DispatchAnswerItem, DispatchQueueItem, FeedbackSummary } from '../core/models';
 import { PushPromptComponent } from '../shared/push-prompt.component';
 
@@ -94,14 +95,14 @@ interface WaMessage {
   createdAt: string;
 }
 
-type AdminTab = 'resume' | 'demandes' | 'whatsapp' | 'messages' | 'vendeurs' | 'inscrits' | 'visites';
+type AdminTab = 'resume' | 'demandes' | 'discussions' | 'whatsapp' | 'messages' | 'vendeurs' | 'inscrits' | 'visites';
 
 const TAB_KEY = 'ferraille.adminTab';
 
 function readTab(): AdminTab {
   try {
     const v = sessionStorage.getItem(TAB_KEY);
-    return v === 'demandes' || v === 'whatsapp' || v === 'messages' || v === 'vendeurs' || v === 'inscrits' || v === 'visites' ? v : 'resume';
+    return v === 'demandes' || v === 'discussions' || v === 'whatsapp' || v === 'messages' || v === 'vendeurs' || v === 'inscrits' || v === 'visites' ? v : 'resume';
   } catch {
     return 'resume';
   }
@@ -167,6 +168,9 @@ function readTab(): AdminTab {
           }
           @if ((dispatch()?.queue?.length ?? 0) > 0) {
             <button type="button" class="todo-line" (click)="setTab('demandes')">📱 <strong>{{ dispatch()!.queue.length }}</strong> demande(s) à envoyer sur WhatsApp à la main<span class="go">›</span></button>
+          }
+          @if (chatStats().waiting > 0) {
+            <button type="button" class="todo-line" (click)="setTab('discussions')">⏳ <strong>{{ chatStats().waiting }}</strong> discussion(s) où le vendeur n'a pas répondu : préviens-le<span class="go">›</span></button>
           }
           @if (unreadMessages() > 0) {
             <button type="button" class="todo-line" (click)="setTab('messages')">💬 <strong>{{ unreadMessages() }}</strong> message(s) non lu(s) chez des vendeurs que tu gères<span class="go">›</span></button>
@@ -336,6 +340,40 @@ function readTab(): AdminTab {
                 }
               </div>
             }
+          }
+        }
+        @case ('discussions') {
+          <h2 class="section-title">💬 Discussions acheteurs ↔ vendeurs</h2>
+          <div class="stats">
+            <div class="card stat"><span class="value">{{ chatStats().total }}</span><span class="muted small">Discussions</span></div>
+            <div class="card stat"><span class="value">{{ chatStats().answered }}</span><span class="muted small">Vendeur a répondu</span></div>
+            <div class="card stat"><span class="value">{{ chatStats().waiting }}</span><span class="muted small">En attente du vendeur</span></div>
+            <div class="card stat"><span class="value">{{ chatStats().sold }}</span><span class="muted small">Ventes</span></div>
+          </div>
+          @if (adminChats().length === 0) {
+            <div class="empty card">Aucune discussion pour le moment.</div>
+          }
+          @for (c of adminChats(); track c.id) {
+            <article class="card card-pad stack chat-line" [class.wait]="c.sellerMessages === 0 && c.status === 'OPEN'">
+              <div class="row between wrap">
+                <span class="strong">{{ c.buyerName }} → {{ c.sellerName }}</span>
+                <span class="muted small">{{ c.lastMessageAt | date: 'd MMM, HH:mm' }}@if (c.test) { · test }</span>
+              </div>
+              <span class="small">{{ c.listingTitle }}</span>
+              <span class="muted small">{{ c.messages }} message(s) · {{ c.lastAuthor === 'SELLER' ? 'Vendeur' : c.lastAuthor === 'BUYER' ? 'Acheteur' : 'Ferraille' }} : {{ c.lastBody }}</span>
+              <span class="small">
+                @if (c.status === 'SOLD') { 🎉 Vendue ({{ c.soldBy === 'BOTH' ? 'confirmée par les deux' : c.soldBy === 'SELLER' ? 'selon le vendeur' : 'selon l’acheteur' }}) }
+                @else if (c.sellerMessages === 0) { ⏳ Le vendeur n'a pas encore répondu{{ c.sellerRead ? ' (il a lu)' : '' }}{{ c.sellerLinkSentAt ? ' · lien envoyé' : '' }} }
+                @else { ✅ Le vendeur a répondu }
+              </span>
+              <div class="row wrap gap8">
+                <a class="btn btn-ghost" [routerLink]="['/discussion', c.id]">Ouvrir</a>
+                @if (c.sellerPhone) {
+                  <a class="btn btn-primary" [href]="sellerChatLink(c)" target="_blank" rel="noopener" (click)="markLinkSent(c)">📲 Prévenir le vendeur</a>
+                }
+                <a class="btn btn-ghost" [href]="buyerChatLink(c)" target="_blank" rel="noopener">📲 Lien à l'acheteur</a>
+              </div>
+            </article>
           }
         }
         @case ('messages') {
@@ -588,6 +626,8 @@ function readTab(): AdminTab {
     .spaced { margin-top: 14px; }
     .line { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line-soft); font-size: 14px; }
     .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chat-line { gap: 6px; margin-top: 10px; }
+    .chat-line.wait { border-left: 4px solid #f1a90a; }
     .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
     .stat { padding: 14px; display: flex; flex-direction: column; gap: 2px; border-radius: 16px; }
     .value { font-family: var(--display); font-size: 28px; font-weight: 700; }
@@ -601,10 +641,12 @@ function readTab(): AdminTab {
 export class AdminPage implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly chatApi = inject(ChatService);
 
   readonly tabs: { id: AdminTab; label: string }[] = [
     { id: 'resume', label: 'Résumé' },
     { id: 'demandes', label: 'Demandes' },
+    { id: 'discussions', label: 'Discussions' },
     { id: 'whatsapp', label: 'WhatsApp' },
     { id: 'messages', label: 'Messages' },
     { id: 'vendeurs', label: 'Vendeurs' },
@@ -699,9 +741,41 @@ export class AdminPage implements OnInit {
     void navigator.clipboard?.writeText(text);
   }
 
+  readonly adminChats = signal<AdminConversation[]>([]);
+  readonly chatStats = computed(() => {
+    const list = this.adminChats().filter((c) => !c.test);
+    return {
+      total: list.length,
+      answered: list.filter((c) => c.sellerMessages > 0).length,
+      waiting: list.filter((c) => c.sellerMessages === 0 && c.status === 'OPEN').length,
+      sold: list.filter((c) => c.status === 'SOLD').length,
+    };
+  });
+
+  loadChats(): void {
+    this.chatApi.admin().subscribe({ next: (list) => this.adminChats.set(list), error: () => undefined });
+  }
+
+  sellerChatLink(c: AdminConversation): string {
+    const url = `${location.origin}/discussion/${c.id}?k=${c.sellerToken}`;
+    return whatsappLink(c.sellerPhone ?? '', `عسلامة 👋 عندك حريف يسأل على « ${c.listingTitle} » في Ferraille.\nجاوبو من هنا 👇\n${url}`);
+  }
+
+  buyerChatLink(c: AdminConversation): string {
+    const url = `${location.origin}/discussion/${c.id}?k=${c.buyerToken}`;
+    return whatsappLink(c.buyerPhone, `عسلامة ${c.buyerName} 👋 البيّاع متاع « ${c.listingTitle} » جاوبك في Ferraille. شوف الإجابة هنا 👇\n${url}`);
+  }
+
+  markLinkSent(c: AdminConversation): void {
+    this.chatApi.linkSent(c.id).subscribe({ next: () => this.loadChats(), error: () => undefined });
+  }
+
   setTab(tab: AdminTab): void {
     if (tab === 'whatsapp') {
       this.loadWhatsApp();
+    }
+    if (tab === 'discussions') {
+      this.loadChats();
     }
     this.tab.set(tab);
     try {
@@ -868,6 +942,7 @@ export class AdminPage implements OnInit {
 
   ngOnInit(): void {
     this.loadPixel();
+    this.loadChats();
     if (this.tab() === 'whatsapp') {
       this.loadWhatsApp();
     }

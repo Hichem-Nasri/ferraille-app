@@ -6,6 +6,7 @@ import { phoneLink, whatsappLink } from '../core/contact';
 import { TranslatePipe } from '../core/i18n';
 import { InboxMessage, SellerRequest } from '../core/models';
 import { NotifService } from '../core/notif.service';
+import { ChatService, ConversationSummary } from '../core/chat';
 import { BottomNavComponent } from '../shared/bottom-nav.component';
 import { IconComponent } from '../shared/icon.component';
 
@@ -21,6 +22,26 @@ import { IconComponent } from '../shared/icon.component';
         <span class="muted">Les clients qui cherchent une pièce et les acheteurs qui t'écrivent depuis tes annonces.</span>
       </div>
       @if (error()) { <div class="error">{{ error() }}</div> }
+      @if (chats().length > 0) {
+        <section class="stack reqs">
+          <h2 class="h2">💬 Discussions avec des clients</h2>
+          @for (c of chats(); track c.id) {
+            <a class="card card-pad stack req" [class.unread]="c.unread" [routerLink]="['/discussion', c.id]">
+              <div class="row between wrap">
+                <span class="strong">{{ c.buyerName }}</span>
+                <span class="muted small">{{ c.lastMessageAt | date: 'd MMM, HH:mm' }}</span>
+              </div>
+              <span class="small">{{ c.listingTitle }}</span>
+              <span class="muted small last">{{ c.lastAuthor === 'SELLER' ? 'Toi : ' : '' }}{{ c.lastBody }}</span>
+              @if (c.status === 'SOLD') {
+                <span class="tag yes">Vendue ✅</span>
+              } @else if (c.unread) {
+                <span class="btn btn-primary">Répondre au client</span>
+              }
+            </a>
+          }
+        </section>
+      }
       @if (requests().length > 0) {
         <section class="stack reqs">
           <h2 class="h2">🔧 Des clients cherchent une pièce</h2>
@@ -45,7 +66,7 @@ import { IconComponent } from '../shared/icon.component';
       }
       @if (loading()) {
         <div class="empty">{{ 'Chargement…' | t }}</div>
-      } @else if (messages().length === 0 && requests().length === 0) {
+      } @else if (messages().length === 0 && requests().length === 0 && chats().length === 0) {
         <div class="empty card">Aucun message pour le moment.<br><a routerLink="/mes-annonces">Voir mes annonces</a></div>
       } @else {
         @for (m of messages(); track m.id) {
@@ -78,6 +99,7 @@ import { IconComponent } from '../shared/icon.component';
     .reqs { gap: 10px; }
     .req { gap: 6px; color: inherit; text-decoration: none; }
     .req.unread { border-left: 4px solid var(--green); }
+    .last { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .tag { align-self: flex-start; font-size: 13px; padding: 4px 10px; border-radius: 999px; background: var(--bg-soft, #f1f1f1); }
     .tag.yes { background: var(--green-soft); color: var(--green); font-weight: 600; }
     .msg { gap: 8px; }
@@ -91,6 +113,9 @@ import { IconComponent } from '../shared/icon.component';
 export class MessagesPage implements OnInit {
   private readonly api = inject(ApiService);
   private readonly notif = inject(NotifService);
+  private readonly chat = inject(ChatService);
+
+  readonly chats = signal<ConversationSummary[]>([]);
 
   readonly messages = signal<InboxMessage[]>([]);
   readonly requests = signal<SellerRequest[]>([]);
@@ -98,6 +123,7 @@ export class MessagesPage implements OnInit {
   readonly error = signal<string | null>(null);
 
   ngOnInit(): void {
+    this.chat.mine().subscribe({ next: (list) => this.chats.set(list), error: () => undefined });
     this.api.sellerRequests().subscribe({ next: (list) => this.requests.set(list), error: () => undefined });
     this.api.inbox().subscribe({
       next: (list) => {

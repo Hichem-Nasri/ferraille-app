@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { FavoritesService } from '../core/favorites.service';
 import { ApiService, errorMessage } from '../core/api.service';
 import { MetaPixelService } from '../core/meta-pixel.service';
+import { ChatService, SavedChat } from '../core/chat';
 import { FollowUpService } from '../core/follow-up.service';
 import { AuthService } from '../core/auth.service';
 import { DinarPipe } from '../core/dinar.pipe';
@@ -193,6 +194,10 @@ function guestListings(): number[] {
                 }
               </div>
             }
+            <button type="button" class="btn contact chat-btn" (click)="openChat(l)">
+              💬 {{ savedChat() ? 'Reprendre la discussion' : 'Discuter avec le vendeur' }}
+            </button>
+            <span class="small muted chat-hint">Pose tes questions ici, le vendeur te répond sur Ferraille.</span>
             <div class="contacts">
               @if (waNumber(l)) {
                 <a class="btn contact whatsapp" [href]="whatsapp(l)" [attr.target]="inApp ? null : '_blank'" rel="noopener" (click)="track(l, 'whatsapp')">
@@ -210,9 +215,6 @@ function guestListings(): number[] {
                   <fr-icon name="phone" [size]="20" />Appeler
                 </a>
               }
-              <button type="button" class="btn contact message" (click)="openMessage()">
-                <fr-icon name="mail" [size]="20" />Message
-              </button>
               <button type="button" class="btn contact offer-btn" (click)="openOffer()">
                 <fr-icon name="cash" [size]="20" />Proposer un prix
               </button>
@@ -240,10 +242,17 @@ function guestListings(): number[] {
                     <label class="small strong" for="moffer">Ton prix (DT)</label>
                     <input id="moffer" class="input" name="offer" type="number" inputmode="numeric" min="0" step="1" [(ngModel)]="msgOffer" required placeholder="Ex. 250">
                   }
+                  @if (chatMode()) {
+                    <div class="chips">
+                      @for (q of chatQuick; track q) {
+                        <button type="button" class="chip" (click)="msgBody = q">{{ q }}</button>
+                      }
+                    </div>
+                  }
                   <label class="small strong" for="mbody">Message</label>
                   <textarea id="mbody" class="input" name="body" [(ngModel)]="msgBody" required maxlength="1000" rows="3"></textarea>
                   @if (messageError()) { <div class="error">{{ messageError() }}</div> }
-                  <button type="submit" class="btn btn-primary" [disabled]="messageBusy()">{{ messageBusy() ? 'Envoi…' : (offerMode() ? 'Envoyer mon offre' : 'Envoyer au vendeur') }}</button>
+                  <button type="submit" class="btn btn-primary" [disabled]="messageBusy()">{{ messageBusy() ? 'Envoi…' : (offerMode() ? 'Envoyer mon offre' : chatMode() ? '💬 Commencer la discussion' : 'Envoyer au vendeur') }}</button>
                 </form>
               }
             }
@@ -333,9 +342,9 @@ function guestListings(): number[] {
             <a class="btn btn-ghost icon-only" [href]="call(l.seller.phone)" (click)="track(l, 'appel')" aria-label="Appeler le vendeur"><fr-icon name="phone" [size]="20" /></a>
           }
           @if (waNumber(l)) {
-            <button type="button" class="btn btn-ghost icon-only" (click)="openMessage()" aria-label="Envoyer un message au vendeur"><fr-icon name="mail" [size]="20" /></button>
+            <button type="button" class="btn btn-ghost icon-only chat-icon" (click)="openChat(l)" aria-label="Discuter avec le vendeur">💬</button>
           } @else {
-            <button type="button" class="btn btn-primary grow" (click)="openMessage()"><fr-icon name="mail" [size]="20" />Envoyer un message</button>
+            <button type="button" class="btn btn-primary grow" (click)="openChat(l)">💬 Discuter avec le vendeur</button>
           }
         </div>
       }
@@ -348,6 +357,11 @@ function guestListings(): number[] {
     .phone-box.inapp { background: #fff8e6; border: 1px solid #f1d58a; }
     .phone-row { gap: 10px; align-items: center; justify-content: space-between; }
     .phone-num { font-size: 22px; font-weight: 800; letter-spacing: .5px; color: inherit; text-decoration: none; }
+    .chat-btn { width: 100%; background: #0e3b2e; color: #fff; font-weight: 800; font-size: 16px; justify-content: center; }
+    .chat-hint { margin-top: -4px; }
+    .chat-icon { font-size: 20px; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip { border: 1px solid var(--line); background: var(--white); border-radius: 999px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
     .relay { margin-top: 10px; background: #fff8e6; border: 1px solid #f1d58a; }
     a.spec { color: var(--ink); font-weight: 400; }
     .see-more { color: var(--green); font-weight: 600; margin-top: 4px; }
@@ -458,6 +472,7 @@ export class ListingDetailPage implements OnInit {
   private readonly garage = inject(GarageService);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
+  private readonly chats = inject(ChatService);
 
   readonly listing = signal<ListingDetail | null>(null);
   readonly error = signal<string | null>(null);
@@ -582,6 +597,7 @@ export class ListingDetailPage implements OnInit {
         this.photoIndex.set(0);
         this.listing.set(l);
         this.pixel.viewContent(l.id, l.title, l.price);
+        this.savedChat.set(this.chats.savedFor(l.id));
         if (this.slug !== l.slug) {
           this.location.replaceState(`/piece/${l.id}/${l.slug}`);
         }
@@ -828,7 +844,33 @@ export class ListingDetailPage implements OnInit {
 
   readonly relay = signal(false);
 
+  readonly chatMode = signal(false);
+  readonly savedChat = signal<SavedChat | null>(null);
+  readonly chatQuick = ['Bonjour, la pièce est toujours disponible ?', 'C’est quoi le dernier prix ?', 'Tu peux m’envoyer des photos ?', 'Vous êtes où ?'];
+
+  openChat(l: ListingDetail): void {
+    const saved = this.chats.savedFor(l.id);
+    if (saved) {
+      void this.router.navigate(['/discussion', saved.id], { queryParams: { k: saved.k } });
+      return;
+    }
+    const buyer = this.chats.buyer();
+    if (!this.msgName && buyer.name) {
+      this.msgName = buyer.name;
+    }
+    if (!this.msgPhone && buyer.phone) {
+      this.msgPhone = buyer.phone;
+    }
+    this.offerMode.set(false);
+    this.msgOffer = null;
+    this.messageSent.set(false);
+    this.chatMode.set(true);
+    this.msgBody = 'Bonjour, la pièce est toujours disponible ?';
+    this.openMessage(false);
+  }
+
   openRelay(): void {
+    this.chatMode.set(false);
     this.offerMode.set(false);
     this.msgOffer = null;
     this.messageSent.set(false);
@@ -837,6 +879,7 @@ export class ListingDetailPage implements OnInit {
   }
 
   openOffer(): void {
+    this.chatMode.set(false);
     this.offerMode.set(true);
     this.messageSent.set(false);
     this.msgBody = 'Bonjour, je vous propose ce prix pour cette pièce. Elle est toujours disponible ?';
@@ -872,10 +915,39 @@ export class ListingDetailPage implements OnInit {
     }
     this.messageBusy.set(true);
     this.messageError.set(null);
+    if (this.chatMode()) {
+      this.startChat(l);
+      return;
+    }
     this.api.sendMessage(l.id, { name: this.msgName.trim(), phone: this.msgPhone.trim(), body: this.msgBody.trim(), offer }).subscribe({
       next: () => {
         this.messageBusy.set(false);
         this.messageSent.set(true);
+      },
+      error: (e) => {
+        this.messageBusy.set(false);
+        this.messageError.set(errorMessage(e));
+      },
+    });
+  }
+
+  private startChat(l: ListingDetail): void {
+    const name = this.msgName.trim();
+    const phone = this.msgPhone.trim();
+    let source: string | null = null;
+    try {
+      source = sessionStorage.getItem('ferraille.src');
+    } catch {
+      source = null;
+    }
+    this.chats.start(l.id, { name, phone, body: this.msgBody.trim(), source }).subscribe({
+      next: (r) => {
+        this.messageBusy.set(false);
+        this.chats.rememberBuyer({ name, phone });
+        this.chats.remember({ id: r.id, k: r.token, listingId: l.id, title: l.title, at: Date.now() });
+        this.pixel.contact('discussion');
+        this.followUps.remember({ listingId: l.id, title: l.title, seller: l.seller.displayName, channel: 'discussion' });
+        void this.router.navigate(['/discussion', r.id], { queryParams: { k: r.token } });
       },
       error: (e) => {
         this.messageBusy.set(false);
