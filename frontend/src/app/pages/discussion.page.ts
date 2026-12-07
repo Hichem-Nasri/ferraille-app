@@ -15,9 +15,7 @@ const POLL_MS = 4000;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="chat-page">
-      @if (error()) {
-        <div class="page"><div class="error">{{ error() }}</div><a routerLink="/">Retour à l'accueil</a></div>
-      } @else if (conv(); as c) {
+      @if (conv(); as c) {
         <header class="head">
           <a class="listing" [routerLink]="['/piece', c.listingId, c.listingSlug]">
             @if (c.photo) {
@@ -76,6 +74,8 @@ const POLL_MS = 4000;
             </button>
           }
         </footer>
+      } @else if (error()) {
+        <div class="page"><div class="error">{{ error() }}</div><a routerLink="/">Retour à l'accueil</a></div>
       } @else {
         <div class="page"><div class="empty">Chargement…</div></div>
       }
