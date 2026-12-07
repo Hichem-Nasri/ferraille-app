@@ -26,6 +26,15 @@ export interface ConversationView {
   buyerName: string;
   buyerPhone: string | null;
   messages: ChatMessage[];
+  escalated?: Escalation | null;
+}
+
+export interface Escalation {
+  id: number;
+  make: string;
+  model: string;
+  year?: number | null;
+  description: string;
 }
 
 export interface ConversationSummary {
@@ -115,6 +124,10 @@ export class ChatService {
 
   sold(id: number, k: string | null): Observable<void> {
     return this.http.post<void>(`/api/conversations/${id}/sold`, {}, { params: k ? { k } : {} });
+  }
+
+  escalate(id: number, k: string | null): Observable<Escalation> {
+    return this.http.post<Escalation>(`/api/conversations/${id}/escalate`, {}, { params: k ? { k } : {} });
   }
 
   mine(): Observable<ConversationSummary[]> {

@@ -3,15 +3,17 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { errorMessage } from '../core/api.service';
-import { ChatMessage, ChatService, ConversationView } from '../core/chat';
+import { ChatMessage, ChatService, ConversationView, Escalation } from '../core/chat';
 import { PhotoDirective } from '../shared/photo.directive';
+import { RequestSellersComponent, rememberMyRequest } from '../shared/request-sellers.component';
 
 const POLL_MS = 4000;
+const ESCALATE_AFTER_MS = 60 * 60 * 1000;
 
 @Component({
   selector: 'fr-discussion-page',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, PhotoDirective],
+  imports: [DatePipe, FormsModule, RouterLink, PhotoDirective, RequestSellersComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="chat-page">
@@ -50,8 +52,22 @@ const POLL_MS = 4000;
               </div>
             }
           }
-          @if (waiting()) {
+          @if (waiting() && !canEscalate()) {
             <div class="system soft">Le vendeur est prévenu. Garde cette page : sa réponse s'affichera ici.</div>
+          }
+          @if (canEscalate()) {
+            <div class="escalate">
+              <span class="strong">⏳ Ce vendeur n'a pas encore répondu.</span>
+              <span class="small">On transmet ta recherche aux autres vendeurs qui ont des pièces pour ta voiture ?</span>
+              <button type="button" class="esc-btn" [disabled]="escalating()" (click)="escalate()">{{ escalating() ? 'Envoi…' : '📣 Oui, demander aux autres vendeurs' }}</button>
+            </div>
+          }
+          @if (escalation(); as r) {
+            @if (c.role === 'BUYER') {
+              <div class="others">
+                <fr-request-sellers [request]="r" />
+              </div>
+            }
           }
         </main>
 
@@ -103,6 +119,9 @@ const POLL_MS = 4000;
     .time { align-self: flex-end; font-size: 11px; color: #667781; margin-top: 2px; }
     .system { align-self: center; background: #fff3c4; color: #54420b; font-size: 13px; padding: 6px 12px; border-radius: 10px; text-align: center; max-width: 90%; }
     .system.soft { background: #e1f3fb; color: #24576a; }
+    .escalate { align-self: stretch; background: #fff; border: 1.5px solid #f1a90a; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+    .esc-btn { border: 0; border-radius: 10px; padding: 10px; font-weight: 800; background: #f1a90a; color: #1d1a10; cursor: pointer; }
+    .others { align-self: stretch; }
     .composer { flex-shrink: 0; background: #f0f2f5; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 6px; }
     .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
     .chip { flex-shrink: 0; border: 1px solid #c9d1cc; background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
@@ -134,6 +153,41 @@ export class DiscussionPage implements OnInit, OnDestroy {
     const c = this.conv();
     return !!c && c.role === 'BUYER' && c.status === 'OPEN' && !c.messages.some((m) => m.author === 'SELLER');
   });
+
+  readonly now = signal(Date.now());
+  readonly escalation = signal<Escalation | null>(null);
+  readonly escalating = signal(false);
+
+  readonly canEscalate = computed(() => {
+    const c = this.conv();
+    if (!c || c.role !== 'BUYER' || c.status !== 'OPEN' || c.escalated) {
+      return false;
+    }
+    if (c.messages.some((m) => m.author === 'SELLER')) {
+      return false;
+    }
+    const first = c.messages[0];
+    return !!first && this.now() - new Date(first.createdAt).getTime() > ESCALATE_AFTER_MS;
+  });
+
+  escalate(): void {
+    if (this.escalating()) {
+      return;
+    }
+    this.escalating.set(true);
+    this.sendError.set(null);
+    this.chat.escalate(this.id, this.k).subscribe({
+      next: (r) => {
+        this.escalating.set(false);
+        rememberMyRequest(r.id);
+        this.load();
+      },
+      error: (e) => {
+        this.escalating.set(false);
+        this.sendError.set(errorMessage(e));
+      },
+    });
+  }
 
   readonly quick = computed(() => {
     const c = this.conv();
@@ -227,6 +281,10 @@ export class DiscussionPage implements OnInit, OnDestroy {
   private load(): void {
     this.chat.view(this.id, this.k).subscribe({
       next: (c) => {
+        this.now.set(Date.now());
+        if (c.escalated && c.escalated.id !== this.escalation()?.id) {
+          this.escalation.set(c.escalated);
+        }
         this.conv.set(c);
         if (c.messages.length !== this.lastCount) {
           this.lastCount = c.messages.length;

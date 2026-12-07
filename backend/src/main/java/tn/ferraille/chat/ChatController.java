@@ -62,7 +62,13 @@ public class ChatController {
         service.sold(id, token, user);
     }
 
-    @GetMapping("/my/conversations")
+    @PostMapping("/conversations/{id:\\d+}/escalate")
+    public ChatService.Escalation escalate(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
+                                           @RequestParam(value = "k", required = false) String token) {
+        return service.escalate(id, token, user);
+    }
+
+        @GetMapping("/my/conversations")
     public List<ConversationSummary> mine(@AuthenticationPrincipal AuthenticatedUser user) {
         return service.forSeller(user.id());
     }

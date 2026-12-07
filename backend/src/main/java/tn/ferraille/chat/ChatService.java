@@ -6,6 +6,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.ferraille.common.ApiException;
+import tn.ferraille.community.CommunityDtos;
+import tn.ferraille.community.CommunityDtos.PartRequestView;
+import tn.ferraille.community.CommunityService;
+import tn.ferraille.dispatch.DispatchService;
+import tn.ferraille.listing.Category;
 import tn.ferraille.message.MessageService;
 import tn.ferraille.push.PushService;
 import tn.ferraille.security.AuthenticatedUser;
@@ -45,7 +50,11 @@ public class ChatService {
 
     public record ConversationView(Long id, String role, String status, String soldBy, Long listingId,
                                    String listingTitle, String listingSlug, BigDecimal price, String photo,
-                                   String sellerName, String buyerName, String buyerPhone, List<ChatMessage> messages) {
+                                   String sellerName, String buyerName, String buyerPhone, List<ChatMessage> messages,
+                                   Escalation escalated) {
+    }
+
+    public record Escalation(Long id, String make, String model, Integer year, String description) {
     }
 
     public record ConversationSummary(Long id, Long listingId, String listingTitle, String buyerName, String lastBody,
@@ -62,12 +71,21 @@ public class ChatService {
     private record Access(Map<String, Object> row, String role) {
     }
 
+    /**
+     * Délai sans réponse du vendeur après lequel l'acheteur peut transmettre sa recherche aux autres vendeurs.
+     */
+    public static final int ESCALATION_MINUTES = 60;
+
     private final JdbcTemplate jdbc;
     private final PushService push;
+    private final CommunityService community;
+    private final DispatchService dispatch;
 
-    public ChatService(JdbcTemplate jdbc, PushService push) {
+    public ChatService(JdbcTemplate jdbc, PushService push, CommunityService community, DispatchService dispatch) {
         this.jdbc = jdbc;
         this.push = push;
+        this.community = community;
+        this.dispatch = dispatch;
     }
 
     /**
@@ -150,6 +168,7 @@ public class ChatService {
         }
         Map<String, Object> row = jdbc.queryForMap("""
                 select c.id, c.status, c.sold_by, c.listing_id, l.title, l.price, c.buyer_name, c.buyer_phone,
+                       c.escalated_request_id,
                        coalesce(nullif(u.shop_name, ''), u.full_name) as seller_name,
                        (select p.url from listing_photos p where p.listing_id = l.id order by p.position limit 1) as photo
                 from conversations c join listings l on l.id = c.listing_id join users u on u.id = c.seller_id
@@ -160,10 +179,17 @@ public class ChatService {
                         instant(rs.getTimestamp("created_at"))), id);
         boolean showPhone = !BUYER.equals(access.role());
         String title = String.valueOf(row.get("title"));
+        Escalation escalated = null;
+        if (row.get("escalated_request_id") != null) {
+            escalated = jdbc.query("select id, make, model, year, description from part_requests where id = ?",
+                    (rs, i) -> new Escalation(rs.getLong("id"), rs.getString("make"), rs.getString("model"),
+                            (Integer) rs.getObject("year"), rs.getString("description")),
+                    ((Number) row.get("escalated_request_id")).longValue()).stream().findFirst().orElse(null);
+        }
         return new ConversationView(id, access.role(), (String) row.get("status"), (String) row.get("sold_by"),
                 ((Number) row.get("listing_id")).longValue(), title, Slugs.of(title), (BigDecimal) row.get("price"),
                 (String) row.get("photo"), (String) row.get("seller_name"), (String) row.get("buyer_name"),
-                showPhone ? (String) row.get("buyer_phone") : null, messages);
+                showPhone ? (String) row.get("buyer_phone") : null, messages, escalated);
     }
 
     /**
@@ -233,6 +259,77 @@ public class ChatService {
             push.notifyAdmins("🎉 Vente " + ("BOTH".equals(soldBy) ? "confirmée par les deux" : SELLER.equals(role) ? "annoncée par le vendeur" : "confirmée par l'acheteur"),
                     "« " + access.row().get("title") + " »", "/admin?tab=discussions");
         }
+    }
+
+    /**
+     * Transmet la recherche de l'acheteur aux autres vendeurs quand le vendeur de l'annonce ne répond pas.
+     * Crée une demande de pièce au nom de l'acheteur à partir de l'annonce, puis l'envoie aux vendeurs concernés.
+     *
+     * @param id    discussion
+     * @param token jeton de l'acheteur, facultatif s'il est connecté
+     * @param user  utilisateur connecté, ou {@code null}
+     * @return la demande créée
+     */
+    public Escalation escalate(Long id, String token, AuthenticatedUser user) {
+        Access access = access(id, token, user);
+        if (!BUYER.equals(access.role())) {
+            throw ApiException.forbidden("Seul l'acheteur peut relancer sa recherche");
+        }
+        Map<String, Object> row = access.row();
+        if (row.get("escalated_request_id") != null) {
+            throw ApiException.conflict("Ta recherche a déjà été transmise aux autres vendeurs");
+        }
+        if (!"OPEN".equals(row.get("status"))) {
+            throw ApiException.badRequest("Cette discussion est terminée");
+        }
+        Integer sellerMessages = jdbc.queryForObject(
+                "select count(*) from chat_messages where conversation_id = ? and author = 'SELLER'", Integer.class, id);
+        if (sellerMessages != null && sellerMessages > 0) {
+            throw ApiException.badRequest("Le vendeur t'a déjà répondu");
+        }
+        Boolean late = jdbc.queryForObject(
+                "select created_at < now() - make_interval(mins => ?) from conversations where id = ?",
+                Boolean.class, ESCALATION_MINUTES, id);
+        if (!Boolean.TRUE.equals(late)) {
+            throw ApiException.badRequest("Laisse un peu de temps au vendeur pour répondre");
+        }
+        Long listingId = ((Number) row.get("listing_id")).longValue();
+        List<Map<String, Object>> fits = jdbc.queryForList(
+                "select make, model, year_from from listing_fits where listing_id = ? limit 1", listingId);
+        Map<String, Object> listing = jdbc.queryForMap("select title, category, city from listings where id = ?", listingId);
+        String make = fits.isEmpty() ? "Autre" : String.valueOf(fits.get(0).get("make"));
+        String model = fits.isEmpty() || fits.get(0).get("model") == null || String.valueOf(fits.get(0).get("model")).isBlank()
+                ? "Tous modèles" : String.valueOf(fits.get(0).get("model"));
+        Integer year = fits.isEmpty() || fits.get(0).get("year_from") == null ? null : ((Number) fits.get(0).get("year_from")).intValue();
+        String description = "Je cherche : " + listing.get("title");
+        description = description.length() > 500 ? description.substring(0, 500) : description;
+        Category category = null;
+        if (listing.get("category") != null) {
+            try {
+                category = Category.valueOf(String.valueOf(listing.get("category")));
+            } catch (IllegalArgumentException e) {
+                category = null;
+            }
+        }
+        PartRequestView request = community.createQuickRequest(new CommunityDtos.QuickRequestCreate(
+                make.length() > 60 ? make.substring(0, 60) : make, model.length() > 60 ? model.substring(0, 60) : model,
+                year, category, description, null, String.valueOf(row.get("buyer_name")),
+                "+" + row.get("buyer_phone")));
+        jdbc.update("update conversations set escalated_request_id = ?, escalated_at = now() where id = ?", request.id(), id);
+        jdbc.update("insert into chat_messages (conversation_id, author, body) values (?, 'SYSTEM', ?)", id,
+                "📣 Le vendeur n'a pas répondu : ta recherche a été transmise aux autres vendeurs.");
+        if (Boolean.TRUE.equals(row.get("is_test"))) {
+            jdbc.update("update part_requests set status = 'CLOSED' where id = ?", request.id());
+        } else {
+            try {
+                dispatch.dispatch(request.id());
+            } catch (RuntimeException e) {
+                org.slf4j.LoggerFactory.getLogger(ChatService.class).warn("Relance de la discussion {} : {}", id, e.getMessage());
+            }
+            push.notifyAdmins("📣 Vendeur sans réponse", "« " + row.get("title") + " » : recherche transmise aux autres vendeurs",
+                    "/admin?tab=discussions");
+        }
+        return new Escalation(request.id(), request.make(), request.model(), request.year(), request.description());
     }
 
     /**
