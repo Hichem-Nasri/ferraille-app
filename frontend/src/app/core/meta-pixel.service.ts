@@ -48,6 +48,18 @@ export class MetaPixelService {
     this.send('track', 'Contact', { content_category: channel });
   }
 
+  registration(): void {
+    try {
+      if (localStorage.getItem('ferraille.pixelRegistered')) {
+        return;
+      }
+      localStorage.setItem('ferraille.pixelRegistered', '1');
+    } catch {
+      return;
+    }
+    this.send('track', 'CompleteRegistration', { content_name: 'vendeur' });
+  }
+
   lead(make: string): void {
     this.send('track', 'Lead', { content_category: make });
   }

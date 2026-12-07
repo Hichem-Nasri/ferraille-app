@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, OnDestroy, Output, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, OnDestroy, OnInit, Output, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Observable, of, switchMap } from 'rxjs';
@@ -10,6 +10,8 @@ import { modelsFor, parseListingText } from '../core/quick-parse';
 import { PushPromptComponent } from './push-prompt.component';
 import { PushService } from '../core/push.service';
 import { IconComponent } from './icon.component';
+import { MetaPixelService } from '../core/meta-pixel.service';
+import { PartRequest } from '../core/models';
 
 export const GUEST_TOKEN_KEY = 'ferraille.publishToken';
 
@@ -30,7 +32,25 @@ export const GUEST_TOKEN_KEY = 'ferraille.publishToken';
           <span class="muted small">Garde ce téléphone : la prochaine fois, tu n'auras plus besoin de remettre ton numéro.</span>
         </div>
       } @else {
-        <div class="stack head">
+        <section class="pitch stack">
+          <span class="live">● En direct sur Ferraille</span>
+          <span class="pitch-big">🔧 {{ openCount() || 'Des' }} clients cherchent des pièces en ce moment</span>
+          <span class="pitch-ar" dir="rtl">عندك قطع كراهب؟ حطها بلاش، والحرفاء يكلموك ديراكت 📲</span>
+          @if (latest().length) {
+            <div class="wanted stack">
+              @for (r of latest(); track r.id) {
+                <span class="want">🚗 <b>{{ r.make }} {{ r.model }}{{ r.year ? ' ' + r.year : '' }}</b> · {{ short(r.description) }}</span>
+              }
+            </div>
+          }
+          <div class="points">
+            <span>✅ Gratuit, sans commission</span>
+            <span>📲 Les clients t'appellent ou t'écrivent sur WhatsApp</span>
+            <span>⏱️ 1 minute, sans e-mail</span>
+          </div>
+          <a class="btn btn-lime go" href="#vendre-photos" (click)="goToForm($event)">📸 Publier ma première pièce</a>
+        </section>
+        <div class="stack head" id="vendre-photos">
           <h1 class="h1">Vends ta pièce gratuitement</h1>
           <span class="muted">3 étapes, sans e-mail, sans commission.</span>
         </div>
@@ -119,6 +139,15 @@ export const GUEST_TOKEN_KEY = 'ferraille.publishToken';
     </div>
   `,
   styles: `
+    .pitch { background: #0e3b2e; color: #fff; border-radius: 20px; padding: 18px; gap: 10px; }
+    .live { color: #ff6b6b; font-weight: 800; font-size: 13px; letter-spacing: .3px; }
+    .pitch-big { font-size: 22px; font-weight: 800; line-height: 1.25; }
+    .pitch-ar { font-size: 17px; color: #c6f36b; font-weight: 700; }
+    .wanted { gap: 6px; background: rgba(255,255,255,.08); border-radius: 12px; padding: 10px 12px; }
+    .want { font-size: 14px; }
+    .want b { color: #c6f36b; }
+    .points { display: flex; flex-direction: column; gap: 4px; font-size: 15px; }
+    .go { align-self: stretch; justify-content: center; font-size: 17px; font-weight: 800; }
     .express { gap: 14px; max-width: 560px; margin: 0 auto; }
     .head { gap: 4px; }
     .step { font-weight: 700; font-size: 17px; display: flex; align-items: center; gap: 10px; }
@@ -142,7 +171,35 @@ export const GUEST_TOKEN_KEY = 'ferraille.publishToken';
     .big { font-size: 22px; font-weight: 800; }
   `,
 })
-export class SellExpressComponent implements OnDestroy {
+export class SellExpressComponent implements OnInit, OnDestroy {
+  ngOnInit(): void {
+    this.loadPitch();
+  }
+
+  private readonly pixel = inject(MetaPixelService);
+  readonly openCount = signal(0);
+  readonly latest = signal<PartRequest[]>([]);
+
+  loadPitch(): void {
+    this.api.requests({}).subscribe({
+      next: (p) => {
+        this.openCount.set(p.totalElements);
+        this.latest.set(p.content.filter((r) => r.status === 'OPEN').slice(0, 3));
+      },
+      error: () => undefined,
+    });
+  }
+
+  short(text: string): string {
+    const flat = text.replace(/\s+/g, ' ').trim();
+    return flat.length > 48 ? flat.slice(0, 47) + '…' : flat;
+  }
+
+  goToForm(event: Event): void {
+    event.preventDefault();
+    document.getElementById('vendre-photos')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   @Output() readonly detailed = new EventEmitter<void>();
 
   private readonly api = inject(ApiService);
@@ -297,6 +354,7 @@ export class SellExpressComponent implements OnDestroy {
         next: (l) => {
           this.busy.set(false);
           this.done.set({ id: l.id, slug: l.slug });
+          this.pixel.registration();
           window.scrollTo({ top: 0 });
           void this.push.enableIfAllowed({ publishToken: this.token });
           rememberGuestListing(l.id);
@@ -341,6 +399,7 @@ export class SellExpressComponent implements OnDestroy {
         next: (l) => {
           this.busy.set(false);
           this.done.set({ id: l.id, slug: l.slug });
+          this.pixel.registration();
           void this.push.enableIfAllowed();
           window.scrollTo({ top: 0 });
         },
