@@ -1,0 +1,42 @@
+name: Origine d'une inscription
+
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: "Id du compte"
+        required: true
+
+jobs:
+  origine:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Retrouver les visites avant l'inscription sans données personnelles
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          COMPTE: ${{ github.event.inputs.id }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: COMPTE
+          script: |
+            cd /opt/ferraille
+            ID=$(printf '%s' "$COMPTE" | tr -cd '0-9')
+            docker compose exec -T db psql -U ferraille -d ferraille -c "
+              select to_char(created_at at time zone 'Africa/Tunis','DD/MM HH24:MI') as inscrit, signup_source, seller_type
+              from users where id = $ID;"
+            docker compose exec -T db psql -U ferraille -d ferraille -c "
+              with u as (select created_at from users where id = $ID),
+              v as (select p.* from page_visits p, u
+                    where p.created_at between u.created_at - interval '45 minutes' and u.created_at + interval '10 minutes')
+              select left(md5(visitor), 6) as visiteur, device,
+                     string_agg(distinct coalesce(source, '-'), ',') as sources,
+                     string_agg(distinct coalesce(nullif(referrer, ''), 'direct'), ',') as referrers,
+                     min(to_char(created_at at time zone 'Africa/Tunis','HH24:MI')) as debut,
+                     string_agg(regexp_replace(path, '/[0-9]+/.*', '/…'), ' > ' order by created_at) as parcours
+              from v group by visitor, device
+              having bool_or(path like '/vendre%' or path like '/inscription%' or path like '/publier%' or path like '/mes-annonces%')
+              order by debut;"
