@@ -123,9 +123,9 @@ public class ChatService {
             jdbc.update("update listings set contact_clicks = contact_clicks + 1 where id = ?", listingId);
         }
         String title = String.valueOf(rows.get(0).get("title"));
-        push.notifyUser(sellerId, "💬 Un client t'écrit", name + " : « " + preview(body) + " » (" + title + ")",
-                "/discussion/" + id + "?k=" + sellerToken);
         if (!test) {
+            push.notifyUser(sellerId, "💬 Un client t'écrit", name + " : « " + preview(body) + " » (" + title + ")",
+                    "/discussion/" + id + "?k=" + sellerToken);
             push.notifyAdmins("💬 Nouvelle discussion", name + " → « " + title + " » : " + preview(body),
                     "/admin?tab=discussions");
         }
@@ -190,6 +190,9 @@ public class ChatService {
         String readColumn = BUYER.equals(author) ? ", buyer_read_at = now()" : SELLER.equals(author) ? ", seller_read_at = now()" : "";
         jdbc.update("update conversations set last_message_at = now(), last_author = ?" + readColumn + " where id = ?", author, id);
         Map<String, Object> row = access.row();
+        if (Boolean.TRUE.equals(row.get("is_test"))) {
+            return;
+        }
         String title = String.valueOf(row.get("title"));
         if (BUYER.equals(author)) {
             push.notifyUser(((Number) row.get("seller_id")).longValue(), "💬 " + row.get("buyer_name"),

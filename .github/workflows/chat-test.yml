@@ -1,0 +1,44 @@
+name: Test du tchat
+
+on:
+  workflow_dispatch:
+    inputs:
+      annonce:
+        description: "Id d'une annonce active"
+        required: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Parcours complet acheteur vendeur en mode test, puis nettoyage
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          ANNONCE: ${{ github.event.inputs.annonce }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: ANNONCE
+          script: |
+            cd /opt/ferraille
+            L=$(printf '%s' "$ANNONCE" | tr -cd '0-9')
+            API=https://ferraille-tn.com/api
+            R=$(curl -s -H 'X-Ferraille-Staff: 1' -H 'Content-Type: application/json' -d '{"name":"Test Ferraille","phone":"20000000","body":"Test : toujours disponible ?","source":"test"}' "$API/listings/$L/conversations")
+            ID=$(printf '%s' "$R" | sed -n 's/.*"id":\([0-9]*\).*/\1/p')
+            BT=$(printf '%s' "$R" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
+            echo "creation ok: $([ -n "$ID" ] && echo oui || echo non) id=$ID"
+            ST=$(docker compose exec -T db psql -U ferraille -d ferraille -At -c "select seller_token from conversations where id = ${ID:-0};")
+            echo "acheteur lit: $(curl -s -o /dev/null -w '%{http_code}' "$API/conversations/$ID?k=$BT")"
+            echo "sans jeton: $(curl -s -o /dev/null -w '%{http_code}' "$API/conversations/$ID")"
+            echo "vendeur repond: $(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{"body":"Test : disponible"}' "$API/conversations/$ID/messages?k=$ST")"
+            echo "acheteur repond: $(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{"body":"Test : merci"}' "$API/conversations/$ID/messages?k=$BT")"
+            echo "vendeur vendu: $(curl -s -o /dev/null -w '%{http_code}' -X POST "$API/conversations/$ID/sold?k=$ST")"
+            echo "acheteur confirme: $(curl -s -o /dev/null -w '%{http_code}' -X POST "$API/conversations/$ID/sold?k=$BT")"
+            curl -s "$API/conversations/$ID?k=$BT" | sed -n 's/.*"role":"\([A-Z]*\)","status":"\([A-Z]*\)","soldBy":"\([A-Z]*\)".*/role=\1 status=\2 soldBy=\3/p'
+            echo "messages: $(curl -s "$API/conversations/$ID?k=$BT" | grep -o '"author"' | wc -l)"
+            echo "telephone cache pour acheteur: $(curl -s "$API/conversations/$ID?k=$BT" | grep -q '"buyerPhone":null' && echo oui || echo non)"
+            docker compose exec -T db psql -U ferraille -d ferraille -At -c "delete from contact_events where listing_id = $L and channel = 'discussion' and is_test; delete from conversations where id = ${ID:-0} and is_test;"
+            echo "nettoye"
