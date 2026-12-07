@@ -291,10 +291,11 @@ public class SeoService {
         String where = city == null ? " en Tunisie" : " à " + city;
         String path = city == null ? "/casses" : "/casses/" + Slugs.of(city);
         boolean empty = cards.isEmpty();
-        String title = "Casses auto" + where + " — pièces d'occasion" + (city == null ? " par ville" : "") + " | " + SITE_NAME;
-        String description = (city == null ? "Annuaire des casses auto en Tunisie par gouvernorat" : "Casses auto à " + city)
-                + " : " + cards.size() + " casse" + (cards.size() > 1 ? "s" : "")
-                + " avec pièces d'occasion en ligne, adresse, horaires et contact WhatsApp direct.";
+        String title = city == null
+                ? "Casse auto Tunisie : pièces d'occasion pas cher | " + SITE_NAME
+                : "Casse auto " + city + " : pièces d'occasion | " + SITE_NAME;
+        String description = "Casse auto" + where + " : " + (empty ? "" : cards.size() + " casse" + (cards.size() > 1 ? "s" : "") + " et vendeurs, ")
+                + "moteurs, boîtes de vitesses, phares et carrosserie d'occasion. Contact direct sur WhatsApp, gratuit et sans commission.";
         List<Map.Entry<String, String>> crumbs = city == null
                 ? List.of(Map.entry("Accueil", "/"), Map.entry("Casses", "/casses"))
                 : List.of(Map.entry("Accueil", "/"), Map.entry("Casses", "/casses"), Map.entry(city, path));
