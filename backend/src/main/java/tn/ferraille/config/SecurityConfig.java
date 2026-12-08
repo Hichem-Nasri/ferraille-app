@@ -49,7 +49,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/whatsapp/webhook").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/push/inbox", "/api/push/unsubscribe", "/api/push/subscribe-guest").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/identify").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/requests/{id:\\d+}/offers", "/api/requests/offer-counts", "/api/requests/{id:\\d+}/sellers").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/requests/{id:\\d+}/offers", "/api/requests/offer-counts", "/api/requests/{id:\\d+}/sellers", "/api/requests/{id:\\d+}/matches").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/requests/{id:\\d+}/sellers/{sellerId:\\d+}/contact").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/feedback").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/requests/quick").permitAll()

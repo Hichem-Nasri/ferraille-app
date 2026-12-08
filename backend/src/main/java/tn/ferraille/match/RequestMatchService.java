@@ -1,0 +1,191 @@
+package tn.ferraille.match;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
+import tn.ferraille.listing.ListingPublished;
+import tn.ferraille.push.PushService;
+import tn.ferraille.seo.Slugs;
+
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Rapproche les nouvelles annonces des demandes de pièces ouvertes et prévient les acheteurs concernés.
+ */
+@Service
+public class RequestMatchService {
+
+    private static final Logger LOG = LoggerFactory.getLogger(RequestMatchService.class);
+
+    public record MatchedListing(Long id, String title, String slug, BigDecimal price, String city, String photo,
+                                 boolean strong) {
+    }
+
+    public record PendingMatch(Long id, Long requestId, String buyerName, String buyerPhone, String requestCar,
+                               String requestText, Long listingId, String listingTitle, String listingSlug,
+                               BigDecimal price, String city, boolean strong, Instant createdAt) {
+    }
+
+    private final JdbcTemplate jdbc;
+    private final PushService push;
+
+    public RequestMatchService(JdbcTemplate jdbc, PushService push) {
+        this.jdbc = jdbc;
+        this.push = push;
+    }
+
+    /**
+     * Cherche les demandes correspondant à une annonce juste publiée.
+     *
+     * @param event annonce publiée
+     */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onPublished(ListingPublished event) {
+        try {
+            int found = matchListing(event.listingId(), true);
+            if (found > 0) {
+                Map<String, Object> l = jdbc.queryForMap("select title from listings where id = ?", event.listingId());
+                push.notifyAdmins("🔔 Pièce trouvée pour " + found + " demande" + (found > 1 ? "s" : ""),
+                        "« " + l.get("title") + " » : préviens les acheteurs", "/admin?tab=demandes");
+            }
+        } catch (RuntimeException e) {
+            LOG.warn("Rapprochement de l'annonce {} : {}", event.listingId(), e.getMessage());
+        }
+    }
+
+    /**
+     * Rapproche une annonce active des demandes ouvertes des 90 derniers jours.
+     *
+     * @param listingId    annonce
+     * @param notifyBuyers vrai pour envoyer une notification aux acheteurs abonnés
+     * @return nombre de nouvelles correspondances
+     */
+    public int matchListing(Long listingId, boolean notifyBuyers) {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                select l.id, l.title, coalesce(l.description, '') as description, l.category, l.price, l.city,
+                       l.seller_id, f.make, f.model, f.year_from, f.year_to
+                from listings l join listing_fits f on f.listing_id = l.id
+                where l.id = ? and l.status = 'ACTIVE'""", listingId);
+        if (rows.isEmpty()) {
+            return 0;
+        }
+        Map<String, Object> listing = rows.get(0);
+        String listText = listing.get("title") + " " + listing.get("description");
+        Long sellerId = ((Number) listing.get("seller_id")).longValue();
+        List<Map<String, Object>> requests = jdbc.queryForList("""
+                select r.id, r.user_id, r.make, r.model, r.year, r.category, r.description
+                from part_requests r
+                where r.status = 'OPEN' and r.created_at > now() - interval '90 days' and r.user_id <> ?
+                  and lower(r.make) in (select lower(f.make) from listing_fits f where f.listing_id = ?)""",
+                sellerId, listingId);
+        int created = 0;
+        for (Map<String, Object> r : requests) {
+            RequestMatching.Verdict best = RequestMatching.Verdict.NONE;
+            for (Map<String, Object> fit : rows) {
+                RequestMatching.Verdict v = RequestMatching.compare(
+                        (String) r.get("make"), (String) r.get("model"), integer(r.get("year")), (String) r.get("category"),
+                        (String) r.get("description"), (String) fit.get("make"), (String) fit.get("model"),
+                        integer(fit.get("year_from")), integer(fit.get("year_to")), (String) listing.get("category"), listText);
+                if (v.ordinal() > best.ordinal()) {
+                    best = v;
+                }
+            }
+            if (best == RequestMatching.Verdict.NONE) {
+                continue;
+            }
+            int inserted = jdbc.update("""
+                    insert into request_matches (request_id, listing_id, strong) values (?, ?, ?)
+                    on conflict (request_id, listing_id) do nothing""",
+                    r.get("id"), listingId, best == RequestMatching.Verdict.STRONG);
+            if (inserted == 0) {
+                continue;
+            }
+            created++;
+            if (notifyBuyers) {
+                String title = String.valueOf(listing.get("title"));
+                push.notifyUser(((Number) r.get("user_id")).longValue(), "🔧 Une pièce pour ta " + r.get("make") + " " + r.get("model"),
+                        title + (listing.get("price") == null ? "" : " – " + ((BigDecimal) listing.get("price")).stripTrailingZeros().toPlainString() + " DT"),
+                        "/piece/" + listingId + "/" + Slugs.of(title));
+            }
+        }
+        return created;
+    }
+
+    /**
+     * Rapproche toutes les annonces actives des demandes ouvertes, sans notification.
+     *
+     * @return nombre de nouvelles correspondances
+     */
+    public int rebuild() {
+        List<Long> ids = jdbc.queryForList("select id from listings where status = 'ACTIVE' order by id", Long.class);
+        int total = 0;
+        for (Long id : ids) {
+            total += matchListing(id, false);
+        }
+        return total;
+    }
+
+    /**
+     * Liste les annonces qui répondent à une demande.
+     *
+     * @param requestId demande
+     * @return annonces actives correspondantes, les plus pertinentes d'abord
+     */
+    public List<MatchedListing> forRequest(Long requestId) {
+        return jdbc.query("""
+                select l.id, l.title, l.price, l.city, m.strong,
+                       (select p.url from listing_photos p where p.listing_id = l.id order by p.position limit 1) as photo
+                from request_matches m join listings l on l.id = m.listing_id
+                where m.request_id = ? and l.status = 'ACTIVE'
+                order by m.strong desc, m.created_at desc limit 6""",
+                (rs, i) -> new MatchedListing(rs.getLong("id"), rs.getString("title"), Slugs.of(rs.getString("title")),
+                        rs.getBigDecimal("price"), rs.getString("city"), rs.getString("photo"), rs.getBoolean("strong")),
+                requestId);
+    }
+
+    /**
+     * Liste les correspondances dont l'acheteur n'a pas encore été prévenu.
+     *
+     * @return correspondances en attente, les plus récentes d'abord
+     */
+    public List<PendingMatch> pending() {
+        return jdbc.query("""
+                select m.id, m.request_id, u.full_name, coalesce(nullif(u.whatsapp, ''), u.phone) as phone,
+                       r.make || ' ' || r.model || coalesce(' ' || r.year, '') as car, r.description,
+                       l.id as listing_id, l.title, l.price, l.city, m.strong, m.created_at
+                from request_matches m
+                join part_requests r on r.id = m.request_id
+                join users u on u.id = r.user_id
+                join listings l on l.id = m.listing_id
+                where m.notified_at is null and r.status = 'OPEN' and l.status = 'ACTIVE'
+                order by m.strong desc, m.created_at desc limit 100""",
+                (rs, i) -> new PendingMatch(rs.getLong("id"), rs.getLong("request_id"), rs.getString("full_name"),
+                        rs.getString("phone"), rs.getString("car"), rs.getString("description"), rs.getLong("listing_id"),
+                        rs.getString("title"), Slugs.of(rs.getString("title")), rs.getBigDecimal("price"),
+                        rs.getString("city"), rs.getBoolean("strong"), instant(rs.getTimestamp("created_at"))));
+    }
+
+    /**
+     * Note que l'acheteur a été prévenu.
+     *
+     * @param id correspondance
+     */
+    public void markNotified(Long id) {
+        jdbc.update("update request_matches set notified_at = now() where id = ?", id);
+    }
+
+    private static Integer integer(Object value) {
+        return value == null ? null : ((Number) value).intValue();
+    }
+
+    private static Instant instant(Timestamp ts) {
+        return ts == null ? null : ts.toInstant();
+    }
+}

@@ -108,6 +108,22 @@ function readTab(): AdminTab {
   }
 }
 
+interface PendingMatch {
+  id: number;
+  requestId: number;
+  buyerName: string;
+  buyerPhone: string | null;
+  requestCar: string;
+  requestText: string;
+  listingId: number;
+  listingTitle: string;
+  listingSlug: string;
+  price: number | null;
+  city: string | null;
+  strong: boolean;
+  createdAt: string;
+}
+
 @Component({
   selector: 'fr-admin-page',
   standalone: true,
@@ -169,6 +185,9 @@ function readTab(): AdminTab {
           @if ((dispatch()?.queue?.length ?? 0) > 0) {
             <button type="button" class="todo-line" (click)="setTab('demandes')">📱 <strong>{{ dispatch()!.queue.length }}</strong> demande(s) à envoyer sur WhatsApp à la main<span class="go">›</span></button>
           }
+          @if (pendingMatches().length > 0) {
+            <button type="button" class="todo-line" (click)="setTab('demandes')">🔔 <strong>{{ pendingMatches().length }}</strong> acheteur(s) à prévenir : une pièce correspond à leur demande<span class="go">›</span></button>
+          }
           @if (chatStats().waiting > 0) {
             <button type="button" class="todo-line" (click)="setTab('discussions')">⏳ <strong>{{ chatStats().waiting }}</strong> discussion(s) où le vendeur n'a pas répondu : préviens-le<span class="go">›</span></button>
           }
@@ -194,6 +213,29 @@ function readTab(): AdminTab {
         </div>
         }
         @case ('demandes') {
+        @if (pendingMatches().length > 0) {
+          <h2 class="section-title">🔔 Acheteurs à prévenir : une pièce correspond à leur demande</h2>
+          @for (m of pendingMatches(); track m.id) {
+            <article class="card card-pad stack chat-line" [class.wait]="m.strong">
+              <div class="row between wrap">
+                <span class="strong">{{ m.buyerName }} · {{ m.requestCar }}</span>
+                <span class="muted small">{{ m.strong ? 'Même pièce' : 'Même catégorie' }}</span>
+              </div>
+              <span class="small">Cherche : {{ m.requestText }}</span>
+              <span class="small">Trouvé : <a [href]="'/piece/' + m.listingId + '/' + m.listingSlug" target="_blank" rel="noopener">{{ m.listingTitle }}</a> · {{ m.price !== null ? m.price + ' DT' : 'Prix à discuter' }}@if (m.city) { · {{ m.city }} }</span>
+              <div class="row wrap gap8">
+                @if (m.buyerPhone) {
+                  <a class="btn btn-primary" [href]="matchLink(m)" target="_blank" rel="noopener" (click)="matchNotified(m)">📲 Prévenir l'acheteur</a>
+                }
+                <button type="button" class="btn btn-ghost" (click)="matchNotified(m)">Déjà prévenu</button>
+              </div>
+            </article>
+          }
+        }
+        <div class="row gap8 wrap rebuild">
+          <button type="button" class="btn btn-ghost" (click)="rebuildMatches()" [disabled]="rebuilding()">{{ rebuilding() ? 'Recherche…' : '🔎 Chercher des annonces pour toutes les demandes' }}</button>
+          @if (rebuildResult() !== null) { <span class="small muted">{{ rebuildResult() }} nouvelle(s) correspondance(s)</span> }
+        </div>
         @if (invites().length > 0) {
           <h2 class="section-title">🔔 Inviter les vendeurs aux notifications</h2>
           <div class="card card-pad stack invites">
@@ -627,6 +669,7 @@ function readTab(): AdminTab {
     .line { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line-soft); font-size: 14px; }
     .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .chat-line { gap: 6px; margin-top: 10px; }
+    .rebuild { margin: 12px 0; align-items: center; }
     .chat-line.wait { border-left: 4px solid #f1a90a; }
     .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
     .stat { padding: 14px; display: flex; flex-direction: column; gap: 2px; border-radius: 16px; }
@@ -739,6 +782,36 @@ export class AdminPage implements OnInit {
 
   copy(text: string): void {
     void navigator.clipboard?.writeText(text);
+  }
+
+  readonly pendingMatches = signal<PendingMatch[]>([]);
+  readonly rebuilding = signal(false);
+  readonly rebuildResult = signal<number | null>(null);
+
+  loadMatches(): void {
+    this.http.get<PendingMatch[]>('/api/admin/matches').subscribe({ next: (l) => this.pendingMatches.set(l), error: () => undefined });
+  }
+
+  matchLink(m: PendingMatch): string {
+    const url = `${location.origin}/piece/${m.listingId}/${m.listingSlug}`;
+    const price = m.price !== null ? ` – ${m.price} DT` : '';
+    return whatsappLink(m.buyerPhone ?? '', `عسلامة ${m.buyerName} 👋 لقينا قطعة تنجم تهمك لـ ${m.requestCar} على Ferraille:\n${m.listingTitle}${price}${m.city ? ' – ' + m.city : ''}\nشوفها وكلّم البيّاع مباشرة 👇\n${url}`);
+  }
+
+  matchNotified(m: PendingMatch): void {
+    this.http.post<void>(`/api/admin/matches/${m.id}/notified`, {}).subscribe({ next: () => this.loadMatches(), error: () => undefined });
+  }
+
+  rebuildMatches(): void {
+    this.rebuilding.set(true);
+    this.http.post<{ created: number }>('/api/admin/matches/rebuild', {}).subscribe({
+      next: (r) => {
+        this.rebuilding.set(false);
+        this.rebuildResult.set(r.created);
+        this.loadMatches();
+      },
+      error: () => this.rebuilding.set(false),
+    });
   }
 
   readonly adminChats = signal<AdminConversation[]>([]);
@@ -943,6 +1016,7 @@ export class AdminPage implements OnInit {
   ngOnInit(): void {
     this.loadPixel();
     this.loadChats();
+    this.loadMatches();
     if (this.tab() === 'whatsapp') {
       this.loadWhatsApp();
     }

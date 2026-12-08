@@ -23,6 +23,7 @@ public class ListingService {
 
     private final ListingRepository listingRepository;
     private final UserRepository userRepository;
+    private final org.springframework.context.ApplicationEventPublisher events;
 
     @Transactional(readOnly = true)
     public PageResponse<ListingSummary> search(ListingSpecifications.Filter filter, Pageable pageable) {
@@ -80,6 +81,7 @@ public class ListingService {
         listing.setSeller(seller);
         apply(listing, request);
         listingRepository.save(listing);
+        events.publishEvent(new ListingPublished(listing.getId()));
         return ListingDetail.from(listing, 0);
     }
 

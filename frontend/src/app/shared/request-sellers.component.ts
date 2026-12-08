@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, Input, OnChanges, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { ApiService } from '../core/api.service';
 import { inAppBrowser, phoneLink, whatsappAppLink, whatsappLink } from '../core/contact';
 import { MetaPixelService } from '../core/meta-pixel.service';
@@ -11,6 +12,16 @@ export interface RequestSummary {
   model: string;
   year?: number | null;
   description: string;
+}
+
+export interface MatchedListing {
+  id: number;
+  title: string;
+  slug: string;
+  price: number | null;
+  city: string | null;
+  photo: string | null;
+  strong: boolean;
 }
 
 const MY_REQUESTS_KEY = 'ferraille.myRequests';
@@ -39,6 +50,21 @@ export function myRequestIds(): number[] {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @if (matches().length) {
+      <div class="stack box found">
+        <span class="lead">🔧 {{ matches().length }} annonce{{ matches().length > 1 ? 's' : '' }} pour ta demande</span>
+        @for (m of matches(); track m.id) {
+          <a class="match row" [href]="'/piece/' + m.id + '/' + m.slug">
+            @if (m.photo) { <img [src]="m.photo" alt="" class="mthumb"> } @else { <span class="mthumb empty">🔧</span> }
+            <span class="stack grow who">
+              <strong>{{ m.title }}</strong>
+              <span class="muted small">{{ m.price !== null ? m.price + ' DT' : 'Prix à discuter' }}@if (m.city) { · {{ m.city }} }</span>
+            </span>
+            <span class="go">›</span>
+          </a>
+        }
+      </div>
+    }
     @if (loading()) {
       <span class="muted small">Recherche des vendeurs…</span>
     } @else if (sellers().length) {
@@ -63,6 +89,12 @@ export function myRequestIds(): number[] {
     }
   `,
   styles: `
+    .found { background: #fff8e6; border-color: #f1d58a; margin-bottom: 8px; }
+    .found .lead { color: #7a4f00; }
+    .match { gap: 10px; align-items: center; text-decoration: none; color: inherit; padding-top: 8px; border-top: 1px solid #f1e3b8; }
+    .mthumb { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; flex-shrink: 0; background: #fff; }
+    .mthumb.empty { display: flex; align-items: center; justify-content: center; font-size: 22px; }
+    .go { font-size: 22px; color: #7a4f00; }
     .box { gap: 8px; background: #f6faf7; border: 1px solid #d5ecdd; border-radius: 12px; padding: 12px; }
     .lead { font-weight: 700; color: #0f7a45; }
     .seller { gap: 8px; align-items: center; padding-top: 8px; border-top: 1px solid #e3efe7; }
@@ -73,6 +105,7 @@ export function myRequestIds(): number[] {
 })
 export class RequestSellersComponent implements OnChanges {
   private readonly api = inject(ApiService);
+  private readonly http = inject(HttpClient);
   private readonly pixel = inject(MetaPixelService);
   private readonly followUps = inject(FollowUpService);
 
@@ -81,9 +114,14 @@ export class RequestSellersComponent implements OnChanges {
   readonly inApp = inAppBrowser();
   readonly sellers = signal<SuggestedSeller[]>([]);
   readonly loading = signal(true);
+  readonly matches = signal<MatchedListing[]>([]);
 
   ngOnChanges(): void {
     this.loading.set(true);
+    this.http.get<MatchedListing[]>(`/api/requests/${this.request.id}/matches`).subscribe({
+      next: (m) => this.matches.set(m),
+      error: () => this.matches.set([]),
+    });
     this.api.requestSellers(this.request.id).subscribe({
       next: (s) => {
         this.sellers.set(s);
