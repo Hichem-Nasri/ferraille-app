@@ -1,0 +1,32 @@
+name: Correspondances demandes annonces
+
+on:
+  workflow_dispatch:
+
+jobs:
+  etat:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lister les correspondances sans données personnelles
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script: |
+            cd /opt/ferraille
+            docker compose exec -T db psql -U ferraille -d ferraille -c "
+              select l.id as annonce, to_char(l.created_at at time zone 'Africa/Tunis','DD/MM HH24:MI') as le, left(l.title, 45) as titre,
+                     l.price, l.city, (select string_agg(f.make || ' ' || f.model, ', ') from listing_fits f where f.listing_id = l.id) as voiture,
+                     (select count(*) from listing_photos p where p.listing_id = l.id) as photos, u.seller_type,
+                     coalesce(u.signup_source, '') as source
+              from listings l join users u on u.id = l.seller_id
+              where l.created_at > now() - interval '30 hours' order by l.id desc;"
+            docker compose exec -T db psql -U ferraille -d ferraille -c "
+              select m.id, m.listing_id as annonce, left(l.title, 35) as trouve, m.request_id as demande,
+                     r.make || ' ' || r.model as voiture, left(regexp_replace(r.description, '[0-9]{6,}', '…', 'g'), 45) as cherche,
+                     m.strong as forte, m.notified_at is not null as prevenu
+              from request_matches m join listings l on l.id = m.listing_id join part_requests r on r.id = m.request_id
+              order by m.id desc limit 40;"
