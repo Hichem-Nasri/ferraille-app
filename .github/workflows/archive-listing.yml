@@ -1,0 +1,30 @@
+name: Archiver une annonce
+
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: "Identifiant de l'annonce"
+        required: true
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Passer l'annonce en ARCHIVED
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          LISTING_ID: ${{ github.event.inputs.id }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: LISTING_ID
+          script: |
+            cd /opt/ferraille
+            case "$LISTING_ID" in ''|*[!0-9]*) echo "identifiant invalide"; exit 1;; esac
+            echo "======END======"
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              update listings set status = 'ARCHIVED', updated_at = now() where id = $LISTING_ID returning id, status;" | sed 's/^/out: /'
