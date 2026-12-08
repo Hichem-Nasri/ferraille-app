@@ -82,13 +82,13 @@ const LOW_PRICE = 20;
                  placeholder="Ex : moteur golf 4 1.6 essence 600 dt" autocomplete="off">
           @if (text.trim().length > 2) {
             <div class="chips">
-              <span class="chip" [class.miss]="!make">Marque : {{ make || '?' }}</span>
-              <span class="chip" [class.miss]="!model">Modèle : {{ model || '?' }}</span>
+              <button type="button" class="chip" [class.miss]="!make" (click)="carFieldsOpen = true">Marque : {{ make || '?' }}</button>
+              <button type="button" class="chip" [class.miss]="!model" (click)="carFieldsOpen = true">Modèle : {{ model || '?' }}</button>
               <span class="chip">Catégorie : {{ categoryLabel() }}</span>
               <span class="chip">Prix : {{ price ? price + ' DT' : 'à discuter' }}</span>
             </div>
           }
-          @if (text.trim().length > 2 && (!make || !model)) {
+          @if (text.trim().length > 2 && (carFieldsOpen || !make || !model)) {
             <div class="row two">
               <select class="input" name="make" [(ngModel)]="make" (ngModelChange)="onMake()">
                 <option value="">Marque</option>
@@ -173,7 +173,7 @@ const LOW_PRICE = 20;
     .add.empty { grid-column: 1 / -1; aspect-ratio: auto; padding: 34px 12px; font-size: 16px; }
     .big-input { font-size: 17px; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .chip { background: var(--green-soft, #e3f3e8); color: var(--green, #0f7a45); font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 999px; }
+    .chip { border: 0; cursor: pointer; font-family: inherit; background: var(--green-soft, #e3f3e8); color: var(--green, #0f7a45); font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 999px; }
     .chip.miss { background: #fdecea; color: #b42318; }
     .two { gap: 8px; }
     .two > * { flex: 1; min-width: 0; }
@@ -268,6 +268,8 @@ export class SellExpressComponent implements OnInit, OnDestroy {
     this.previews.update((p) => p.filter((_, k) => k !== i));
   }
 
+  carFieldsOpen = false;
+
   onText(): void {
     const p = parseListingText(this.text);
     this.title = p.title || this.text.trim();
@@ -280,6 +282,9 @@ export class SellExpressComponent implements OnInit, OnDestroy {
     }
     if (p.category) {
       this.category = p.category;
+    }
+    if (this.text.trim().length > 2 && (!this.make || !this.model)) {
+      this.carFieldsOpen = true;
     }
     if (p.price && !this.priceTouched) {
       this.price = p.price;
@@ -483,6 +488,7 @@ export class SellExpressComponent implements OnInit, OnDestroy {
     this.price = null;
     this.priceTouched = false;
     this.lowPriceOk = false;
+    this.carFieldsOpen = false;
     this.done.set(null);
     window.scrollTo({ top: 0 });
   }
