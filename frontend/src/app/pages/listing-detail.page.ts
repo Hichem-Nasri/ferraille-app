@@ -44,7 +44,7 @@ function missingCar(title: string, make?: string, model?: string): string {
     return '';
   }
   const hay = ' ' + title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ') + ' ';
-  const first = m.toLowerCase().split(/[^\p{L}\p{N}]+/u)[0];
+  const first = m.toLowerCase().split(/[^\p{L}\p{N}]+/u).find((w) => w.length > 0) ?? '';
   if (first && hay.includes(' ' + first + ' ')) {
     return '';
   }

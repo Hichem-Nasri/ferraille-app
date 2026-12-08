@@ -62,7 +62,8 @@ public final class ListingSeoText {
             return "";
         }
         String haystack = " " + clean(title).toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{Nd}]+", " ") + " ";
-        String firstWord = m.toLowerCase(Locale.ROOT).split("[^\\p{L}\\p{Nd}]+")[0];
+        String firstWord = java.util.Arrays.stream(m.toLowerCase(Locale.ROOT).split("[^\\p{L}\\p{Nd}]+"))
+                .filter(w -> !w.isEmpty()).findFirst().orElse("");
         if (!firstWord.isEmpty() && haystack.contains(" " + firstWord + " ")) {
             return "";
         }

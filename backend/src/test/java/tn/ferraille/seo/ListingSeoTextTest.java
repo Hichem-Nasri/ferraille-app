@@ -78,4 +78,16 @@ class ListingSeoTextTest {
         // Alors la mention « négociable » n'est pas répétée
         assertThat(resultat).isEqualTo("Polo 4 d'occasion à Tunis : Prix à discuter. Bon état. Contacte le vendeur sur WhatsApp, sans commission.");
     }
+
+    @Test
+    void modeleSansLettreNeFaitPasPlanter() {
+        // Étant donné un modèle saisi avec seulement de la ponctuation
+        String modele = "-";
+
+        // Quand on cherche la voiture manquante
+        String voiture = ListingSeoText.missingCar("Rétroviseur", "Kia", modele);
+
+        // Alors la marque et le modèle sont ajoutés sans erreur
+        assertThat(voiture).isEqualTo("Kia -");
+    }
 }
