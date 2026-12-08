@@ -165,8 +165,7 @@ export function parseListingText(raw: string): ParsedListing {
     text.match(/(\d{1,3}(?:[.,]\d{3})+|\d+)\s*(?:dt|dnt|tnd|dinars?|د\.?\s?ت|دينار|ألف|الف)(?![a-z])/) ??
     text.match(/(?:prix|سوم|السوم|price)\s*:?\s*(\d{1,3}(?:[.,]\d{3})+|\d+)/);
   if (priceMatch) {
-    const digits = priceMatch[1].replace(/[.,](\d{3})/g, '$1');
-    const value = Number(digits);
+    const value = priceValue(priceMatch[1]);
     if (!Number.isNaN(value) && value > 0 && value < 1_000_000 && value !== result.year) {
       result.price = Math.round(value);
     }
@@ -183,4 +182,12 @@ export function parseListingText(raw: string): ParsedListing {
     result.title = `${result.title} ${result.make}${result.model ? ' ' + result.model : ''}`;
   }
   return result;
+}
+
+export function priceValue(raw: string): number {
+  const millimes = raw.match(/^(\d+)[.,]000$/);
+  if (millimes && Number(millimes[1]) >= 10) {
+    return Number(millimes[1]);
+  }
+  return Number(raw.replace(/[.,](\d{3})/g, '$1'));
 }

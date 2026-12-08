@@ -15,6 +15,8 @@ import { PartRequest } from '../core/models';
 
 export const GUEST_TOKEN_KEY = 'ferraille.publishToken';
 
+const LOW_PRICE = 20;
+
 @Component({
   selector: 'fr-sell-express',
   standalone: true,
@@ -99,11 +101,21 @@ export const GUEST_TOKEN_KEY = 'ferraille.publishToken';
             </div>
           }
           @if (text.trim().length > 2) {
+            @if (lowPriceWarning(); as lp) {
+              <div class="low-price stack">
+                <span class="strong">⚠️ Prix : {{ lp }} DT seulement, c'est bien ça ?</span>
+                <span class="small">Vérifie qu'il ne manque pas un zéro (par exemple {{ lp * 10 }} DT).</span>
+                <div class="row gap8 wrap">
+                  <button type="button" class="btn btn-primary" (click)="confirmLowPrice()">Oui, {{ lp }} DT</button>
+                  <button type="button" class="btn btn-ghost" (click)="fixLowPrice()">Corriger le prix</button>
+                </div>
+              </div>
+            }
             <div class="row two">
               <select class="input" name="category" [(ngModel)]="category">
                 @for (c of categories; track c.value) { <option [value]="c.value">{{ c.label }}</option> }
               </select>
-              <input class="input" type="number" name="price" [(ngModel)]="price" placeholder="Prix (DT)" min="0" inputmode="numeric">
+              <input class="input" type="number" name="price" [(ngModel)]="price" (ngModelChange)="onPriceInput()" placeholder="Prix (DT)" min="0" inputmode="numeric">
             </div>
           }
         </section>
@@ -139,6 +151,7 @@ export const GUEST_TOKEN_KEY = 'ferraille.publishToken';
     </div>
   `,
   styles: `
+    .low-price { background: #fff8e6; border: 1.5px solid #f1a90a; border-radius: 12px; padding: 12px; gap: 6px; }
     .pitch { background: #0e3b2e; color: #fff; border-radius: 20px; padding: 18px; gap: 10px; }
     .live { color: #ff6b6b; font-weight: 800; font-size: 13px; letter-spacing: .3px; }
     .pitch-big { font-size: 22px; font-weight: 800; line-height: 1.25; }
@@ -268,9 +281,33 @@ export class SellExpressComponent implements OnInit, OnDestroy {
     if (p.category) {
       this.category = p.category;
     }
-    if (p.price) {
+    if (p.price && !this.priceTouched) {
       this.price = p.price;
+      this.lowPriceOk = false;
     }
+  }
+
+  priceTouched = false;
+  lowPriceOk = false;
+  readonly lowPriceWarning = signal<number | null>(null);
+
+  onPriceInput(): void {
+    this.priceTouched = true;
+    this.lowPriceOk = false;
+    this.lowPriceWarning.set(null);
+  }
+
+  confirmLowPrice(): void {
+    this.lowPriceOk = true;
+    this.lowPriceWarning.set(null);
+    this.publish();
+  }
+
+  fixLowPrice(): void {
+    this.lowPriceWarning.set(null);
+    this.price = null;
+    this.priceTouched = true;
+    setTimeout(() => (document.querySelector('input[name=price]') as HTMLInputElement | null)?.focus(), 30);
   }
 
   onMake(): void {
@@ -293,6 +330,10 @@ export class SellExpressComponent implements OnInit, OnDestroy {
     }
     if (!this.make || !this.model.trim()) {
       this.error.set('Indique la marque et le modèle de la voiture.');
+      return;
+    }
+    if (this.price !== null && this.price > 0 && this.price < LOW_PRICE && !this.lowPriceOk) {
+      this.lowPriceWarning.set(this.price);
       return;
     }
     if (this.needsGuestContact() && (!this.name.trim() || !/^[+0-9 ]{8,20}$/.test(this.whatsapp.trim()))) {
@@ -440,6 +481,8 @@ export class SellExpressComponent implements OnInit, OnDestroy {
     this.text = '';
     this.title = '';
     this.price = null;
+    this.priceTouched = false;
+    this.lowPriceOk = false;
     this.done.set(null);
     window.scrollTo({ top: 0 });
   }
