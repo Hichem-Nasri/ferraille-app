@@ -598,7 +598,7 @@ export class ListingDetailPage implements OnInit {
     const ok = l.fits.some(
       (f) =>
         f.make.toLowerCase() === v.make.toLowerCase() &&
-        f.model.toLowerCase() === v.model.toLowerCase() &&
+        (!v.model || f.model.toLowerCase() === v.model.toLowerCase()) &&
         (!v.year || ((!f.yearFrom || f.yearFrom <= v.year) && (!f.yearTo || f.yearTo >= v.year))),
     );
     const label = this.garage.label(v);

@@ -129,7 +129,7 @@ export class QuickRequestComponent {
     const v = this.garage.vehicle();
     if (v) {
       this.make = this.make || v.make;
-      this.model = this.model || v.model;
+      this.model = this.model || v.model || '';
       this.year = this.year ?? v.year ?? null;
     }
     this.open.set(true);

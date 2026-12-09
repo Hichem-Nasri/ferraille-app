@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, Input, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { Location } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { EMPTY, Subject, catchError, debounceTime, map, switchMap } from 'rxjs';
 import { ApiService, errorMessage } from '../core/api.service';
@@ -87,8 +88,8 @@ import { QuickRequestComponent } from '../shared/quick-request.component';
               </select>
             </div>
             <div class="field">
-              <label for="model">Modèle</label>
-              <input id="model" class="input" name="model" [(ngModel)]="draftModel" placeholder="208, Clio 4…" required>
+              <label for="model">{{ 'Modèle (facultatif)' | t }}</label>
+              <input id="model" class="input" name="model" [(ngModel)]="draftModel" placeholder="208, Clio 4…">
             </div>
           </div>
           <div class="field">
@@ -99,7 +100,7 @@ import { QuickRequestComponent } from '../shared/quick-request.component';
             @if (garage.vehicle()) {
               <button type="button" class="btn btn-ghost grow" (click)="clearGarage()">Retirer</button>
             }
-            <button type="submit" class="btn btn-primary grow" [disabled]="!draftMake || !draftModel">Enregistrer</button>
+            <button type="submit" class="btn btn-primary grow" [disabled]="!draftMake">Enregistrer</button>
           </div>
         </form>
       }
@@ -110,6 +111,7 @@ import { QuickRequestComponent } from '../shared/quick-request.component';
           @for (c of categories; track c.value) {
             <a class="category" [class.active]="category() === c.value"
                [routerLink]="category() === c.value ? '/' : ['/pieces', c.slug]"
+               [queryParams]="{ marque: brandSlug(), modele: modelSlug() }"
                [attr.aria-current]="category() === c.value ? 'page' : null">
               <span class="cat-icon"><fr-part-icon [name]="c.icon" [size]="28" [stroke]="3.5" /></span>
               <span>{{ c.label }}</span>
@@ -117,6 +119,41 @@ import { QuickRequestComponent } from '../shared/quick-request.component';
           }
         </div>
       </section>
+
+      @if (!garage.vehicle() && brands().length) {
+        <section class="stack brands-zone">
+          <h2 class="section-title">{{ 'Marques' | t }}</h2>
+          <div class="scroller" role="group" [attr.aria-label]="'Marques' | t">
+            @for (b of brands(); track b.makeSlug) {
+              <button type="button" class="chip pick" [class.on]="brandSlug() === b.makeSlug"
+                      [attr.aria-pressed]="brandSlug() === b.makeSlug" (click)="pickBrand(b.makeSlug)">
+                {{ b.make }} <span class="count">{{ b.count }}</span>
+                @if (brandSlug() === b.makeSlug) { <fr-icon name="close" [size]="14" [stroke]="2.5" /> }
+              </button>
+            }
+          </div>
+          @if (brandModels().length) {
+            <div class="scroller sub" role="group" [attr.aria-label]="'Modèle' | t">
+              <button type="button" class="chip pick small" [class.on]="!modelSlug()" [attr.aria-pressed]="!modelSlug()"
+                      (click)="pickModel(null)">{{ 'Tous les modèles' | t }}</button>
+              @for (m of brandModels(); track m.modelSlug) {
+                <button type="button" class="chip pick small" [class.on]="modelSlug() === m.modelSlug"
+                        [attr.aria-pressed]="modelSlug() === m.modelSlug" (click)="pickModel(m.modelSlug)">
+                  {{ m.model }} <span class="count">{{ m.count }}</span>
+                </button>
+              }
+            </div>
+          }
+          @if (brand(); as b) {
+            <button type="button" class="see" (click)="scrollToResults()" [disabled]="loading()">
+              @if (loading()) { {{ 'Chargement…' | t }} } @else {
+                Voir {{ total() }} pièce{{ total() > 1 ? 's' : '' }} {{ brandLabel() }}
+                <fr-icon name="arrow-down" [size]="16" [stroke]="2.5" />
+              }
+            </button>
+          }
+        </section>
+      }
 
       <div class="dark-card row banner">
         <div class="ring"></div>
@@ -127,7 +164,7 @@ import { QuickRequestComponent } from '../shared/quick-request.component';
         <a class="btn btn-lime sell" routerLink="/vendre">{{ 'Vendre' | t }}</a>
       </div>
 
-      <section class="stack gap">
+      <section class="stack gap results" id="resultats">
         <div class="row between">
           <h2 class="section-title">{{ sectionTitle() }}</h2>
           <span class="muted">{{ total() }} pièce{{ total() > 1 ? 's' : '' }}</span>
@@ -135,7 +172,12 @@ import { QuickRequestComponent } from '../shared/quick-request.component';
         @if (loading() && listings().length === 0) {
           <div class="empty">{{ 'Chargement…' | t }}</div>
         } @else if (listings().length === 0) {
-          <div class="empty card">{{ 'Aucune pièce trouvée pour le moment.' | t }}</div>
+          <div class="empty card stack">
+            <span>{{ 'Aucune pièce trouvée pour le moment.' | t }}</span>
+            @if (brand() && (category() || query.trim())) {
+              <a class="btn btn-ghost" routerLink="/" [queryParams]="{ marque: brandSlug(), modele: modelSlug() }">Voir toutes les pièces {{ brandLabel() }}</a>
+            }
+          </div>
         } @else {
           <div class="listing-grid">
             @for (l of listings(); track l.id) { <fr-listing-card [listing]="l" /> }
@@ -217,6 +259,20 @@ import { QuickRequestComponent } from '../shared/quick-request.component';
     .dot.fav { background: var(--green); }
     .dot { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--danger); color: var(--white); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
     .popular { gap: 12px; }
+    .brands-zone { gap: 10px; }
+    .scroller { display: flex; gap: 8px; overflow-x: auto; margin-right: -20px; padding: 2px 20px 2px 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .scroller::-webkit-scrollbar { display: none; }
+    .pick { flex-shrink: 0; height: 40px; padding: 0 14px; font-size: 14px; transition: background 0.15s, color 0.15s, border-color 0.15s; }
+    .pick.small { height: 34px; padding: 0 12px; font-size: 13px; }
+    .pick .count { font-size: 12px; font-weight: 700; color: var(--muted); }
+    .pick.on { background: var(--forest); border-color: var(--forest); color: var(--white); }
+    .pick.on .count { color: var(--lime); }
+    .sub .pick.on { background: var(--green-soft); border-color: var(--green); color: var(--green); }
+    .sub .pick.on .count { color: var(--green); }
+    .see { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 6px 0; color: var(--green); font-weight: 700; font-size: 14px; cursor: pointer; }
+    .see:disabled { color: var(--muted); cursor: default; }
+    .results { scroll-margin-top: 16px; }
+    .empty.stack { gap: 12px; align-items: center; }
     .models { display: flex; gap: 8px; flex-wrap: wrap; }
     .models .chip { gap: 6px; }
     .helpers { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
@@ -230,6 +286,7 @@ import { QuickRequestComponent } from '../shared/quick-request.component';
       .search-zone { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
       .search-zone .card { padding: 0 16px; }
       .categories { flex-wrap: wrap; overflow: visible; margin-right: 0; padding-right: 0; gap: 12px; }
+      .scroller { flex-wrap: wrap; overflow: visible; margin-right: 0; padding-right: 0; }
       .category { width: 104px; }
       .cat-icon { width: 72px; height: 72px; }
       .banner { padding: 28px 32px; }
@@ -253,9 +310,8 @@ export class HomePage implements OnInit {
     this.i18n.lang() === 'ar' ? this.i18n.t('Phare 208, jante 16″, démarreur…') : 'Phare 208, démarreur, réf. OEM 9678…',
   );
   readonly alertLabel = computed(() => {
-    const v = this.garage.vehicle();
     const meta = CATEGORIES.find((c) => c.value === this.category());
-    return [this.queryText().trim(), meta?.label, v ? `${v.make} ${v.model}` : ''].filter(Boolean).join(' · ');
+    return [this.queryText().trim(), meta?.label, this.vehicleLabel()].filter(Boolean).join(' · ');
   });
   readonly cassesLink = computed(() => {
     const city = this.auth.user()?.city;
@@ -276,11 +332,32 @@ export class HomePage implements OnInit {
   private readonly totalPages = signal(0);
   readonly hasMore = computed(() => this.page() + 1 < this.totalPages());
 
+  readonly index = signal<VehicleEntry[]>([]);
+  readonly brandSlug = signal<string | null>(null);
+  readonly modelSlug = signal<string | null>(null);
+  readonly brands = computed(() => this.index().filter((e) => !e.model).slice(0, 14));
+  readonly brand = computed(() => this.brands().find((b) => b.makeSlug === this.brandSlug()) ?? this.index().find((e) => !e.model && e.makeSlug === this.brandSlug()) ?? null);
+  readonly brandModels = computed(() => {
+    const slug = this.brandSlug();
+    return slug ? this.index().filter((e) => e.model && e.makeSlug === slug).slice(0, 12) : [];
+  });
+  readonly model = computed(() => this.brandModels().find((m) => m.modelSlug === this.modelSlug()) ?? null);
+  readonly brandLabel = computed(() => [this.brand()?.make, this.model()?.model].filter(Boolean).join(' '));
+
+  private readonly vehicleLabel = computed(() => {
+    const v = this.garage.vehicle();
+    return v ? [v.make, v.model].filter(Boolean).join(' ') : this.brandLabel();
+  });
+
   readonly sectionTitle = computed(() => {
     const v = this.garage.vehicle();
     const meta = CATEGORIES.find((c) => c.value === this.category());
     if (v) {
-      return `${meta ? meta.label + ' compatibles' : 'Compatibles'} avec ta ${v.model}`;
+      return `${meta ? meta.label + ' compatibles' : 'Compatibles'} avec ta ${v.model || v.make}`;
+    }
+    const label = this.brandLabel();
+    if (label) {
+      return meta ? `${meta.label} ${label}` : `Pièces ${label}`;
     }
     return meta ? `${meta.label} d'occasion` : 'Dernières pièces';
   });
@@ -291,7 +368,24 @@ export class HomePage implements OnInit {
   });
 
   private readonly seo = inject(SeoService);
+  private readonly location = inject(Location);
   private initialized = false;
+
+  @Input()
+  set marque(value: string | undefined) {
+    this.brandSlug.set(value || null);
+    if (this.initialized) {
+      this.search();
+    }
+  }
+
+  @Input()
+  set modele(value: string | undefined) {
+    this.modelSlug.set(value || null);
+    if (this.initialized) {
+      this.search();
+    }
+  }
 
   @Input()
   set q(value: string | undefined) {
@@ -319,7 +413,13 @@ export class HomePage implements OnInit {
 
   ngOnInit(): void {
     this.api.vehicles().subscribe({
-      next: (list) => this.popular.set([...list.filter((x) => !x.model).slice(0, 8), ...list.filter((x) => x.model).slice(0, 16)]),
+      next: (list) => {
+        this.index.set(list);
+        this.popular.set([...list.filter((x) => !x.model).slice(0, 8), ...list.filter((x) => x.model).slice(0, 16)]);
+        if (this.brandSlug()) {
+          this.search();
+        }
+      },
       error: () => undefined,
     });
     const v = this.garage.vehicle();
@@ -410,7 +510,13 @@ export class HomePage implements OnInit {
     this.alertSaving.set(true);
     this.alertMessage.set(null);
     this.api
-      .createAlert({ q: this.query.trim() || undefined, category: this.category(), make: v?.make, model: v?.model, year: v?.year })
+      .createAlert({
+        q: this.query.trim() || undefined,
+        category: this.category(),
+        make: v ? v.make : this.brand()?.make,
+        model: v ? v.model : this.model()?.model ?? undefined,
+        year: v?.year,
+      })
       .subscribe({
         next: () => {
           this.alertSaving.set(false);
@@ -424,9 +530,42 @@ export class HomePage implements OnInit {
   }
 
   saveGarage(): void {
-    this.garage.set({ make: this.draftMake, model: this.draftModel.trim(), year: this.draftYear ?? undefined });
+    this.garage.set({ make: this.draftMake, model: this.draftModel.trim() || undefined, year: this.draftYear ?? undefined });
     this.garageOpen.set(false);
     this.search();
+  }
+
+  pickBrand(slug: string): void {
+    this.brandSlug.set(this.brandSlug() === slug ? null : slug);
+    this.modelSlug.set(null);
+    this.syncUrl();
+    this.search();
+  }
+
+  pickModel(slug: string | null): void {
+    this.modelSlug.set(slug);
+    this.syncUrl();
+    this.search();
+  }
+
+  scrollToResults(): void {
+    document.getElementById('resultats')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  private syncUrl(): void {
+    const meta = CATEGORIES.find((c) => c.value === this.category());
+    const path = meta ? `/pieces/${meta.slug}` : '/';
+    const params = new URLSearchParams();
+    if (this.query.trim()) {
+      params.set('q', this.query.trim());
+    }
+    if (this.brandSlug()) {
+      params.set('marque', this.brandSlug()!);
+    }
+    if (this.modelSlug()) {
+      params.set('modele', this.modelSlug()!);
+    }
+    this.location.replaceState(path, params.toString());
   }
 
   clearGarage(): void {
@@ -443,8 +582,8 @@ export class HomePage implements OnInit {
     return {
       q: this.query.trim() || undefined,
       category: this.category() ?? undefined,
-      make: v?.make,
-      model: v?.model,
+      make: v ? v.make : this.brand()?.make,
+      model: v ? v.model : this.model()?.model ?? undefined,
       year: v?.year,
       page,
       size: 20,

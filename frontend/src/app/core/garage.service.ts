@@ -2,7 +2,7 @@ import { Injectable, signal } from '@angular/core';
 
 export interface GarageVehicle {
   make: string;
-  model: string;
+  model?: string;
   year?: number;
 }
 
