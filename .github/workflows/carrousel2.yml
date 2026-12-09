@@ -1,0 +1,38 @@
+name: Bilan carrousel nouveaux vendeurs
+
+on:
+  workflow_dispatch:
+
+jobs:
+  bilan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mesurer les 6 pièces du carrousel depuis le 08/12 21h35
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script: |
+            cd /opt/ferraille
+            echo "======END======"
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              with ids(id) as (values (60),(61),(62),(57),(51),(64)),
+              since as (select timestamptz '2026-12-08 20:35+00' as t)
+              select i.id, left(l.title,35), l.status,
+                (select count(*) from page_visits p, since where p.created_at >= since.t and p.path like '/piece/' || i.id || '%') as vues,
+                (select count(distinct visitor) from page_visits p, since where p.created_at >= since.t and p.path like '/piece/' || i.id || '%') as visiteurs,
+                (select count(distinct visitor) from page_visits p, since where p.created_at >= since.t and p.path like '/piece/' || i.id || '%' and p.source = 'fbads-carrousel2') as via_src,
+                (select count(*) from contact_events c, since where not c.is_test and c.created_at >= since.t and c.listing_id = i.id) as contacts,
+                (select string_agg(distinct c.channel, ',') from contact_events c, since where not c.is_test and c.created_at >= since.t and c.listing_id = i.id) as canaux,
+                (select count(*) from conversations c, since where not c.is_test and c.created_at >= since.t and c.listing_id = i.id) as chats,
+                (select string_agg(f.answer, ',') from contact_feedback f, since where f.created_at >= since.t and f.listing_id = i.id) as retours
+              from ids i join listings l on l.id = i.id order by vues desc;" | sed 's/^/out: /'
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              select 'contacts tous', count(*) from contact_events where not is_test and created_at >= '2026-12-08 20:35+00'
+              union all select 'visiteurs tous', count(distinct visitor) from page_visits where created_at >= '2026-12-08 20:35+00'
+              union all select 'visiteurs src carrousel2', count(distinct visitor) from page_visits where created_at >= '2026-12-08 20:35+00' and source = 'fbads-carrousel2'
+              union all select 'inscriptions vendeurs', count(*) from users where created_at >= '2026-12-08 20:35+00'
+              union all select 'nouvelles annonces', count(*) from listings where created_at >= '2026-12-08 20:35+00';" | sed 's/^/out: /'
