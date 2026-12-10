@@ -14,6 +14,7 @@ import { SITE_NAME, SeoService } from '../core/seo.service';
 import { BottomNavComponent } from '../shared/bottom-nav.component';
 import { IconComponent } from '../shared/icon.component';
 import { PushPromptComponent } from '../shared/push-prompt.component';
+import { QuickRequestComponent } from '../shared/quick-request.component';
 import { RequestSellersComponent, myRequestIds, rememberMyRequest } from '../shared/request-sellers.component';
 
 type Tab = 'all' | 'forme' | 'mine';
@@ -21,7 +22,7 @@ type Tab = 'all' | 'forme' | 'mine';
 @Component({
   selector: 'fr-requests-page',
   standalone: true,
-  imports: [PushPromptComponent, RequestSellersComponent, FormsModule, RouterLink, DatePipe, TranslatePipe, IconComponent, BottomNavComponent],
+  imports: [PushPromptComponent, QuickRequestComponent, RequestSellersComponent, FormsModule, RouterLink, DatePipe, TranslatePipe, IconComponent, BottomNavComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page wide">
@@ -32,6 +33,10 @@ type Tab = 'all' | 'forme' | 'mine';
         </div>
         <button type="button" class="btn btn-lime" (click)="openForm()"><fr-icon name="plus" [size]="18" [stroke]="2.6" />{{ 'Je cherche une pièce' | t }}</button>
       </div>
+
+      @if (quickOpen()) {
+        <fr-quick-request [autoOpen]="true" />
+      }
 
       <fr-push-prompt />
 
@@ -224,6 +229,14 @@ export class RequestsPage implements OnInit {
     this.prefillPiece = (value ?? '').slice(0, 200);
   }
 
+  private openOnLoad = false;
+  readonly quickOpen = signal(false);
+
+  @Input()
+  set nouvelle(value: string | undefined) {
+    this.openOnLoad = value === '1';
+  }
+
   @Input()
   set cat(value: string | undefined) {
     this.prefillCat = (CATEGORIES.find((c) => c.value === value)?.value as Category | undefined) ?? null;
@@ -250,6 +263,12 @@ export class RequestsPage implements OnInit {
       this.description = this.prefillPiece ? `Je cherche : ${this.prefillPiece}` : '';
       this.category = this.prefillCat;
       this.openForm();
+    } else if (this.openOnLoad) {
+      if (this.auth.isLoggedIn()) {
+        this.openForm();
+      } else {
+        this.quickOpen.set(true);
+      }
     }
   }
 

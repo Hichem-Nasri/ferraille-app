@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService, errorMessage } from '../core/api.service';
@@ -104,7 +104,9 @@ import { RequestSellersComponent, RequestSummary, rememberMyRequest } from './re
     @media (max-width: 420px) { .cta { flex-wrap: wrap; } .go { width: 100%; text-align: center; } }
   `,
 })
-export class QuickRequestComponent {
+export class QuickRequestComponent implements OnInit {
+  @Input() autoOpen = false;
+
   readonly auth = inject(AuthService);
   private readonly api = inject(ApiService);
   private readonly garage = inject(GarageService);
@@ -124,6 +126,12 @@ export class QuickRequestComponent {
   city = '';
   name = '';
   whatsapp = '';
+
+  ngOnInit(): void {
+    if (this.autoOpen) {
+      this.start();
+    }
+  }
 
   start(): void {
     const v = this.garage.vehicle();
