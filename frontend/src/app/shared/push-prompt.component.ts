@@ -13,8 +13,13 @@ import { PushService } from '../core/push.service';
           <div class="card card-pad row box">
             <span class="bell">🔔</span>
             <span class="stack grow">
-              <b>Reçois les demandes des clients</b>
-              <span class="muted small">Une notification sur ton téléphone dès qu'un client cherche une pièce que tu as.</span>
+              @if (forMessages) {
+                <b>Sois prévenu dès qu'un client t'écrit</b>
+                <span class="muted small">Une notification avec son et vibration sur ton téléphone, pour répondre avant les autres vendeurs.</span>
+              } @else {
+                <b>Reçois les demandes des clients</b>
+                <span class="muted small">Une notification sur ton téléphone dès qu'un client cherche une pièce que tu as.</span>
+              }
             </span>
             <button type="button" class="btn btn-lime" (click)="push.enable()">Activer</button>
           </div>
@@ -57,6 +62,7 @@ import { PushService } from '../core/push.service';
   `,
 })
 export class PushPromptComponent implements OnInit {
+  @Input() forMessages = false;
   readonly auth = inject(AuthService);
   readonly push = inject(PushService);
   @Input() showOn = false;

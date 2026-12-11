@@ -22,11 +22,16 @@ self.addEventListener('push', (event) => {
     } catch (e) {
       data.url = data.url || '/demandes';
     }
+    const isMessage = /^\/(messages|discussion)/.test(data.url || '') || /💬|💰|📞/.test(data.title || '');
     await self.registration.showNotification(data.title, {
       body: data.body,
       icon: '/icon-192.png',
       badge: '/icon-192.png',
       tag: data.url,
+      renotify: true,
+      silent: false,
+      requireInteraction: isMessage,
+      vibrate: isMessage ? [300, 120, 300, 120, 600] : [200, 100, 200],
       data: { url: data.url || '/demandes' },
     });
   })());

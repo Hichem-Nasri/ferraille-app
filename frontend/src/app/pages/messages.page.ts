@@ -1,3 +1,4 @@
+import { PushPromptComponent } from '../shared/push-prompt.component';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -13,7 +14,7 @@ import { IconComponent } from '../shared/icon.component';
 @Component({
   selector: 'fr-messages-page',
   standalone: true,
-  imports: [RouterLink, DatePipe, TranslatePipe, IconComponent, BottomNavComponent],
+  imports: [RouterLink, DatePipe, TranslatePipe, IconComponent, BottomNavComponent, PushPromptComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page wide">
@@ -21,6 +22,7 @@ import { IconComponent } from '../shared/icon.component';
         <h1 class="h1">{{ 'Messages' | t }}</h1>
         <span class="muted">Les clients qui cherchent une pièce et les acheteurs qui t'écrivent depuis tes annonces.</span>
       </div>
+      <fr-push-prompt [forMessages]="true" />
       @if (error()) { <div class="error">{{ error() }}</div> }
       @if (chats().length > 0) {
         <section class="stack reqs">
