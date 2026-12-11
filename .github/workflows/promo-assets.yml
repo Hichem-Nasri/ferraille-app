@@ -19,8 +19,16 @@ jobs:
           COUNT: ${{ inputs.count }}
         run: |
           mkdir -p out/photos
-          curl -fsS "https://ferraille-tn.com/api/listings?sort=recent&size=${COUNT}" -o list.json
-          for id in $(jq -r '.content[].id' list.json); do
+          : > ids.txt
+          page=0
+          while [ "$(wc -l < ids.txt)" -lt "$COUNT" ] && [ "$page" -lt 10 ]; do
+            curl -fsS "https://ferraille-tn.com/api/listings?sort=recent&size=50&page=${page}" -o list.json
+            n=$(jq '.content | length' list.json)
+            jq -r '.content[].id' list.json >> ids.txt
+            [ "$n" -lt 50 ] && break
+            page=$((page+1))
+          done
+          for id in $(head -n "$COUNT" ids.txt); do
             curl -fsS "https://ferraille-tn.com/api/listings/$id" \
               | jq '{id, slug, title, description, price, negotiable, category, condition, city, oemReference, photos, fits, createdAt, sellerId: .seller.id, sellerName: .seller.displayName, sellerType: .seller.sellerType}' > out/$id.json
             n=0
