@@ -3,6 +3,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { IconComponent } from './icon.component';
 import { TranslatePipe } from '../core/i18n';
 import { NotifService } from '../core/notif.service';
+import { AuthService } from '../core/auth.service';
 
 @Component({
   selector: 'fr-bottom-nav',
@@ -21,12 +22,19 @@ import { NotifService } from '../core/notif.service';
       <a routerLink="/vendre" class="sell" aria-label="Vendre une pièce">
         <fr-icon name="plus" [size]="26" [stroke]="2.6" />
       </a>
-      <a routerLink="/casses" routerLinkActive="active">
-        <fr-icon name="pin" [size]="24" />{{ 'Casses' | t }}
-      </a>
+      @if (auth.isLoggedIn()) {
+        <a routerLink="/messages" routerLinkActive="active" class="rel">
+          <fr-icon name="chat" [size]="24" />{{ 'Messages' | t }}
+          @if (notif.messages()) { <span class="dot">{{ notif.messages() }}</span> }
+        </a>
+      } @else {
+        <a routerLink="/casses" routerLinkActive="active">
+          <fr-icon name="pin" [size]="24" />{{ 'Casses' | t }}
+        </a>
+      }
       <a routerLink="/profil" routerLinkActive="active" class="rel">
         <fr-icon name="user" [size]="24" />{{ 'Profil' | t }}
-        @if (notif.counts().newListings + notif.messages()) { <span class="dot">{{ notif.counts().newListings + notif.messages() }}</span> }
+        @if (notif.counts().newListings) { <span class="dot">{{ notif.counts().newListings }}</span> }
       </a>
     </nav>
   `,
@@ -52,4 +60,5 @@ import { NotifService } from '../core/notif.service';
 })
 export class BottomNavComponent {
   readonly notif = inject(NotifService);
+  readonly auth = inject(AuthService);
 }

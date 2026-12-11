@@ -67,7 +67,12 @@ import { IconComponent } from '../shared/icon.component';
       @if (loading()) {
         <div class="empty">{{ 'Chargement…' | t }}</div>
       } @else if (messages().length === 0 && requests().length === 0 && chats().length === 0) {
-        <div class="empty card">Aucun message pour le moment.<br><a routerLink="/mes-annonces">Voir mes annonces</a></div>
+        <div class="empty card stack">
+          <b>Aucun message pour le moment.</b>
+          <span>📞 La plupart des clients t'appellent ou t'écrivent directement sur ton <b>WhatsApp</b>, avec le numéro de ton annonce : garde ton téléphone à portée de main.</span>
+          <span dir="rtl">📞 أغلب الحرفاء يكلموك مباشرة على الواتساب ولا التليفون. هوني تلقى الميساجات اللي يبعثوهم من السيت.</span>
+          <a class="btn btn-ghost" routerLink="/mes-annonces">Voir mes annonces</a>
+        </div>
       } @else {
         @for (m of messages(); track m.id) {
           <article class="card card-pad stack msg" [class.unread]="!m.read">
@@ -93,6 +98,7 @@ import { IconComponent } from '../shared/icon.component';
     <fr-bottom-nav />
   `,
   styles: `
+    .empty.stack { gap: 12px; line-height: 1.45; align-items: center; }
     .h1 { font-size: 26px; margin: 0; }
     .h2 { font-size: 18px; margin: 8px 0 0; }
     .offer { align-self: flex-start; font-weight: 700; color: var(--green); background: var(--green-soft); padding: 4px 10px; border-radius: 999px; }
