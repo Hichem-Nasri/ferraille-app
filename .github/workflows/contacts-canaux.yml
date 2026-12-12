@@ -27,3 +27,10 @@ jobs:
               select 'pages discussion', count(*), count(distinct visitor) from page_visits where path like '/discussion/%' and created_at >= now() - interval '7 days';" | sed 's/^/out: /'
             docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
               select 'messages annonces', count(*) from messages;" | sed 's/^/out: /' || true
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              select 'jour', to_char(created_at at time zone 'Africa/Tunis','DD/MM'), count(*), count(distinct listing_id)
+              from contact_events where not is_test and created_at >= now() - interval '7 days' group by 2, date_trunc('day', created_at at time zone 'Africa/Tunis') order by date_trunc('day', created_at at time zone 'Africa/Tunis');" | sed 's/^/out: /'
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              select 'aujourdhui', to_char(c.created_at at time zone 'Africa/Tunis','HH24:MI'), c.channel, c.listing_id, left(l.title,40), l.city
+              from contact_events c join listings l on l.id = c.listing_id
+              where not c.is_test and c.created_at >= date_trunc('day', now() at time zone 'Africa/Tunis') at time zone 'Africa/Tunis' order by c.created_at;" | sed 's/^/out: /'
