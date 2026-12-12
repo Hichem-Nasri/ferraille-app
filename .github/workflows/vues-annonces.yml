@@ -1,0 +1,37 @@
+name: Vues par annonce
+
+on:
+  workflow_dispatch:
+
+jobs:
+  vues:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Vues par annonce sans les visiteurs admin
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          timeout: 60s
+          command_timeout: 5m
+          script: |
+            cd /opt/ferraille
+            echo "======END======"
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              with admin as (select distinct visitor from page_visits where path like '/admin%'),
+              v as (select substring(path from '^/piece/([0-9]+)')::bigint as id, visitor, created_at
+                    from page_visits where path ~ '^/piece/[0-9]+' and visitor not in (select visitor from admin))
+              select 'vue', l.id, left(l.title,38), coalesce(l.price::text,'-'), left(l.city,14), l.status,
+                     count(v.visitor) as vues, count(distinct v.visitor) as visiteurs,
+                     count(v.visitor) filter (where v.created_at >= now() - interval '24 hours') as vues_24h,
+                     l.views as compteur,
+                     (select count(*) from contact_events c where not c.is_test and c.listing_id = l.id) as contacts,
+                     to_char(l.created_at at time zone 'Africa/Tunis','DD/MM') as publiee
+              from listings l left join v on v.id = l.id
+              where l.status = 'ACTIVE'
+              group by l.id order by vues desc;" | sed 's/^/out: /'
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              select 'admin', count(distinct visitor), (select count(*) from page_visits p where p.path ~ '^/piece/' and p.visitor in (select distinct visitor from page_visits where path like '/admin%')) from page_visits where path like '/admin%';" | sed 's/^/out: /'
