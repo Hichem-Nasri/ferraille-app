@@ -27,7 +27,10 @@ import { PhotoDirective } from './photo.directive';
         </span>
       </div>
       <div class="body">
-        <span class="price">{{ listing.price | dinar }}</span>
+        <span class="row top-line">
+          <span class="price">{{ listing.price | dinar }}</span>
+          @if (listing.views >= 10) { <span class="views">👁 {{ listing.views }}</span> }
+        </span>
         <h3 class="title">{{ listing.title }}</h3>
         <span class="meta">{{ subtitle() }}</span>
       </div>
@@ -35,6 +38,8 @@ import { PhotoDirective } from './photo.directive';
   `,
   styles: `
     .listing { display: flex; flex-direction: column; overflow: hidden; color: var(--ink); font-weight: 400; }
+    .top-line { justify-content: space-between; gap: 6px; }
+    .views { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: var(--muted); font-weight: 600; }
     .thumb { height: 128px; position: relative; display: flex; align-items: center; justify-content: center; }
     .thumb img { width: 100%; height: 100%; object-fit: cover; }
     .badges { position: absolute; top: 10px; inset-inline-start: 10px; display: flex; gap: 4px; flex-wrap: wrap; }

@@ -153,6 +153,9 @@ function missingCar(title: string, make?: string, model?: string): string {
         @if (l.oemReference) {
           <span class="muted">Réf. constructeur : <strong>{{ l.oemReference }}</strong></span>
         }
+        @if (l.views >= 5) {
+          <span class="muted small views">👁 {{ l.views }} vues</span>
+        }
 
         @if (l.description) {
           <p class="description">{{ l.description }}</p>
@@ -391,6 +394,7 @@ function missingCar(title: string, make?: string, model?: string): string {
     .admin-tools .btn { height: 40px; font-size: 13px; }
     .strong { font-weight: 700; }
     .danger { color: var(--danger); }
+    .views { display: inline-flex; align-items: center; gap: 6px; }
     .hero { height: 330px; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
     .slides { position: absolute; inset: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
     .slides::-webkit-scrollbar { display: none; }
