@@ -1,0 +1,29 @@
+name: Canaux de contact
+
+on:
+  workflow_dispatch:
+
+jobs:
+  canaux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Répartition des contacts par canal et usage du chat
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          timeout: 60s
+          script: |
+            cd /opt/ferraille
+            echo "======END======"
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              select 'canal', channel, count(*), count(*) filter (where created_at >= now() - interval '7 days') from contact_events where not is_test group by channel order by 3 desc;" | sed 's/^/out: /'
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              select 'chat', count(*), count(*) filter (where is_test), (select count(*) from chat_messages) from conversations;" | sed 's/^/out: /'
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              select 'pages discussion', count(*), count(distinct visitor) from page_visits where path like '/discussion/%' and created_at >= now() - interval '7 days';" | sed 's/^/out: /'
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              select 'messages annonces', count(*) from messages;" | sed 's/^/out: /' || true
