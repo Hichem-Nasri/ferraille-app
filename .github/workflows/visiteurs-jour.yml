@@ -1,0 +1,31 @@
+name: Visiteurs du jour
+
+on:
+  workflow_dispatch:
+
+jobs:
+  visiteurs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Détailler les visiteurs depuis minuit (heure de Tunis)
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script: |
+            cd /opt/ferraille
+            echo "======END======"
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              with today as (select * from page_visits where created_at >= date_trunc('day', now() at time zone 'Africa/Tunis') at time zone 'Africa/Tunis')
+              select left(visitor, 6) as v, device,
+                     to_char(min(created_at) at time zone 'Africa/Tunis','HH24:MI') as arrivee,
+                     to_char(max(created_at) at time zone 'Africa/Tunis','HH24:MI') as fin,
+                     count(*) as pages,
+                     coalesce(max(source),'-') as src,
+                     coalesce(max(referrer),'-') as ref,
+                     (array_agg(path order by created_at))[1] as entree,
+                     string_agg(distinct split_part(path,'?',1), ' ' ) as chemins
+              from today group by visitor, device order by min(created_at);" | cut -c1-400 | sed 's/^/out: /'
