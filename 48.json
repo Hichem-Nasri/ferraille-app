@@ -1,0 +1,27 @@
+{
+  "id": 48,
+  "slug": "ecran-208-modele-2023",
+  "title": "Ecran 208 modele 2023",
+  "description": "Ecran 208 modele 2023",
+  "price": 350.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/8d68acbf-18e2-4e14-940b-d5e6081a9b1b.jpg",
+    "/uploads/2026-12/2f8f863c-6ef2-4ee6-a417-67bc7a12be7d.jpg",
+    "/uploads/2026-12/7712d1db-82f1-4680-89e5-6ee9a0718968.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Peugeot",
+      "model": "208"
+    }
+  ],
+  "createdAt": "2026-12-02T16:18:31.342109Z",
+  "sellerId": 50,
+  "sellerName": "Sami Ben ammar",
+  "sellerType": "PARTICULIER"
+}

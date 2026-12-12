@@ -1,0 +1,26 @@
+{
+  "id": 68,
+  "slug": "fusi-droite-301",
+  "title": "Fusi droite 301",
+  "description": "Fusi droite 301",
+  "price": 380.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Fouchana",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/fd563828-8a6b-4820-9266-f62f7b071b6b.jpg",
+    "/uploads/2026-12/a55125d5-4a5a-4f2a-9c83-b3df2c27490d.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Peugeot",
+      "model": "301"
+    }
+  ],
+  "createdAt": "2026-12-09T00:25:49.301604Z",
+  "sellerId": 116,
+  "sellerName": "Jamel",
+  "sellerType": "PARTICULIER"
+}

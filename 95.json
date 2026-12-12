@@ -1,0 +1,28 @@
+{
+  "id": 95,
+  "slug": "volant-bmw",
+  "title": "Volant bmw",
+  "description": "Volant bmw",
+  "price": 1250.000,
+  "negotiable": true,
+  "category": "INTERIEUR",
+  "condition": "BON",
+  "city": "Monastir ouardanine",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/0ee0d470-094c-41ae-9468-4baf0536ee7c.png",
+    "/uploads/2026-12/aa149576-3c14-4497-b9cd-43b3cd3d84bf.png",
+    "/uploads/2026-12/7c95fd4c-75d2-43ac-a547-47e7fcd6798e.jpg",
+    "/uploads/2026-12/28b53c66-f9b1-4fd7-b8e9-37e1edd79c15.png"
+  ],
+  "fits": [
+    {
+      "make": "BMW",
+      "model": "Série 3"
+    }
+  ],
+  "createdAt": "2026-12-10T18:33:51.835842Z",
+  "sellerId": 151,
+  "sellerName": "Oueslati Mohamed",
+  "sellerType": "PRO"
+}

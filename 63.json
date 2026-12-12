@@ -1,0 +1,27 @@
+{
+  "id": 63,
+  "slug": "bazouka-emplifier-800w",
+  "title": "Bazouka emplifier 800w",
+  "description": "Bazouka emplifier 800w",
+  "price": 350.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Ben Arous",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/54523198-cc09-4028-a458-540b5cf6e552.jpg",
+    "/uploads/2026-12/4aa30314-2b16-4c28-9c62-60543b2a0dbc.jpg",
+    "/uploads/2026-12/05a579bf-3cfc-43a0-bd58-425f2ad85edc.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Volkswagen",
+      "model": "Standard"
+    }
+  ],
+  "createdAt": "2026-12-08T17:12:51.297944Z",
+  "sellerId": 110,
+  "sellerName": "Achref",
+  "sellerType": "PRO"
+}

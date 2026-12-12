@@ -1,0 +1,31 @@
+{
+  "id": 43,
+  "slug": "moteur",
+  "title": "Moteur",
+  "description": "pieces / ferraille moteur carrosserie interieur",
+  "price": 2200.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Tozeur",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/c021f36c-1b87-4218-9a07-d4c3e11301c7.jpg",
+    "/uploads/2026-12/2450270f-ee96-4e58-a60d-51a71fde72c6.jpg",
+    "/uploads/2026-12/5a237855-146d-4f54-a5de-34f2f153274f.jpg",
+    "/uploads/2026-12/639cb8f5-7437-4910-9a11-29a5dffd2c98.jpg",
+    "/uploads/2026-12/0db7d6eb-e4a2-49c8-beb7-7177e1d32b4a.jpg",
+    "/uploads/2026-12/cceb5854-a45e-440c-ab7a-359fa94bb8e4.jpg",
+    "/uploads/2026-12/2ab708fe-f766-4a3c-bde9-0d23e5a9331a.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Peugeot",
+      "model": "4"
+    }
+  ],
+  "createdAt": "2026-12-02T00:34:25.182510Z",
+  "sellerId": 40,
+  "sellerName": "Salem Hbaili",
+  "sellerType": "PARTICULIER"
+}

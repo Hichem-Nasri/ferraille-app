@@ -1,0 +1,25 @@
+{
+  "id": 87,
+  "slug": "touareg-r5",
+  "title": "Touareg r5",
+  "description": "Touareg r5",
+  "price": null,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Jendouba",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/c59fe4ed-0e4d-495a-87a8-29c5d649a23d.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Volkswagen",
+      "model": "Touareg"
+    }
+  ],
+  "createdAt": "2026-12-10T12:14:21.179025Z",
+  "sellerId": 139,
+  "sellerName": "Mohamed Abidi",
+  "sellerType": "PARTICULIER"
+}

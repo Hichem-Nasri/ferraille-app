@@ -1,0 +1,26 @@
+{
+  "id": 67,
+  "slug": "tableau-de-bord-kia-rio",
+  "title": "Tableau de bord Kia Rio",
+  "description": "Tableau de bord kia rio et b9",
+  "price": null,
+  "negotiable": true,
+  "category": "INTERIEUR",
+  "condition": "BON",
+  "city": "Sfax",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/32eaa4d1-f051-4500-b21c-eadf1b320659.jpg",
+    "/uploads/2026-12/56cd5751-65bf-4589-8a93-ba21fb789073.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Kia",
+      "model": "Rio"
+    }
+  ],
+  "createdAt": "2026-12-08T21:46:11.390934Z",
+  "sellerId": 115,
+  "sellerName": "Ahmed Abdelkefi",
+  "sellerType": "PRO"
+}

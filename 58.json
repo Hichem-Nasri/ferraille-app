@@ -1,0 +1,25 @@
+{
+  "id": 58,
+  "slug": "cremaillere-renault-symbol",
+  "title": "Crémaillère Renault Symbol",
+  "description": "Crémaillère symbol 1",
+  "price": 250.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Bardo",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/84da72f0-3f98-4204-a0c5-68b7360c2a55.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Renault",
+      "model": "Symbol"
+    }
+  ],
+  "createdAt": "2026-12-08T08:20:27.123450Z",
+  "sellerId": 103,
+  "sellerName": "محمد Belkhiria",
+  "sellerType": "PARTICULIER"
+}

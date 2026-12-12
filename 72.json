@@ -1,0 +1,27 @@
+{
+  "id": 72,
+  "slug": "salon-clio-2-classique-bombe-symbol-1",
+  "title": "Salon clio 2 classique bombé symbol 1",
+  "description": "Salon clio 2 classique bombé symbol 1",
+  "price": 450.000,
+  "negotiable": true,
+  "category": "INTERIEUR",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/10096421-9b66-429e-8147-9d459bf3faee.jpg",
+    "/uploads/2026-12/919137ab-66be-42b4-bb43-27aab63d5a87.jpg",
+    "/uploads/2026-12/543d8d74-7be3-4f0c-b018-f92928a0cd26.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Renault",
+      "model": "Clio"
+    }
+  ],
+  "createdAt": "2026-12-09T14:32:21.971022Z",
+  "sellerId": 121,
+  "sellerName": "Oussama",
+  "sellerType": "PRO"
+}

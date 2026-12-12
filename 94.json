@@ -1,0 +1,28 @@
+{
+  "id": 94,
+  "slug": "moteur-volkswagen-touareg",
+  "title": "Moteur Volkswagen Touareg",
+  "description": "piece moteur touareg r5 2006",
+  "price": 1000.000,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/703e199d-5e06-4711-bfa0-33ec9b0bbd34.jpg",
+    "/uploads/2026-12/09722a0f-38e7-471f-afc3-0d68cedb3e0e.jpg",
+    "/uploads/2026-12/a327d21f-329f-4c06-9e0e-8bb7f43886eb.jpg",
+    "/uploads/2026-12/a333e718-bee9-4078-8e8f-ffb5378ddfea.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Volkswagen",
+      "model": "Touareg"
+    }
+  ],
+  "createdAt": "2026-12-10T18:27:37.208251Z",
+  "sellerId": 150,
+  "sellerName": "sofiane attia",
+  "sellerType": "PARTICULIER"
+}

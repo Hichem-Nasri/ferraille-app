@@ -1,0 +1,26 @@
+{
+  "id": 103,
+  "slug": "portiere-suzuki-swift",
+  "title": "Portière Suzuki Swift",
+  "description": "Porte arrière gauche Suzuki Swift modèle 2023",
+  "price": 300.000,
+  "negotiable": true,
+  "category": "CARROSSERIE",
+  "condition": "BON",
+  "city": "Kelibia",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/a3af7dfb-ffe6-4bc5-af9d-5af3b925f29d.jpg",
+    "/uploads/2026-12/e0e592b4-dd6f-451a-a58b-ef637b86180e.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Suzuki",
+      "model": "Swift"
+    }
+  ],
+  "createdAt": "2026-12-11T14:08:09.152499Z",
+  "sellerId": 163,
+  "sellerName": "Anouer Ben",
+  "sellerType": "PARTICULIER"
+}

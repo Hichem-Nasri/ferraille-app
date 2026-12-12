@@ -1,0 +1,26 @@
+{
+  "id": 89,
+  "slug": "selecteur-de-vitesse-pour-mercedes-a-b",
+  "title": "Selecteur de vitesse pour Mercedes A/B",
+  "description": "Selecteur de vitesse pour Mercedes A/B",
+  "price": 600.000,
+  "negotiable": true,
+  "category": "TRANSMISSION",
+  "condition": "BON",
+  "city": "Sousse",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/737687c4-d889-4ff8-ba64-6151a65ed397.jpg",
+    "/uploads/2026-12/c66f77b5-5451-4359-9d14-fa4e5a4fc935.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Mercedes",
+      "model": "A/B"
+    }
+  ],
+  "createdAt": "2026-12-10T13:29:05.925446Z",
+  "sellerId": 142,
+  "sellerName": "Kadhem H",
+  "sellerType": "PRO"
+}

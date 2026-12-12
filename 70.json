@@ -1,0 +1,25 @@
+{
+  "id": 70,
+  "slug": "moteur-volkswagen-polo",
+  "title": "Moteur Volkswagen Polo",
+  "description": "Moteur polo 5 ess",
+  "price": 430.000,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "Sousse",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/738c3f0e-23be-46f6-8b28-b502035d47eb.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Volkswagen",
+      "model": "Polo"
+    }
+  ],
+  "createdAt": "2026-12-09T07:45:29.384287Z",
+  "sellerId": 118,
+  "sellerName": "Hrz",
+  "sellerType": "PRO"
+}

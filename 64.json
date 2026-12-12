@@ -1,0 +1,27 @@
+{
+  "id": 64,
+  "slug": "kit-demarrage-renaut-dacia",
+  "title": "Kit démarrage renaut dacia",
+  "description": "Kit démarrage renaut dacia",
+  "price": 160.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Ben arous",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/83250e8a-901c-4ad9-9506-18642e903e7b.jpg",
+    "/uploads/2026-12/234b913c-dbb0-464f-9f91-a83a667ef4d6.jpg",
+    "/uploads/2026-12/f3241eb1-1387-4e9c-8db1-235439d63805.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Dacia",
+      "model": "Master"
+    }
+  ],
+  "createdAt": "2026-12-08T17:16:43.224082Z",
+  "sellerId": 110,
+  "sellerName": "Achref",
+  "sellerType": "PRO"
+}

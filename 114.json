@@ -1,0 +1,26 @@
+{
+  "id": 114,
+  "slug": "capteur-accelerateur",
+  "title": "capteur accélérateur",
+  "description": "capteur accélérateur",
+  "price": 300.000,
+  "negotiable": true,
+  "category": "ELECTRICITE",
+  "condition": "BON",
+  "city": "Ben Arous",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/293fee90-963e-4e53-8016-a13c7dfbd484.jpg",
+    "/uploads/2026-12/b1dbddae-8bdf-48c4-bdfd-6178bb12f257.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Renault",
+      "model": "Clio"
+    }
+  ],
+  "createdAt": "2026-12-11T22:41:22.214149Z",
+  "sellerId": 180,
+  "sellerName": "Saber Kanzari",
+  "sellerType": "PARTICULIER"
+}

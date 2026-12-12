@@ -1,0 +1,26 @@
+{
+  "id": 116,
+  "slug": "moteur-toyota-yaris",
+  "title": "Moteur Toyota Yaris",
+  "description": "Moteur toyota yaris",
+  "price": 2000.000,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/a890fb4b-f91f-4fd1-a89e-458a1421f7aa.jpg",
+    "/uploads/2026-12/5f6c0725-f0f6-4a9b-9be1-b2d8053308bb.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Toyota",
+      "model": "Yaris"
+    }
+  ],
+  "createdAt": "2026-12-12T08:11:15.495069Z",
+  "sellerId": 182,
+  "sellerName": "Trabelsi kais",
+  "sellerType": "PRO"
+}

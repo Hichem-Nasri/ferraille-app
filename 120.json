@@ -1,0 +1,26 @@
+{
+  "id": 120,
+  "slug": "megane-4-kadjar",
+  "title": "Mégane 4 kadjar",
+  "description": "Mégane 4 kadjar",
+  "price": 200.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Eljem",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/ab1a8b0d-624e-4d8d-b803-5dfc20a608cf.jpg",
+    "/uploads/2026-12/a7c5478c-da6e-456a-89fb-55bb229b0b01.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Renault",
+      "model": "Mégane"
+    }
+  ],
+  "createdAt": "2026-12-12T09:53:57.339458Z",
+  "sellerId": 186,
+  "sellerName": "Salim vénale",
+  "sellerType": "PARTICULIER"
+}

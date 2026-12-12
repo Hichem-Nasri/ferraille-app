@@ -1,0 +1,25 @@
+{
+  "id": 111,
+  "slug": "ventilateur-peugeot-expert-1",
+  "title": "Ventilateur Peugeot Expert 1",
+  "description": "Ventilateur Peugeot Expert 1",
+  "price": 350.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/87a49fe1-b372-4739-b7d5-12c708cdfc5f.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Peugeot",
+      "model": "Expert"
+    }
+  ],
+  "createdAt": "2026-12-11T21:04:10.168365Z",
+  "sellerId": 177,
+  "sellerName": "Souhail Ben njima",
+  "sellerType": "PARTICULIER"
+}

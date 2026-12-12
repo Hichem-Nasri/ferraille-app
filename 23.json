@@ -1,0 +1,31 @@
+{
+  "id": 23,
+  "slug": "a-vendre-carte-electronique-de-commande-du-calculateur-moteur-12000-klm-bakou",
+  "title": "A vendre Carte électronique de commande du calculateur moteur 12000 klm bakou",
+  "description": "12000 klm baliîp",
+  "price": null,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "NEUF",
+  "city": "Tunis",
+  "oemReference": "23340782",
+  "photos": [
+    "/uploads/2026-11/2603d955-676a-4c4b-b536-fac4e5ba765e.jpg",
+    "/uploads/2026-11/2ea2c8ec-dd48-4dcd-9683-12f4000282d3.jpg",
+    "/uploads/2026-11/dacf22a4-31c2-4897-811c-99c0c0ffb37b.jpg",
+    "/uploads/2026-11/e8bba536-6fb0-46e8-9e83-692adecf2599.jpg",
+    "/uploads/2026-11/4440d3ea-cdd4-4a89-a442-788a74d2368a.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Hyundai",
+      "model": "I20",
+      "yearFrom": 2026,
+      "yearTo": 2026
+    }
+  ],
+  "createdAt": "2026-11-23T18:27:31.689734Z",
+  "sellerId": 9,
+  "sellerName": "Fahmiabidi",
+  "sellerType": "PARTICULIER"
+}

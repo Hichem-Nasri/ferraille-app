@@ -1,0 +1,25 @@
+{
+  "id": 75,
+  "slug": "passat-b-5-5-1-9-tdi-130-ch-tous-pieces-disponibles-98362493",
+  "title": "passat b 5.5 1.9 tdi 130 ch .. tous piéces disponibles .. 98362493",
+  "description": "passat b 5.5 1.9 tdi 130 ch .. tous piéces disponibles .. 98362493",
+  "price": null,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/4811b91e-4ab2-44d0-8012-69a2d6c02449.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Volkswagen",
+      "model": "Passat"
+    }
+  ],
+  "createdAt": "2026-12-09T15:05:06.482345Z",
+  "sellerId": 13,
+  "sellerName": "argoubi auto casse plus",
+  "sellerType": "PARTICULIER"
+}

@@ -1,0 +1,25 @@
+{
+  "id": 110,
+  "slug": "peugeot-405",
+  "title": "Peugeot 405",
+  "description": "Peugeot 405",
+  "price": 100.000,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "Nabeul",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/53d539c3-1b98-46de-ac25-87a5f1d821dc.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Peugeot",
+      "model": "405"
+    }
+  ],
+  "createdAt": "2026-12-11T20:52:19.242669Z",
+  "sellerId": 174,
+  "sellerName": "Wassim",
+  "sellerType": "PRO"
+}

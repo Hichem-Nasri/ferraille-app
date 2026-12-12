@@ -1,0 +1,25 @@
+{
+  "id": 101,
+  "slug": "moteur",
+  "title": "Moteur",
+  "description": "Moteur golf5 en  moyenne état sans démarreur",
+  "price": 700.000,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "Sfax",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/4c78d881-0b8b-4707-88d9-6bde96c9ad96.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Volkswagen",
+      "model": "Golf"
+    }
+  ],
+  "createdAt": "2026-12-11T08:47:50.377853Z",
+  "sellerId": 161,
+  "sellerName": "علي البوحاري",
+  "sellerType": "PARTICULIER"
+}

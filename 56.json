@@ -1,0 +1,28 @@
+{
+  "id": 56,
+  "slug": "feux-arriere-droit-kia-picanto-2019",
+  "title": "Feux arrière droit kia Picanto 2019",
+  "description": "Feux arrière droit kia Picanto 2019",
+  "price": 8.000,
+  "negotiable": true,
+  "category": "ECLAIRAGE",
+  "condition": "BON",
+  "city": "Sousse",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/6ff9ad3b-92db-4921-acc3-80767a963eb9.jpg",
+    "/uploads/2026-12/f25cda4c-3ece-42ba-946f-5d4d3881f63b.jpg",
+    "/uploads/2026-12/f38e689c-d513-4d94-aba3-ef988e09eccf.jpg",
+    "/uploads/2026-12/5da4d949-9b63-43a6-aa68-1a2370b8b948.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Kia",
+      "model": "Picanto"
+    }
+  ],
+  "createdAt": "2026-12-08T05:38:49.110783Z",
+  "sellerId": 102,
+  "sellerName": "Mehdi",
+  "sellerType": "PARTICULIER"
+}

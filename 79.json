@@ -1,0 +1,35 @@
+{
+  "id": 79,
+  "slug": "compresseur-de-climatisation-d-origine-polo-5",
+  "title": "Compresseur de climatisation d'origine - Polo 5",
+  "description": "Compresseur de climatisation automobile Denso (modèle 6SEU14C), portant la référence d'origine du groupe Volkswagen 6Q0 820 803K.\nCaractéristiques:\n• Référence OEM : 6Q0 820 803K (groupe VAG : VW, Audi, Seat, Skoda)\n• Type / Fabricant : Denso 6SEU14C (huile ND-8, réfrigérant R134a)\n• Compatibilités : Selon la référence et le type 6SEU14C, ce compresseur se retrouve notamment sur des modèles comme la VW Polo (9N), Seat Ibiza , Skoda Fabia.",
+  "price": null,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "TRES_BON",
+  "city": "Nabeul",
+  "oemReference": "Réf. OEM : 6Q0 820 803K (groupe VAG : VW, Audi, Seat, Skoda.",
+  "photos": [
+    "/uploads/2026-12/2d019e19-2134-4a0f-93ce-ffb47d7b0b23.jpg",
+    "/uploads/2026-12/f6d6a6c2-9c42-4ee2-af3d-ed2e628ad30c.jpg",
+    "/uploads/2026-12/0e7809b4-c1f5-4524-93d3-e634d4c071a7.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Seat",
+      "model": "Ibiza"
+    },
+    {
+      "make": "Skoda",
+      "model": "Fabia"
+    },
+    {
+      "make": "Audi",
+      "model": "A2"
+    }
+  ],
+  "createdAt": "2026-12-09T20:47:08.093983Z",
+  "sellerId": 123,
+  "sellerName": "MAHER",
+  "sellerType": "PARTICULIER"
+}

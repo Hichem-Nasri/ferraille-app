@@ -1,0 +1,25 @@
+{
+  "id": 54,
+  "slug": "boite-de-vitesses-fiat-punto",
+  "title": "Boîte de vitesses Fiat Punto",
+  "description": "موتور فيات بونتو 1 اسونس.. كامل بالبوات متاعه",
+  "price": 1000.000,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "توزر",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/27e5d6bf-6e9b-4679-a8dd-8a141c8e5cf1.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Fiat",
+      "model": "Punto"
+    }
+  ],
+  "createdAt": "2026-12-07T19:03:07.511074Z",
+  "sellerId": 98,
+  "sellerName": "Abdallah mohamed",
+  "sellerType": "PARTICULIER"
+}

@@ -1,0 +1,25 @@
+{
+  "id": 82,
+  "slug": "pare-chocs-dacia",
+  "title": "Pare-chocs Dacia",
+  "description": "Mcv parechoc arriere dacia",
+  "price": null,
+  "negotiable": true,
+  "category": "CARROSSERIE",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/6ea3ee61-585f-4b37-9e0d-aa7131eaf5f7.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Dacia",
+      "model": "Sandero"
+    }
+  ],
+  "createdAt": "2026-12-10T06:19:07.442885Z",
+  "sellerId": 132,
+  "sellerName": "Abo",
+  "sellerType": "PRO"
+}

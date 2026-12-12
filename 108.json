@@ -1,0 +1,25 @@
+{
+  "id": 108,
+  "slug": "injecteur-kia-rio",
+  "title": "Injecteur Kia Rio",
+  "description": "Pièces moteur kia Rio 2010 (démarreur - alternateur - injecteurs - pompe...)",
+  "price": null,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "Kassrine",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/7b3a0e53-f815-4c00-afa3-4cdbcef8ed2f.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Kia",
+      "model": "Rio"
+    }
+  ],
+  "createdAt": "2026-12-11T20:25:09.370799Z",
+  "sellerId": 173,
+  "sellerName": "Khalil Huusny",
+  "sellerType": "PRO"
+}

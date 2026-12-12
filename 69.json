@@ -1,0 +1,26 @@
+{
+  "id": 69,
+  "slug": "boite-de-vitesses-peugeot-407",
+  "title": "Boîte de vitesses Peugeot 407",
+  "description": "Boite auto 407 2l hdi",
+  "price": 1500.000,
+  "negotiable": true,
+  "category": "TRANSMISSION",
+  "condition": "BON",
+  "city": "Kasserine",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/69fbd5ed-4059-4542-9113-cea079721604.jpg",
+    "/uploads/2026-12/a91e8ac9-86e7-436a-811b-33636c56268b.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Peugeot",
+      "model": "407"
+    }
+  ],
+  "createdAt": "2026-12-09T05:32:56.991490Z",
+  "sellerId": 117,
+  "sellerName": "Nizar",
+  "sellerType": "PARTICULIER"
+}

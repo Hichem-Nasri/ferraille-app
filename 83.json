@@ -1,0 +1,27 @@
+{
+  "id": 83,
+  "slug": "thermostat-mazda-2-2016-neuf-dans-l-emballage",
+  "title": "Thermostat Mazda 2 2016 neuf dans l'emballage",
+  "description": "Thermostat Mazda 2 2016 neuf dans l'emballage",
+  "price": 210.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Sfax",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/26430f67-0fc1-4c9d-a53d-2e69830c94eb.jpg",
+    "/uploads/2026-12/e2915d2e-ac10-4ee8-803f-d1c174d42f4e.jpg",
+    "/uploads/2026-12/2f41738b-f496-4ec8-97c9-88cf655b5ee5.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Ford",
+      "model": "Mazda 2"
+    }
+  ],
+  "createdAt": "2026-12-10T06:43:02.679090Z",
+  "sellerId": 133,
+  "sellerName": "Karim",
+  "sellerType": "PARTICULIER"
+}

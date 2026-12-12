@@ -1,0 +1,28 @@
+{
+  "id": 73,
+  "slug": "bloc-moteur-renault-clio",
+  "title": "Bloc moteur Renault Clio",
+  "description": "Bloc chaufffage clio 2 symbol 1 bombé",
+  "price": 300.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Ben gardene",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/8dd9dadf-6364-4452-89b9-f9e1c82520c0.jpg",
+    "/uploads/2026-12/b521afb6-cb59-4e5c-bbab-4168537ccfdb.jpg",
+    "/uploads/2026-12/be803b40-7e4c-45f2-9195-7a9837033731.jpg",
+    "/uploads/2026-12/6791e5f0-b0ec-4345-922f-f67cda74bd5f.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Renault",
+      "model": "Clio"
+    }
+  ],
+  "createdAt": "2026-12-09T14:35:03.994159Z",
+  "sellerId": 121,
+  "sellerName": "Oussama",
+  "sellerType": "PRO"
+}

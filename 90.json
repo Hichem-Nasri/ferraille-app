@@ -1,0 +1,32 @@
+{
+  "id": 90,
+  "slug": "1-2-tce-4-cylindres",
+  "title": "1.2 tce 4 cylindres",
+  "description": "1.2 tce 4 cylindres",
+  "price": 2500.000,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/a15c4b42-1f31-487b-a31f-a3038c9a41dd.jpg",
+    "/uploads/2026-12/33289db7-16f7-4d10-b727-a9ccaeec7202.jpg",
+    "/uploads/2026-12/760d98aa-7ff5-4ce3-bd0b-69ca51fe1f0e.jpg",
+    "/uploads/2026-12/aa78660e-6206-45eb-850e-f54078f5c370.jpg",
+    "/uploads/2026-12/b1a9ede8-eda3-478d-b3be-af4d55f7e67d.jpg",
+    "/uploads/2026-12/e35bf43c-b138-458d-b84c-568ddd92e8a5.jpg",
+    "/uploads/2026-12/151e0619-c5b6-4833-b62d-85d2331bb7ee.jpg",
+    "/uploads/2026-12/9599e30f-d33f-4614-a6c9-a0743e7f0103.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Dacia",
+      "model": "Duster"
+    }
+  ],
+  "createdAt": "2026-12-10T14:17:02.195948Z",
+  "sellerId": 143,
+  "sellerName": "fawzi",
+  "sellerType": "PARTICULIER"
+}

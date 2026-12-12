@@ -1,0 +1,31 @@
+{
+  "id": 119,
+  "slug": "moteur-peugeot-partner",
+  "title": "Moteur Peugeot Partner",
+  "description": "Moteur partner 1.9 pour pièce",
+  "price": 1300.000,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/f58a3762-2081-4404-a021-e19bc110ab41.jpg",
+    "/uploads/2026-12/8f972ed8-f760-4e52-9d5a-15c9d11a0492.jpg",
+    "/uploads/2026-12/7d76b77f-526c-4d7f-93a9-09c660e73279.jpg",
+    "/uploads/2026-12/f0f9130b-4c33-4d0a-8e55-221be10ac866.jpg",
+    "/uploads/2026-12/7ee7bb82-3add-4cf6-9860-ea84ce5a1b1c.jpg",
+    "/uploads/2026-12/364d9130-4a7d-45c5-aab0-894047022010.jpg",
+    "/uploads/2026-12/52c3d0f2-5d5f-4c1b-b9b0-e9afe5bba5ff.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Peugeot",
+      "model": "Partner"
+    }
+  ],
+  "createdAt": "2026-12-12T08:52:37.400819Z",
+  "sellerId": 184,
+  "sellerName": "Adel",
+  "sellerType": "PARTICULIER"
+}

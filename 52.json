@@ -1,0 +1,30 @@
+{
+  "id": 52,
+  "slug": "feux-et-clignotants-audi-80-b2-b4",
+  "title": "Feux et clignotants Audi 80 (B2 / B4)",
+  "description": "Feux et clignotants – Audi 80 (B2 / B4) • Pièces disponibles et tarifs : \t1. Feu clignotant avant droit (Orange) – Audi 80 B2 : 20 DT \t2. Fe",
+  "price": 20.000,
+  "negotiable": true,
+  "category": "ECLAIRAGE",
+  "condition": "BON",
+  "city": "Ariana, Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/97e43db6-21ac-4d74-a655-724c43205976.jpg",
+    "/uploads/2026-12/b8962cb2-43f3-4ea5-b4b3-795eb5db5fca.jpg",
+    "/uploads/2026-12/c1136e80-92af-416e-b61a-c11c168ff786.jpg",
+    "/uploads/2026-12/35c9fdbd-675e-4eb0-9ddb-b710015779dc.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Audi",
+      "model": "80",
+      "yearFrom": 1978,
+      "yearTo": 1995
+    }
+  ],
+  "createdAt": "2026-12-05T11:17:13.983124Z",
+  "sellerId": 88,
+  "sellerName": "MTB",
+  "sellerType": "PARTICULIER"
+}

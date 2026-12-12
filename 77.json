@@ -1,0 +1,25 @@
+{
+  "id": 77,
+  "slug": "moteur",
+  "title": "Moteur",
+  "description": "Moteur b9 Pour pièce",
+  "price": null,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "Douz",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/ba6f1291-1ef2-4ae6-b25d-22dd8c6d071f.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Citroën",
+      "model": "Berlingo"
+    }
+  ],
+  "createdAt": "2026-12-09T17:38:00.625317Z",
+  "sellerId": 125,
+  "sellerName": "Abdallah Ben Mohamed",
+  "sellerType": "PARTICULIER"
+}

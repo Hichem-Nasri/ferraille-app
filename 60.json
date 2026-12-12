@@ -1,0 +1,32 @@
+{
+  "id": 60,
+  "slug": "moteur-nissan-qashqai",
+  "title": "Moteur Nissan Qashqai",
+  "description": "Moteur TCE 1.2 pour Mégane 4 nissan Qashqai",
+  "price": 1111.000,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "Ariana Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/a1fa1647-59fc-478f-a1bc-923f973bf853.jpg",
+    "/uploads/2026-12/226e60de-57a9-4e7a-8828-b0072557e22e.jpg",
+    "/uploads/2026-12/c33d73bf-9280-428a-aa7c-4d03aff7ca71.jpg",
+    "/uploads/2026-12/419e5231-e8aa-493d-8b06-550b2e594734.jpg",
+    "/uploads/2026-12/afee413b-4e2d-448e-9f65-c20cae4975aa.jpg",
+    "/uploads/2026-12/932596a3-603e-410e-9d2f-5d5e94ad6049.jpg",
+    "/uploads/2026-12/5a08da94-5259-45a1-96a1-3888a32538d1.jpg",
+    "/uploads/2026-12/c22c0466-31b0-44d5-8efb-57be00eadac0.png"
+  ],
+  "fits": [
+    {
+      "make": "Nissan",
+      "model": "Qashqai"
+    }
+  ],
+  "createdAt": "2026-12-08T08:59:51.560531Z",
+  "sellerId": 105,
+  "sellerName": "Aziz",
+  "sellerType": "PARTICULIER"
+}

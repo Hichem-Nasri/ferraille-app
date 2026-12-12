@@ -1,0 +1,25 @@
+{
+  "id": 105,
+  "slug": "boite-de-vitesses-isuzu",
+  "title": "Boîte de vitesses Isuzu",
+  "description": "Boite de vitesse isuzu tfr 10 cheveux",
+  "price": null,
+  "negotiable": true,
+  "category": "TRANSMISSION",
+  "condition": "BON",
+  "city": "Kalaat el andalous ariana",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/c80d0477-f786-4956-92c2-0141c219fbf1.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Isuzu",
+      "model": "Tfr"
+    }
+  ],
+  "createdAt": "2026-12-11T17:49:30.002866Z",
+  "sellerId": 167,
+  "sellerName": "Wassim Ben Youssef",
+  "sellerType": "PRO"
+}

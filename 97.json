@@ -1,0 +1,25 @@
+{
+  "id": 97,
+  "slug": "pompe-a-eau-golf-7-1-0-tsi",
+  "title": "Pompe a eau golf 7- 1.0 TSI",
+  "description": "Pompe a eau golf 7- 1.0 TSI",
+  "price": 220.000,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/afc477a9-32c8-439b-b50a-9cd9f9a6fba6.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Volkswagen",
+      "model": "Golf"
+    }
+  ],
+  "createdAt": "2026-12-10T21:13:06.146221Z",
+  "sellerId": 155,
+  "sellerName": "Aymen",
+  "sellerType": "PRO"
+}

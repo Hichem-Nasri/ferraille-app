@@ -1,0 +1,25 @@
+{
+  "id": 104,
+  "slug": "2-feu-avant-golf-4-prix-350-dt",
+  "title": "2 feu avant golf 4 prix 350 dt",
+  "description": "2 feu avant golf 4 prix 350 dt",
+  "price": 350.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "medenine",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/aaa95823-f529-400f-a29d-c80459a699ba.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Volkswagen",
+      "model": "Golf"
+    }
+  ],
+  "createdAt": "2026-12-11T15:02:03.940448Z",
+  "sellerId": 165,
+  "sellerName": "Saif eddine Ounissi",
+  "sellerType": "PARTICULIER"
+}

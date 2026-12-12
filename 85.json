@@ -1,0 +1,26 @@
+{
+  "id": 85,
+  "slug": "",
+  "title": "موجود بإذن الله ، الأضواء الأمامية و الخلفية لسيارة تويوتا كورولا ترسيل",
+  "description": "موجود بإذن الله ، الأضواء الأمامية و الخلفية لسيارة تويوتا كورولا ترسيل",
+  "price": 100.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "gafsa",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/9a05c7a5-8229-4e27-b77e-db2bbb95e46e.jpg",
+    "/uploads/2026-12/5cedd9f9-7f5b-44ef-944e-43607e1e8215.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Toyota",
+      "model": "tercel"
+    }
+  ],
+  "createdAt": "2026-12-10T08:58:46.246324Z",
+  "sellerId": 134,
+  "sellerName": "islem jrad",
+  "sellerType": "PRO"
+}

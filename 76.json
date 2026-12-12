@@ -1,0 +1,25 @@
+{
+  "id": 76,
+  "slug": "faisceau-electrique-pour-dacia",
+  "title": "Faisceau électrique pour dacia",
+  "description": "Faisceau électrique pour dacia",
+  "price": null,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "Bizerte",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/3149c732-6916-4f18-94b8-5607b7d398bd.webp"
+  ],
+  "fits": [
+    {
+      "make": "Dacia",
+      "model": "Logan"
+    }
+  ],
+  "createdAt": "2026-12-09T16:53:23.438284Z",
+  "sellerId": 124,
+  "sellerName": "Chafik Trabelsi",
+  "sellerType": "PRO"
+}

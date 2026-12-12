@@ -1,0 +1,32 @@
+{
+  "id": 106,
+  "slug": "moteur-peugeot-expert",
+  "title": "Moteur Peugeot Expert",
+  "description": "Piece pour moteur 2l hdi jumpy expert",
+  "price": 650.000,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/9d7e7260-f301-4b9a-aa16-bc89a92e7f67.jpg",
+    "/uploads/2026-12/c0623322-66a0-4119-b7d8-3e7bb35f7f7d.jpg",
+    "/uploads/2026-12/fcd9985c-ef9f-42df-ab17-4ffc165b822c.jpg",
+    "/uploads/2026-12/a59d40e7-78a4-4a54-9095-6ff623d63c11.jpg",
+    "/uploads/2026-12/b31ada59-5f13-4f50-b4fc-0a1549ca0a87.jpg",
+    "/uploads/2026-12/d420c37a-d647-4ae9-91a5-4d6f20cbd2d8.jpg",
+    "/uploads/2026-12/6520fdbe-4d41-4063-9eea-059c35bbfcc4.jpg",
+    "/uploads/2026-12/5c43d5ef-1d76-4093-949f-831345999fc9.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Peugeot",
+      "model": "Expert"
+    }
+  ],
+  "createdAt": "2026-12-11T19:32:04.959946Z",
+  "sellerId": 169,
+  "sellerName": "Med",
+  "sellerType": "PARTICULIER"
+}

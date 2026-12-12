@@ -1,0 +1,26 @@
+{
+  "id": 107,
+  "slug": "feu-arriere-bmw",
+  "title": "Feu arrière BMW",
+  "description": "Stop arrière bmw f30 kémil",
+  "price": 130.000,
+  "negotiable": true,
+  "category": "ECLAIRAGE",
+  "condition": "BON",
+  "city": "Mannouba",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/a99c364d-198b-42a6-b26b-24591c283670.jpg",
+    "/uploads/2026-12/3e10d965-1169-4c66-9f0d-9afaa6ed96f1.jpg"
+  ],
+  "fits": [
+    {
+      "make": "BMW",
+      "model": "Serie 3"
+    }
+  ],
+  "createdAt": "2026-12-11T20:09:16.377967Z",
+  "sellerId": 172,
+  "sellerName": "Hassen",
+  "sellerType": "PARTICULIER"
+}

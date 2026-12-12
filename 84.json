@@ -1,0 +1,27 @@
+{
+  "id": 84,
+  "slug": "moteur",
+  "title": "Moteur",
+  "description": "Calculateur moteur Mazda2 2016",
+  "price": 490.000,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "Sfax",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/4ef20699-cc41-45c8-8d7c-29c8225596f6.jpg",
+    "/uploads/2026-12/2c2793ba-c5e5-4090-a8f4-947b9b02b629.jpg",
+    "/uploads/2026-12/a68d79c3-4536-4a49-90a6-9cb3caf8b275.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Ford",
+      "model": "Mazda 2 2016 Sedan"
+    }
+  ],
+  "createdAt": "2026-12-10T06:54:26.698312Z",
+  "sellerId": 133,
+  "sellerName": "Karim",
+  "sellerType": "PARTICULIER"
+}

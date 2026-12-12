@@ -1,0 +1,26 @@
+{
+  "id": 109,
+  "slug": "gol",
+  "title": "Gol",
+  "description": "Gol",
+  "price": 120.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Nabeul",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/3e1e2cdd-7b47-4d0c-b842-c84aa19ae140.png",
+    "/uploads/2026-12/6e31fe2c-0ba8-444b-88ad-3397431d81f7.png"
+  ],
+  "fits": [
+    {
+      "make": "Volkswagen",
+      "model": "Golf"
+    }
+  ],
+  "createdAt": "2026-12-11T20:49:58.120321Z",
+  "sellerId": 174,
+  "sellerName": "Wassim",
+  "sellerType": "PRO"
+}

@@ -1,0 +1,25 @@
+{
+  "id": 100,
+  "slug": "moteur-bmw",
+  "title": "Moteur BMW",
+  "description": "Piece moteur n45 bmw lkl",
+  "price": null,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "Sousse",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/7141111a-9880-42bd-8fed-545a48fb0b9b.jpg"
+  ],
+  "fits": [
+    {
+      "make": "BMW",
+      "model": "Série 1"
+    }
+  ],
+  "createdAt": "2026-12-10T22:55:50.763991Z",
+  "sellerId": 159,
+  "sellerName": "Malem",
+  "sellerType": "PARTICULIER"
+}

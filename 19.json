@@ -1,0 +1,28 @@
+{
+  "id": 19,
+  "slug": "kit-accessoires-clk-200-kompressor",
+  "title": "Kit accessoires clk 200 kompressor",
+  "description": "Kit accessoires complet pour Mercedes clk 200 kompressor ",
+  "price": 230.000,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "NEUF",
+  "city": "Tunis",
+  "oemReference": null,
+  "photos": [
+    "/uploads/2026-11/6b916b70-ab2a-4b5e-b706-3e1dd987b9e8.jpg",
+    "/uploads/2026-11/370b9a56-c679-4e21-a900-e806304ead5f.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Mercedes",
+      "model": "CLK 200",
+      "yearFrom": 2002,
+      "yearTo": 2004
+    }
+  ],
+  "createdAt": "2026-11-22T14:54:38.529233Z",
+  "sellerId": 5,
+  "sellerName": "Landolsi",
+  "sellerType": "PARTICULIER"
+}

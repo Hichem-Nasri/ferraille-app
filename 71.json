@@ -1,0 +1,27 @@
+{
+  "id": 71,
+  "slug": "pompe-assistee-electrique-pour-dacia-dokker",
+  "title": "Pompe assistée électrique pour dacia dokker",
+  "description": "Pompe assistée électrique pour dacia dokker",
+  "price": null,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/f4139acf-08a8-49a6-b130-b6e4654ee06c.jpg",
+    "/uploads/2026-12/cb4ae395-b181-4890-8119-abfbe74eb921.jpg",
+    "/uploads/2026-12/eb9d3857-833c-426f-be14-f29e50c52c08.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Dacia",
+      "model": "Dokker"
+    }
+  ],
+  "createdAt": "2026-12-09T11:41:41.864155Z",
+  "sellerId": 119,
+  "sellerName": "Malek bouzaien",
+  "sellerType": "PRO"
+}

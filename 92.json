@@ -1,0 +1,25 @@
+{
+  "id": 92,
+  "slug": "pompe-assistee-polo-golf",
+  "title": "Pompe assistée polo/ golf",
+  "description": "Pompe assistée polo/ golf",
+  "price": 300.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Sousse",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/bd433ab9-1daa-4143-9a4c-d6fa915a01e6.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Volkswagen",
+      "model": "Golf"
+    }
+  ],
+  "createdAt": "2026-12-10T17:11:26.362327Z",
+  "sellerId": 147,
+  "sellerName": "Foued",
+  "sellerType": "PARTICULIER"
+}

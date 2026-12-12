@@ -1,0 +1,28 @@
+{
+  "id": 102,
+  "slug": "masque-avant-audi-a3-2013",
+  "title": "Masque avant Audi A3 2013",
+  "description": "Masque avant Audi A3 2013",
+  "price": null,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Sousse",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/4f263719-bdf5-4dfc-9b78-c09d81a3366b.jpg",
+    "/uploads/2026-12/c47958b0-9709-4d44-8cf2-6d3f42266c36.jpg",
+    "/uploads/2026-12/d4c2f397-8d2f-438d-bbc0-505174854df3.jpg",
+    "/uploads/2026-12/1875a1f6-8190-451b-8384-73046250ea98.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Audi",
+      "model": "A3"
+    }
+  ],
+  "createdAt": "2026-12-11T13:16:35.546875Z",
+  "sellerId": 162,
+  "sellerName": "Anwer Jlassi",
+  "sellerType": "PARTICULIER"
+}

@@ -1,0 +1,25 @@
+{
+  "id": 65,
+  "slug": "installation-gaz-vu",
+  "title": "Installation gaz vu",
+  "description": "Installation gaz vu",
+  "price": 220.000,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "Ben arous",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/289a022c-ca2c-431f-9680-6496febe6ebb.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Volkswagen",
+      "model": "Master"
+    }
+  ],
+  "createdAt": "2026-12-08T17:19:01.504245Z",
+  "sellerId": 110,
+  "sellerName": "Achref",
+  "sellerType": "PRO"
+}

@@ -1,0 +1,33 @@
+{
+  "id": 7,
+  "slug": "jantes-avec-pneus-montes",
+  "title": "Jantes avec pneus montés",
+  "description": "Pneus 205/55 R16 à 60 %, montés et équilibrés.",
+  "price": 650.000,
+  "negotiable": true,
+  "category": "JANTES_PNEUS",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": null,
+  "photos": [
+    "https://images.pexels.com/photos/34357287/pexels-photo-34357287.jpeg?auto=compress&cs=tinysrgb&w=900"
+  ],
+  "fits": [
+    {
+      "make": "Kia",
+      "model": "Cerato",
+      "yearFrom": 2013,
+      "yearTo": 2018
+    },
+    {
+      "make": "Hyundai",
+      "model": "Elantra",
+      "yearFrom": 2011,
+      "yearTo": 2016
+    }
+  ],
+  "createdAt": "2026-11-22T14:45:05.882197Z",
+  "sellerId": 4,
+  "sellerName": "Hichem Nasri",
+  "sellerType": "PARTICULIER"
+}

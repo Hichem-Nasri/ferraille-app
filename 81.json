@@ -1,0 +1,25 @@
+{
+  "id": 81,
+  "slug": "bte-polo-6-essence-double-arbre-a-cames-en-tres-bonne-etat",
+  "title": "Bte polo 6 essence double arbre à cames en tres bonne état",
+  "description": "Bte polo 6 essence double arbre à cames en tres bonne état",
+  "price": null,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/3f639bae-0b01-4d67-bc05-9f3aaea4a4db.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Volkswagen",
+      "model": "Polo"
+    }
+  ],
+  "createdAt": "2026-12-10T05:44:40.525130Z",
+  "sellerId": 131,
+  "sellerName": "X",
+  "sellerType": "PARTICULIER"
+}

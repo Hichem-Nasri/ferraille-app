@@ -1,0 +1,32 @@
+{
+  "id": 51,
+  "slug": "radio-avec-cd-kia-cerato-2018-neuf-et-d-origine",
+  "title": "Radio avec cd kia cerato 2018 neuf et d'origine",
+  "description": "Radio avec cd kia cerato 2018 neuf et d'origine",
+  "price": 350.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/33b1b8e1-adbe-4cbf-b71a-0023b9a84c02.jpg",
+    "/uploads/2026-12/39c69f72-b725-45a4-aee0-35b881147e45.jpg",
+    "/uploads/2026-12/d6b089b7-4c21-4942-954a-bda33dd9abe1.jpg",
+    "/uploads/2026-12/ed49faa0-6c37-4753-bb46-4a945adbcf2c.jpg",
+    "/uploads/2026-12/2709640a-9942-41b5-9ef1-05094ab1d6d4.jpg",
+    "/uploads/2026-12/34e044c4-ad68-4bd1-b315-645fb1c4792a.jpg",
+    "/uploads/2026-12/c515a4ef-ee59-4c17-bb8b-a5c9f1e93669.jpg",
+    "/uploads/2026-12/bc58ec59-2d0f-4020-9b48-09a060f20222.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Kia",
+      "model": "Cerato"
+    }
+  ],
+  "createdAt": "2026-12-03T21:12:26.384239Z",
+  "sellerId": 75,
+  "sellerName": "منصف تليلي",
+  "sellerType": "PARTICULIER"
+}

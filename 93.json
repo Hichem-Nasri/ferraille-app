@@ -1,0 +1,30 @@
+{
+  "id": 93,
+  "slug": "moteur-volkswagen-polo",
+  "title": "Moteur Volkswagen Polo",
+  "description": "Moteur polo 5 essence",
+  "price": null,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "Manouba",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/2abb79c1-d234-4836-8861-85b0521c506d.jpg",
+    "/uploads/2026-12/96371bf6-1000-470c-a8cc-85f94b2bcad5.jpg",
+    "/uploads/2026-12/3f2ffad3-1dca-4435-9f32-561e2fc1a35e.jpg",
+    "/uploads/2026-12/56cf4a6b-3ae3-4cfe-833d-4a620d773a8d.jpg",
+    "/uploads/2026-12/6d636245-bf0a-497d-a29f-2d5b84344752.jpg",
+    "/uploads/2026-12/1c35c179-0982-43a9-aaa0-5692eb9fed49.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Volkswagen",
+      "model": "Polo"
+    }
+  ],
+  "createdAt": "2026-12-10T17:38:44.123998Z",
+  "sellerId": 148,
+  "sellerName": "Mohamedali Nouioui",
+  "sellerType": "PRO"
+}

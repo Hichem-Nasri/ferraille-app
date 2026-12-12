@@ -1,0 +1,26 @@
+{
+  "id": 61,
+  "slug": "tce-0-9",
+  "title": "Tce 0.9",
+  "description": "Tce 0.9",
+  "price": 450.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Nabeul",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/5f621298-25f8-4591-a7b1-29f6929cf2c5.png",
+    "/uploads/2026-12/360326ef-dbe7-4c32-ab6e-7eedd12fce53.png"
+  ],
+  "fits": [
+    {
+      "make": "Renault",
+      "model": "Clio"
+    }
+  ],
+  "createdAt": "2026-12-08T10:26:47.802580Z",
+  "sellerId": 106,
+  "sellerName": "Matlouthi Abdelkader",
+  "sellerType": "PARTICULIER"
+}

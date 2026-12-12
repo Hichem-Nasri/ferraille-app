@@ -1,0 +1,28 @@
+{
+  "id": 20,
+  "slug": "moteur-clk-200",
+  "title": "Moteur clk 200",
+  "description": "Moteur clk 200",
+  "price": 2300.000,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "TRES_BON",
+  "city": "Ben Arous",
+  "oemReference": null,
+  "photos": [
+    "/uploads/2026-11/c41b64e8-0bad-4198-ae2e-db9fb22fb37a.jpg",
+    "/uploads/2026-11/59de0cfa-fe57-4abe-bfd9-d2009bcf9b44.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Mercedes",
+      "model": "CLK 200",
+      "yearFrom": 2004,
+      "yearTo": 2009
+    }
+  ],
+  "createdAt": "2026-11-22T20:20:20.707750Z",
+  "sellerId": 6,
+  "sellerName": "Nasri",
+  "sellerType": "PARTICULIER"
+}

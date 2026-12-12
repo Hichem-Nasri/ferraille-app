@@ -1,0 +1,26 @@
+{
+  "id": 98,
+  "slug": "boite-de-vitesses",
+  "title": "Boîte de vitesses",
+  "description": "Boite vitesse avec embrayage",
+  "price": 450.000,
+  "negotiable": true,
+  "category": "TRANSMISSION",
+  "condition": "BON",
+  "city": "Nabeul",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/e8867a08-889b-4ee6-9c2b-0ba793ff31af.jpg",
+    "/uploads/2026-12/f437e1b8-3b82-4a6d-a3da-d86e7c68b005.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Opel",
+      "model": "Astra"
+    }
+  ],
+  "createdAt": "2026-12-10T21:35:26.762764Z",
+  "sellerId": 157,
+  "sellerName": "Moez Boussaa",
+  "sellerType": "PARTICULIER"
+}

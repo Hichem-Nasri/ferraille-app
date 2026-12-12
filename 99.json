@@ -1,0 +1,25 @@
+{
+  "id": 99,
+  "slug": "boite-vitesse-206-bobine-d-allumage-collecteur-d-admission-corps-papillon-compre",
+  "title": "Boîte vitesse 206 /Bobine d'allumage/collecteur d'admission/corps papillon/ compresseur climatisation",
+  "description": "Boîte vitesse 206 /Bobine d'allumage/collecteur d'admission/corps papillon/ compresseur climatisation",
+  "price": null,
+  "negotiable": true,
+  "category": "TRANSMISSION",
+  "condition": "BON",
+  "city": "Bouargoub/nabeul",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/29483f08-b3ac-47ef-b316-5e822236bd71.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Peugeot",
+      "model": "206"
+    }
+  ],
+  "createdAt": "2026-12-10T22:42:13.339232Z",
+  "sellerId": 158,
+  "sellerName": "Abdelbasset",
+  "sellerType": "PRO"
+}

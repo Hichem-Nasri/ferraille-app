@@ -1,0 +1,25 @@
+{
+  "id": 66,
+  "slug": "pare-chocs",
+  "title": "Pare-chocs",
+  "description": "Pare-chocs arrière Gelly GC6",
+  "price": null,
+  "negotiable": true,
+  "category": "CARROSSERIE",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/1d14b5b2-5315-4e79-adca-f8b0718774c7.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Chery",
+      "model": "GC6"
+    }
+  ],
+  "createdAt": "2026-12-08T19:07:10.987685Z",
+  "sellerId": 111,
+  "sellerName": "Anis Ammar",
+  "sellerType": "PARTICULIER"
+}

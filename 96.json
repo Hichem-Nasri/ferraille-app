@@ -1,0 +1,30 @@
+{
+  "id": 96,
+  "slug": "piece-ford-fiesta-2015",
+  "title": "Piéce ford fiesta 2015",
+  "description": "Piéce ford fiesta 2015",
+  "price": null,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Beja",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/444d4f6c-3851-43fa-abc9-7b290ccc4d5c.jpg",
+    "/uploads/2026-12/3c66c86a-36d7-47a8-8061-3510924c1f6c.jpg",
+    "/uploads/2026-12/b504184f-aa54-45c3-9058-d7a4929622f3.jpg",
+    "/uploads/2026-12/27c6e87d-09c8-494f-b3b2-cb3aabdc62d0.jpg",
+    "/uploads/2026-12/13bf7eac-00e4-4f3e-8b1d-42dc77ce3573.jpg",
+    "/uploads/2026-12/8adbd104-6ab4-4586-a5e0-c29df3c5c856.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Ford",
+      "model": "Fiesta"
+    }
+  ],
+  "createdAt": "2026-12-10T18:47:20.910802Z",
+  "sellerId": 152,
+  "sellerName": "CHOUIHDI AKRAM",
+  "sellerType": "PARTICULIER"
+}

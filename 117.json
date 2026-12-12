@@ -1,0 +1,27 @@
+{
+  "id": 117,
+  "slug": "tous-les-pieces-toyota-corolla-2002-a-2006",
+  "title": "Tous les pièces toyota corolla 2002 a 2006",
+  "description": "Tous les pièces toyota corolla 2002 a 2006",
+  "price": null,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/7c993728-ec4c-4638-8318-b487bb60a5d8.jpg",
+    "/uploads/2026-12/1b2874e2-dad7-462c-a9c1-33612a9a4a90.jpg",
+    "/uploads/2026-12/a82f69a2-8476-4880-802d-67a8f79c6417.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Toyota",
+      "model": "Corolla"
+    }
+  ],
+  "createdAt": "2026-12-12T08:14:23.307954Z",
+  "sellerId": 182,
+  "sellerName": "Trabelsi kais",
+  "sellerType": "PRO"
+}

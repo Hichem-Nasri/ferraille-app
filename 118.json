@@ -1,0 +1,25 @@
+{
+  "id": 118,
+  "slug": "turbo-bmw",
+  "title": "Turbo BMW",
+  "description": "Pièces d'origine Bmw, en très bon état de fonctionnement. Calculateur Moteur+ Turbo + Tuyauterie air et eau Moteur Bmw N20B20A  Photo réel 1",
+  "price": null,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/15b7581a-3cf7-4ce5-950a-a7071c466fd9.jpg"
+  ],
+  "fits": [
+    {
+      "make": "BMW",
+      "model": "X3"
+    }
+  ],
+  "createdAt": "2026-12-12T08:34:39.180222Z",
+  "sellerId": 183,
+  "sellerName": "Aziz",
+  "sellerType": "PARTICULIER"
+}

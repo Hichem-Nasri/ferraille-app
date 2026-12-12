@@ -1,0 +1,25 @@
+{
+  "id": 113,
+  "slug": "clio",
+  "title": "Clio",
+  "description": "Clio",
+  "price": 500.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/56c6332a-938b-4609-ba80-cdd5c39dc60a.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Renault",
+      "model": "Clio"
+    }
+  ],
+  "createdAt": "2026-12-11T21:52:50.965663Z",
+  "sellerId": 178,
+  "sellerName": "Achref jbeli",
+  "sellerType": "PARTICULIER"
+}

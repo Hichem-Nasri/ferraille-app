@@ -1,0 +1,32 @@
+{
+  "id": 91,
+  "slug": "capot",
+  "title": "Capot",
+  "description": "Fnar capot",
+  "price": null,
+  "negotiable": true,
+  "category": "CARROSSERIE",
+  "condition": "BON",
+  "city": "Djerba tunisie",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/615ab3b5-fce5-40b7-b08c-cc9387cc1afa.jpg",
+    "/uploads/2026-12/bc951d09-3a02-4ddf-83a3-9b3b492b3751.jpg",
+    "/uploads/2026-12/9c6da85a-2fda-4b38-be04-165427bafafc.jpg",
+    "/uploads/2026-12/0077e6f4-170d-47e4-aa02-406ec5e68ef0.jpg",
+    "/uploads/2026-12/e243b1e0-40ee-48de-8a32-822a783e42f0.jpg",
+    "/uploads/2026-12/94a52314-c292-4ea6-8982-70dd33a3a729.jpg",
+    "/uploads/2026-12/492e1cd9-2a06-4271-ac16-46f0215ca149.jpg",
+    "/uploads/2026-12/4e698f24-aaca-4a9b-b4ae-d9b080994875.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Suzuki",
+      "model": "Swift"
+    }
+  ],
+  "createdAt": "2026-12-10T15:19:56.578359Z",
+  "sellerId": 146,
+  "sellerName": "Mourad Harrazi",
+  "sellerType": "PRO"
+}

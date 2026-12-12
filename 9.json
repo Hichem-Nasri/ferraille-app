@@ -1,0 +1,27 @@
+{
+  "id": 9,
+  "slug": "feu-arriere-led-droit",
+  "title": "Feu arrière LED droit",
+  "description": "Feu complet avec platine, toutes les LED fonctionnent. Fixations intactes.",
+  "price": 190.000,
+  "negotiable": true,
+  "category": "ECLAIRAGE",
+  "condition": "TRES_BON",
+  "city": "Tunis",
+  "oemReference": null,
+  "photos": [
+    "https://images.pexels.com/photos/31471862/pexels-photo-31471862.jpeg?auto=compress&cs=tinysrgb&w=900"
+  ],
+  "fits": [
+    {
+      "make": "Hyundai",
+      "model": "Tucson",
+      "yearFrom": 2015,
+      "yearTo": 2020
+    }
+  ],
+  "createdAt": "2026-11-22T14:45:05.885888Z",
+  "sellerId": 4,
+  "sellerName": "Hichem Nasri",
+  "sellerType": "PARTICULIER"
+}

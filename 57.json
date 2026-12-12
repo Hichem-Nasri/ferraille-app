@@ -1,0 +1,27 @@
+{
+  "id": 57,
+  "slug": "pompe-assistee-clio-bombe",
+  "title": "Pompe assistée clio bombé",
+  "description": "Pompe assistée clio bombé",
+  "price": 280.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Bardo",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/a37d3e7b-122c-4fb3-aedd-b90820e8ef77.jpg",
+    "/uploads/2026-12/e1ec0a74-5499-4164-9af3-f876826dcd1a.jpg",
+    "/uploads/2026-12/26f0f2ef-bf66-4bba-a176-a29b63fa96e8.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Renault",
+      "model": "Clio"
+    }
+  ],
+  "createdAt": "2026-12-08T07:50:37.067150Z",
+  "sellerId": 103,
+  "sellerName": "محمد Belkhiria",
+  "sellerType": "PARTICULIER"
+}

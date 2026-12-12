@@ -1,0 +1,26 @@
+{
+  "id": 115,
+  "slug": "portiere-mercedes-classe-a",
+  "title": "Portière Mercedes Classe A",
+  "description": "🚗 À vendre : pièces de carrosserie Mercedes Classe A 170 CDI (W168)  • 4 portes : 2 avant et 2 arrière • 1 capot • 1 lunette arrière (vitre",
+  "price": 111.000,
+  "negotiable": true,
+  "category": "CARROSSERIE",
+  "condition": "BON",
+  "city": "Sousse",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/24ccd34b-3285-46be-83da-133f451e8102.jpg",
+    "/uploads/2026-12/97a5d6bf-6679-4fc9-84ed-5fbf467c350d.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Mercedes",
+      "model": "Classe A"
+    }
+  ],
+  "createdAt": "2026-12-12T06:11:08.839099Z",
+  "sellerId": 181,
+  "sellerName": "Tawfik Dhahri",
+  "sellerType": "PARTICULIER"
+}

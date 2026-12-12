@@ -1,0 +1,27 @@
+{
+  "id": 59,
+  "slug": "moteur",
+  "title": "Moteur",
+  "description": "Moteur vm 4 cylindres",
+  "price": 2500.000,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "Siliana bouarada",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/3dafffea-cad6-4692-a4ea-edfabaddf8fd.jpg",
+    "/uploads/2026-12/d41346e6-edd3-4d20-be38-603d693f214f.jpg",
+    "/uploads/2026-12/7b1c358a-24da-4bb5-8127-5aee35104014.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Toyota",
+      "model": "J"
+    }
+  ],
+  "createdAt": "2026-12-08T08:33:30.488475Z",
+  "sellerId": 104,
+  "sellerName": "Maher",
+  "sellerType": "PARTICULIER"
+}

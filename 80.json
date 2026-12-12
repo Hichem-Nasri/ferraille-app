@@ -1,0 +1,26 @@
+{
+  "id": 80,
+  "slug": "boite-de-vitesses",
+  "title": "Boîte de vitesses",
+  "description": "Boite vitesse",
+  "price": 200.000,
+  "negotiable": true,
+  "category": "TRANSMISSION",
+  "condition": "BON",
+  "city": "Bizerte",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/538f9cec-d3d8-4083-86d1-2faad2fac3c9.jpg",
+    "/uploads/2026-12/767a2635-f4ec-4609-9202-14bb91eab04e.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Opel",
+      "model": "Corsa"
+    }
+  ],
+  "createdAt": "2026-12-10T01:49:12.510686Z",
+  "sellerId": 128,
+  "sellerName": "Mehdi",
+  "sellerType": "PARTICULIER"
+}

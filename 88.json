@@ -1,0 +1,28 @@
+{
+  "id": 88,
+  "slug": "golf-6-w-megane-1-4-essence",
+  "title": "Golf 6 w megane 1.4 essence",
+  "description": "Golf 6 w megane 1.4 essence",
+  "price": null,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Gafsa",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/0ff92fb7-1dc4-441c-9969-26cb8f647c71.jpg",
+    "/uploads/2026-12/dffd012d-3ef1-42ff-a6d1-11a7454aae13.jpg",
+    "/uploads/2026-12/b8e16bdd-dcff-4e9e-aeae-0509e17a4490.jpg",
+    "/uploads/2026-12/11f02b69-f083-4c3c-84cb-43dfd775468f.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Renault",
+      "model": "Megane"
+    }
+  ],
+  "createdAt": "2026-12-10T12:44:19.983310Z",
+  "sellerId": 140,
+  "sellerName": "Heni Bouzaienne",
+  "sellerType": "PRO"
+}

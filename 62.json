@@ -1,0 +1,26 @@
+{
+  "id": 62,
+  "slug": "climatic-golf-7-volkswagen-golf7",
+  "title": "Climatic golf 7 Volkswagen Golf7",
+  "description": null,
+  "price": 200.000,
+  "negotiable": true,
+  "category": "INTERIEUR",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": null,
+  "photos": [
+    "/uploads/2026-12/bbfae2ec-b9ba-47ca-98b8-0b09bfafc39f.jpg",
+    "/uploads/2026-12/d3a17a5b-1f59-4589-9e24-eef632d0275c.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Volkswagen",
+      "model": "Golf7"
+    }
+  ],
+  "createdAt": "2026-12-08T13:42:42.864375Z",
+  "sellerId": 108,
+  "sellerName": "Belgacem Oussama",
+  "sellerType": "PARTICULIER"
+}

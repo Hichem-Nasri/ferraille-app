@@ -1,0 +1,27 @@
+{
+  "id": 112,
+  "slug": "seat",
+  "title": "Seat",
+  "description": "Seat",
+  "price": 500.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/84d08b73-16a1-4301-b76a-db35493a7389.jpg",
+    "/uploads/2026-12/e64903b5-9257-4077-b836-9db881df07f4.jpg",
+    "/uploads/2026-12/9902c14c-041e-4f62-9a2b-de14d3256540.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Seat",
+      "model": "2021"
+    }
+  ],
+  "createdAt": "2026-12-11T21:51:16.838445Z",
+  "sellerId": 178,
+  "sellerName": "Achref jbeli",
+  "sellerType": "PARTICULIER"
+}
