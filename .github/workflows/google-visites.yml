@@ -1,0 +1,37 @@
+name: Visites venant de Google
+
+on:
+  workflow_dispatch:
+
+jobs:
+  google:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Visites Google sur 14 jours
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          timeout: 60s
+          script: |
+            cd /opt/ferraille
+            echo "======END======"
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              with g as (select visitor, path, device, created_at at time zone 'Africa/Tunis' as t from page_visits
+                         where referrer ilike '%google%' and created_at >= now() - interval '14 days'),
+              firsts as (select distinct on (visitor) visitor, path, device, t from g order by visitor, t)
+              select 'jour', to_char(t,'DD/MM'), count(*) from firsts group by 1, to_char(t,'DD/MM'), date_trunc('day',t) order by date_trunc('day',t);" | sed 's/^/out: /'
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              with g as (select visitor, path, created_at from page_visits where referrer ilike '%google%' and created_at >= now() - interval '14 days'),
+              firsts as (select distinct on (visitor) visitor, path from g order by visitor, created_at)
+              select 'entree', split_part(path,'?',1), count(*) from firsts group by 2 order by 3 desc limit 25;" | sed 's/^/out: /'
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              with gv as (select distinct visitor from page_visits where referrer ilike '%google%' and created_at >= now() - interval '14 days')
+              select 'parcours', count(distinct p.visitor), count(*), round(count(*)::numeric / nullif(count(distinct p.visitor),0), 1),
+                     count(distinct p.visitor) filter (where p.path like '/piece/%')
+              from page_visits p where p.visitor in (select visitor from gv) and p.created_at >= now() - interval '14 days';" | sed 's/^/out: /'
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              select 'device', device, count(distinct visitor) from page_visits where referrer ilike '%google%' and created_at >= now() - interval '14 days' group by 2;" | sed 's/^/out: /'
