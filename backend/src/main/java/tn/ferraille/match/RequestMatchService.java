@@ -2,6 +2,8 @@ package tn.ferraille.match;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.event.TransactionPhase;
@@ -13,6 +15,7 @@ import tn.ferraille.seo.Slugs;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -97,13 +100,13 @@ public class RequestMatchService {
                     best = v;
                 }
             }
-            if (best == RequestMatching.Verdict.NONE) {
+            if (best != RequestMatching.Verdict.STRONG) {
                 continue;
             }
             int inserted = jdbc.update("""
-                    insert into request_matches (request_id, listing_id, strong) values (?, ?, ?)
+                    insert into request_matches (request_id, listing_id, strong) values (?, ?, true)
                     on conflict (request_id, listing_id) do nothing""",
-                    r.get("id"), listingId, best == RequestMatching.Verdict.STRONG);
+                    r.get("id"), listingId);
             if (inserted == 0) {
                 continue;
             }
@@ -124,12 +127,61 @@ public class RequestMatchService {
      * @return nombre de nouvelles correspondances
      */
     public int rebuild() {
+        prune();
         List<Long> ids = jdbc.queryForList("select id from listings where status = 'ACTIVE' order by id", Long.class);
         int total = 0;
         for (Long id : ids) {
             total += matchListing(id, false);
         }
         return total;
+    }
+
+    /**
+     * Supprime au démarrage les correspondances qui ne respectent plus les règles actuelles.
+     */
+    @EventListener(ApplicationReadyEvent.class)
+    public void pruneOnStartup() {
+        try {
+            int removed = prune();
+            if (removed > 0) {
+                LOG.info("Correspondances retirées car la pièce ne correspond pas : {}", removed);
+            }
+        } catch (RuntimeException e) {
+            LOG.warn("Nettoyage des correspondances : {}", e.getMessage());
+        }
+    }
+
+    /**
+     * Supprime les correspondances dont la voiture ou la pièce ne correspond plus.
+     *
+     * @return nombre de correspondances supprimées
+     */
+    public int prune() {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                select m.id, r.make as r_make, r.model as r_model, r.year as r_year, r.category as r_category,
+                       r.description as r_text, f.make as f_make, f.model as f_model, f.year_from, f.year_to,
+                       l.category as l_category, l.title || ' ' || coalesce(l.description, '') as l_text
+                from request_matches m
+                join part_requests r on r.id = m.request_id
+                join listings l on l.id = m.listing_id
+                left join listing_fits f on f.listing_id = l.id""");
+        Map<Long, Boolean> keep = new HashMap<>();
+        for (Map<String, Object> row : rows) {
+            Long id = ((Number) row.get("id")).longValue();
+            boolean strong = RequestMatching.compare((String) row.get("r_make"), (String) row.get("r_model"),
+                    integer(row.get("r_year")), (String) row.get("r_category"), (String) row.get("r_text"),
+                    (String) row.get("f_make"), (String) row.get("f_model"), integer(row.get("year_from")),
+                    integer(row.get("year_to")), (String) row.get("l_category"), (String) row.get("l_text"))
+                    == RequestMatching.Verdict.STRONG;
+            keep.merge(id, strong, Boolean::logicalOr);
+        }
+        int removed = 0;
+        for (Map.Entry<Long, Boolean> e : keep.entrySet()) {
+            if (!e.getValue()) {
+                removed += jdbc.update("delete from request_matches where id = ?", e.getKey());
+            }
+        }
+        return removed;
     }
 
     /**
@@ -143,7 +195,7 @@ public class RequestMatchService {
                 select l.id, l.title, l.price, l.city, m.strong,
                        (select p.url from listing_photos p where p.listing_id = l.id order by p.position limit 1) as photo
                 from request_matches m join listings l on l.id = m.listing_id
-                where m.request_id = ? and l.status = 'ACTIVE'
+                where m.request_id = ? and m.strong and l.status = 'ACTIVE'
                 order by m.strong desc, m.created_at desc limit 6""",
                 (rs, i) -> new MatchedListing(rs.getLong("id"), rs.getString("title"), Slugs.of(rs.getString("title")),
                         rs.getBigDecimal("price"), rs.getString("city"), rs.getString("photo"), rs.getBoolean("strong")),
@@ -164,7 +216,7 @@ public class RequestMatchService {
                 join part_requests r on r.id = m.request_id
                 join users u on u.id = r.user_id
                 join listings l on l.id = m.listing_id
-                where m.notified_at is null and r.status = 'OPEN' and l.status = 'ACTIVE'
+                where m.notified_at is null and m.strong and r.status = 'OPEN' and l.status = 'ACTIVE'
                 order by m.strong desc, m.created_at desc limit 100""",
                 (rs, i) -> new PendingMatch(rs.getLong("id"), rs.getLong("request_id"), rs.getString("full_name"),
                         rs.getString("phone"), rs.getString("car"), rs.getString("description"), rs.getLong("listing_id"),

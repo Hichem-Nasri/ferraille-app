@@ -61,16 +61,81 @@ class RequestMatchingTest {
     }
 
     @Test
-    void memeCategorieSansMotCommunEstFaible() {
-        // Étant donné une demande et une annonce de la même catégorie sans mot commun
-        String demande = "قطعة للموتور";
+    void memeCategorieSansPieceCommuneNeCorrespondPas() {
+        // Étant donné une demande et une annonce de la même catégorie sans pièce commune
+        String demande = "Capteur airbag porte avant";
 
         // Quand on les compare
-        Verdict verdict = RequestMatching.compare("Peugeot", "406", null, "MOTEUR", demande,
-                "Peugeot", "406", null, null, "MOTEUR", "Moteur Peugeot 406");
+        Verdict verdict = RequestMatching.compare("Renault", "Clio 4", null, "ELECTRICITE", demande,
+                "Renault", "Clio", null, null, "ELECTRICITE", "Capteur accélérateur");
 
-        // Alors la correspondance est faible
-        assertThat(verdict).isEqualTo(Verdict.WEAK);
+        // Alors il n'y a pas de correspondance
+        assertThat(verdict).isEqualTo(Verdict.NONE);
+    }
+
+    @Test
+    void motCommunHorsPieceNeSuffitPas() {
+        // Étant donné une demande de vitre custode et une annonce de phare qui partagent le mot conducteur
+        String demande = "Vitre custode avant gauche (côté conducteur)";
+
+        // Quand on les compare
+        Verdict verdict = RequestMatching.compare("Volkswagen", "Golf 7", null, null, demande,
+                "Volkswagen", "Golf", null, null, "ECLAIRAGE", "Phare avant gauche côté conducteur Golf 7");
+
+        // Alors il n'y a pas de correspondance
+        assertThat(verdict).isEqualTo(Verdict.NONE);
+    }
+
+    @Test
+    void generationDansLeTitreEstRespectee() {
+        // Étant donné une demande de moteur Golf 3 et une annonce de moteur Golf 4 sans modèle précis
+        String demande = "Moteur golf 3 essence";
+
+        // Quand on les compare
+        Verdict verdict = RequestMatching.compare("Volkswagen", "Golf 3", null, "MOTEUR", demande,
+                "Volkswagen", "Golf", null, null, "MOTEUR", "Moteur golf 4 1.6 essence");
+
+        // Alors il n'y a pas de correspondance
+        assertThat(verdict).isEqualTo(Verdict.NONE);
+    }
+
+    @Test
+    void memeMoteurMemeVoitureCorrespond() {
+        // Étant donné une demande de moteur Golf 3 et une annonce de moteur Golf
+        String demande = "Moteur golf 3 essence";
+
+        // Quand on les compare
+        Verdict verdict = RequestMatching.compare("Volkswagen", "Golf 3", null, "MOTEUR", demande,
+                "Volkswagen", "Golf", null, null, "MOTEUR", "Moteur Volkswagen Golf");
+
+        // Alors la correspondance est forte
+        assertThat(verdict).isEqualTo(Verdict.STRONG);
+    }
+
+    @Test
+    void motsComposesNeSeConfondentPas() {
+        // Étant donné une demande de pare-soleil et une annonce de pare-chocs
+        String demande = "Pare-soleil";
+
+        // Quand on les compare
+        Verdict verdict = RequestMatching.compare("BMW", "Serie 3", null, null, demande,
+                "BMW", "Serie 3", null, null, "CARROSSERIE", "Pare-chocs avant");
+
+        // Alors il n'y a pas de correspondance
+        assertThat(verdict).isEqualTo(Verdict.NONE);
+    }
+
+    @Test
+    void coteOpposeNeCorrespondPas() {
+        // Étant donné une demande de fusée gauche et une annonce de fusée droite
+        String demande = "Fusée avant gauche";
+
+        // Quand on les compare
+        Verdict verdict = RequestMatching.compare("Peugeot", "301", null, null, demande,
+                "Peugeot", "301", null, null, "TRAIN", "Fusée droite 301");
+
+        // Alors il n'y a pas de correspondance
+        assertThat(verdict).isEqualTo(Verdict.NONE);
     }
 
     @Test
