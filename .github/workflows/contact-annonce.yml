@@ -1,0 +1,35 @@
+name: Contacts d'une annonce
+
+on:
+  workflow_dispatch:
+    inputs:
+      annonce:
+        description: "Id de l'annonce"
+        required: true
+
+jobs:
+  detail:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Contacts et discussions de l'annonce, sans donnees perso
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          ANNONCE: ${{ github.event.inputs.annonce }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          command_timeout: 10m
+          envs: ANNONCE
+          script: |
+            cd /opt/ferraille
+            L=$(printf '%s' "$ANNONCE" | tr -cd '0-9')
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -c "$1" | sed 's/^/out: /'; }
+            echo "out: --- Annonce ---"
+            Q "select l.id, left(l.title, 40) titre, l.status, to_char(l.created_at at time zone 'Africa/Tunis','DD/MM HH24:MI') publiee, l.views vues, to_char(u.created_at at time zone 'Africa/Tunis','DD/MM HH24:MI') vendeur_inscrit from listings l join users u on u.id = l.seller_id where l.id = $L;"
+            echo "out: --- Clics contact ---"
+            Q "select to_char(created_at at time zone 'Africa/Tunis','DD/MM HH24:MI:SS') quand, channel, coalesce(source,'-') source, is_test from contact_events where listing_id = $L order by created_at;"
+            echo "out: --- Discussions ---"
+            Q "select c.id, to_char(c.created_at at time zone 'Africa/Tunis','DD/MM HH24:MI') creee, coalesce(c.source,'-') source, c.is_test, c.status, (c.buyer_id is not null) acheteur_a_compte, (c.buyer_id = c.seller_id) acheteur_est_vendeur, (regexp_replace(c.buyer_phone,'[^0-9]','','g') in (regexp_replace(coalesce(s.phone,''),'[^0-9]','','g'), regexp_replace(coalesce(s.whatsapp,''),'[^0-9]','','g'))) meme_tel_que_vendeur, (select count(*) from listings x where x.seller_id = c.buyer_id) annonces_acheteur, (select count(*) from chat_messages m where m.conversation_id = c.id and m.author = 'BUYER') msg_acheteur, (select count(*) from chat_messages m where m.conversation_id = c.id and m.author <> 'BUYER') msg_vendeur, (c.seller_read_at is not null) vendeur_a_lu from conversations c join users s on s.id = c.seller_id where c.listing_id = $L order by c.created_at;"
