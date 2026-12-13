@@ -17,6 +17,7 @@ import { ListingDetail } from '../core/models';
 import { slugify } from '../core/slug';
 import { IconComponent } from '../shared/icon.component';
 import { ShareComponent } from '../shared/share.component';
+import { buildShareCaption } from '../shared/share-caption';
 import { buildListingImage } from '../core/share-image';
 import { PartIconComponent } from '../shared/part-icon.component';
 import { PhotoDirective } from '../shared/photo.directive';
@@ -279,7 +280,7 @@ function missingCar(title: string, make?: string, model?: string): string {
         @if (l.status === 'ACTIVE') {
           <section class="card card-pad stack gap8 share-box">
             <span class="strong">{{ isOwner() ? 'Partage ton annonce pour vendre plus vite' : 'Tu connais quelqu’un qui cherche cette pièce ?' }}</span>
-            <fr-share [url]="'/piece/' + l.id + '/' + l.slug" [text]="shareText(l)" [src]="isOwner() ? 'vendeur' : 'partage'" />
+            <fr-share [url]="'/piece/' + l.id + '/' + l.slug" [text]="shareText(l)" [src]="shareSource()" [listing]="l" />
             <button type="button" class="btn btn-ghost" (click)="makeImage(l)" [disabled]="imageBusy()">
               <fr-icon name="image" [size]="18" />{{ imageBusy() ? 'Création…' : 'Créer une image à partager (story, groupes)' }}
             </button>
@@ -719,12 +720,19 @@ export class ListingDetailPage implements OnInit {
     }
   }
 
+  shareSource(): string {
+    if (this.isAdmin()) {
+      return 'ferraille';
+    }
+    return this.isOwner() ? 'vendeur' : 'partage';
+  }
+
   share(l: ListingDetail): void {
-    const url = window.location.href;
+    const caption = buildShareCaption(l, `${this.seo.origin}/piece/${l.id}/${l.slug}?src=${this.shareSource()}-app`);
     if (navigator.share) {
-      navigator.share({ title: l.title, url }).catch(() => undefined);
+      navigator.share({ text: caption }).catch(() => undefined);
     } else {
-      navigator.clipboard?.writeText(url);
+      navigator.clipboard?.writeText(caption);
     }
   }
 
