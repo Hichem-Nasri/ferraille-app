@@ -1,0 +1,30 @@
+name: Discussions récentes
+
+on:
+  workflow_dispatch:
+    inputs:
+      jours:
+        description: "Nombre de jours"
+        required: false
+        default: "2"
+
+jobs:
+  discussions:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Discussions et messages récents, sans données perso
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          JOURS: ${{ github.event.inputs.jours }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          command_timeout: 10m
+          envs: JOURS
+          script: |
+            cd /opt/ferraille
+            J=$(printf '%s' "${JOURS:-2}" | tr -cd '0-9'); J=${J:-2}
+            docker compose exec -T db psql -U ferraille -d ferraille -c "select c.id, c.listing_id annonce, left(l.title, 35) titre, coalesce(s.shop_name, s.full_name) vendeur, to_char(c.created_at at time zone 'Africa/Tunis','DD/MM HH24:MI') creee, coalesce(c.source,'-') source, c.is_test test, (c.buyer_id is not null) acheteur_compte, (c.buyer_id = c.seller_id) acheteur_est_vendeur, (select count(*) from chat_messages m where m.conversation_id = c.id and m.author = 'BUYER') msg_acheteur, (select count(*) from chat_messages m where m.conversation_id = c.id and m.author <> 'BUYER') msg_vendeur, (select to_char(max(m.created_at) at time zone 'Africa/Tunis','DD/MM HH24:MI') from chat_messages m where m.conversation_id = c.id) dernier_msg, (c.seller_read_at is not null) vendeur_a_lu from conversations c join listings l on l.id = c.listing_id join users s on s.id = c.seller_id where c.created_at > now() - ($J || ' days')::interval or exists (select 1 from chat_messages m where m.conversation_id = c.id and m.created_at > now() - ($J || ' days')::interval) order by c.created_at desc;" | sed 's/^/out: /'
