@@ -63,8 +63,8 @@ public class ListingController {
     }
 
     @GetMapping("/{id:\\d+}")
-    public ListingDetail get(@PathVariable Long id) {
-        return listingService.get(id);
+    public ListingDetail get(@PathVariable Long id, @AuthenticationPrincipal AuthenticatedUser user) {
+        return user == null ? listingService.get(id) : listingService.get(id, user.id(), user.role());
     }
 
     @GetMapping("/mine")

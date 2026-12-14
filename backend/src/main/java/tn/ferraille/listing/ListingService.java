@@ -49,13 +49,35 @@ public class ListingService {
 
     @Transactional
     public ListingDetail get(Long id) {
+        return get(id, null, null);
+    }
+
+    /**
+     * Renvoie le détail d'une annonce et compte la vue, sauf quand c'est le vendeur ou un admin qui la regarde.
+     *
+     * @param id       identifiant de l'annonce
+     * @param viewerId utilisateur connecté, ou {@code null}
+     * @param role     rôle de l'utilisateur connecté, ou {@code null}
+     * @return détail de l'annonce
+     */
+    @Transactional
+    public ListingDetail get(Long id, Long viewerId, String role) {
         Listing listing = require(id);
         if (listing.getStatus() == ListingStatus.ARCHIVED) {
             throw ApiException.notFound("Annonce introuvable");
         }
-        listingRepository.incrementViews(id);
+        if (countsAsView(listing.getSeller().getId(), viewerId, role)) {
+            listingRepository.incrementViews(id);
+        }
         long count = listingRepository.countBySellerIdAndStatus(listing.getSeller().getId(), ListingStatus.ACTIVE);
         return ListingDetail.from(listing, count);
+    }
+
+    static boolean countsAsView(Long sellerId, Long viewerId, String role) {
+        if (role != null && role.toUpperCase(java.util.Locale.ROOT).contains("ADMIN")) {
+            return false;
+        }
+        return viewerId == null || !viewerId.equals(sellerId);
     }
 
     @Transactional(readOnly = true)
