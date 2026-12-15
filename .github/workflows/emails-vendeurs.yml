@@ -1,0 +1,24 @@
+name: Emails des vendeurs (comptage)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  emails:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comptage sans données perso
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          command_timeout: 10m
+          script: |
+            cd /opt/ferraille
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -c "$1" | sed 's/^/out: /'; }
+            Q "select count(distinct u.id) vendeurs_actifs, count(distinct u.id) filter (where u.email like '%@%.%' and u.email not like '%ferraille%' and u.email not like '%placeholder%' and u.email not like '%@local%' and u.email not like '%example%') avec_email_reel, count(distinct u.id) filter (where u.email is not null) avec_email_brut, count(distinct u.id) filter (where u.facebook_id is not null) via_facebook, count(distinct u.id) filter (where u.password_hash is not null) avec_mot_de_passe from users u join listings l on l.seller_id = u.id where l.status = 'ACTIVE';"
+            Q "select split_part(u.email,'@',2) domaine, count(distinct u.id) n from users u join listings l on l.seller_id = u.id where l.status = 'ACTIVE' and u.email is not null group by 1 order by 2 desc limit 8;"
+            Q "select count(*) inscrits_total, count(*) filter (where email like '%@%.%' and email not like '%ferraille%' and email not like '%placeholder%' and email not like '%@local%' and email not like '%example%') avec_email_reel from users;"
