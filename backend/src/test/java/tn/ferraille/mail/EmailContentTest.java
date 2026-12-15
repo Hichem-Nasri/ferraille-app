@@ -34,4 +34,35 @@ class EmailContentTest {
         assertThat(email.html()).doesNotContain("<script>").contains("&lt;script&gt;").contains("phare &amp; feu");
         assertThat(email.html()).contains("Bonjour,");
     }
+
+    @Test
+    void recapitulatifListeChaqueDemandeAvecSonLien() {
+        // Étant donné deux demandes de clients pour un vendeur
+        java.util.List<EmailContent.DigestItem> demandes = java.util.List.of(
+                new EmailContent.DigestItem("Peugeot 206 · compteur", "https://ferraille-tn.com/r/aaa?src=email"),
+                new EmailContent.DigestItem("Peugeot 5008 · case", "https://ferraille-tn.com/r/bbb?src=email"));
+
+        // Quand on construit le récapitulatif
+        EmailContent.Email email = EmailContent.digest("Mouheb", demandes, "https://ferraille-tn.com/stop");
+
+        // Alors l'objet compte les clients et chaque demande a son bouton
+        assertThat(email.subject()).isEqualTo("🔧 2 clients cherchent des pièces que tu as peut-être");
+        assertThat(email.html()).contains("Peugeot 206 · compteur").contains("/r/aaa?src=email")
+                .contains("/r/bbb?src=email").contains("Je l'ai").contains("Ne plus recevoir");
+        assertThat(email.text()).contains("Peugeot 5008 · case → https://ferraille-tn.com/r/bbb?src=email");
+    }
+
+    @Test
+    void recapitulatifAuSingulierPourUneSeuleDemande() {
+        // Étant donné une seule demande
+        java.util.List<EmailContent.DigestItem> demandes = java.util.List.of(
+                new EmailContent.DigestItem("Kia Picanto · phare", "https://ferraille-tn.com/r/ccc"));
+
+        // Quand on construit le récapitulatif
+        EmailContent.Email email = EmailContent.digest("", demandes, "https://ferraille-tn.com/stop");
+
+        // Alors le texte est au singulier
+        assertThat(email.subject()).isEqualTo("🔧 Un client cherche une pièce que tu as peut-être");
+        assertThat(email.html()).contains("Ce client cherche une pièce").contains("n&#39;a pas encore");
+    }
 }

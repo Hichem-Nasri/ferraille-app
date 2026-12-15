@@ -17,6 +17,20 @@ public class EmailController {
     private final EmailService emailService;
 
     /**
+     * Envoie à chaque vendeur avec email le récapitulatif des demandes de clients encore sans réponse.
+     *
+     * @param days ancienneté maximale des demandes, en jours
+     * @return le nombre de vendeurs prévenus et de demandes concernées
+     */
+    @org.springframework.web.bind.annotation.PostMapping("/api/admin/emails/rattrapage")
+    public EmailService.DigestResult sendDigests(@RequestParam(value = "jours", defaultValue = "7") int days) {
+        if (!emailService.enabled()) {
+            throw tn.ferraille.common.ApiException.badRequest("Les emails ne sont pas configurés.");
+        }
+        return emailService.sendRequestDigests(days);
+    }
+
+    /**
      * Désinscrit l'utilisateur des emails de notification.
      *
      * @param userId    identifiant de l'utilisateur

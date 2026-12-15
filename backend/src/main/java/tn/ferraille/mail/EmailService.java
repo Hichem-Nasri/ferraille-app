@@ -109,6 +109,72 @@ public class EmailService {
     }
 
     /**
+     * Résultat d'un envoi de récapitulatifs.
+     *
+     * @param sellers  vendeurs à qui un email est envoyé
+     * @param requests demandes distinctes concernées
+     */
+    public record DigestResult(int sellers, int requests) {
+    }
+
+    /**
+     * Envoie à chaque vendeur avec email un seul récapitulatif des demandes ouvertes qui lui ont été
+     * transmises et auxquelles il n'a pas encore répondu. Un vendeur ne reçoit qu'un récapitulatif par 24 heures.
+     *
+     * @param days ancienneté maximale des demandes, en jours
+     * @return le nombre de vendeurs prévenus et de demandes concernées
+     */
+    public DigestResult sendRequestDigests(int days) {
+        if (!enabled) {
+            throw new IllegalStateException("Les emails ne sont pas configurés.");
+        }
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                select d.seller_id, d.token, d.request_id, r.make, r.model, r.year, r.description,
+                       coalesce(nullif(u.email, ''), u.notify_email) as mail, u.full_name
+                from request_dispatches d
+                join part_requests r on r.id = d.request_id
+                join users u on u.id = d.seller_id
+                where r.status = 'OPEN' and r.created_at > now() - make_interval(days => ?)
+                  and d.answer is null and u.role <> 'ADMIN' and not u.email_opt_out
+                  and not exists (select 1 from email_log e where e.user_id = u.id and e.url = '/rattrapage'
+                                  and e.sent_at > now() - interval '24 hours')
+                order by d.seller_id, r.created_at desc""", Math.max(1, Math.min(days, 30)));
+        Map<Long, List<Map<String, Object>>> bySeller = new java.util.LinkedHashMap<>();
+        for (Map<String, Object> row : rows) {
+            if (EmailRules.deliverable((String) row.get("mail"))) {
+                bySeller.computeIfAbsent(((Number) row.get("seller_id")).longValue(), k -> new java.util.ArrayList<>()).add(row);
+            }
+        }
+        java.util.Set<Long> requests = new java.util.HashSet<>();
+        bySeller.forEach((sellerId, list) -> {
+            List<EmailContent.DigestItem> items = list.stream().limit(8).map(row -> {
+                requests.add(((Number) row.get("request_id")).longValue());
+                Object year = row.get("year");
+                String car = (row.get("make") + " " + (row.get("model") == null ? "" : row.get("model"))
+                        + (year != null ? " " + year : "")).replaceAll("\\s+", " ").trim();
+                String piece = String.valueOf(row.get("description")).replaceAll("\\s+", " ").trim();
+                piece = piece.length() > 60 ? piece.substring(0, 59) + "…" : piece;
+                return new EmailContent.DigestItem(car + " · " + piece, link("/r/" + row.get("token")));
+            }).toList();
+            Map<String, Object> first = list.get(0);
+            String name = first.get("full_name") == null ? "" : String.valueOf(first.get("full_name")).trim().split(" ")[0];
+            String mail = ((String) first.get("mail")).trim();
+            jdbc.update("insert into email_log (user_id, url) values (?, '/rattrapage')", sellerId);
+            EmailContent.Email email = EmailContent.digest(name, items, unsubscribeLink(sellerId));
+            String unsubscribe = unsubscribeLink(sellerId);
+            queue.execute(() -> {
+                send(mail, email, unsubscribe);
+                try {
+                    Thread.sleep(400);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            });
+        });
+        return new DigestResult(bySeller.size(), requests.size());
+    }
+
+    /**
      * Désinscrit un utilisateur des emails si la signature du lien est valide.
      *
      * @param userId    identifiant de l'utilisateur
