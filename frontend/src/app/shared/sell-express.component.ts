@@ -130,6 +130,8 @@ const LOW_PRICE = 20;
               <input class="input" name="name" [(ngModel)]="name" placeholder="Prénom ou nom de ta casse" maxlength="60" autocomplete="name">
               <input class="input" type="tel" name="whatsapp" [(ngModel)]="whatsapp" placeholder="WhatsApp (ex : 22 123 456)" inputmode="tel" autocomplete="tel">
             </div>
+            <input class="input" type="email" name="notifyEmail" [(ngModel)]="notifyEmail" maxlength="160" inputmode="email"
+                   placeholder="E-mail (facultatif) pour être prévenu des clients" autocomplete="email">
           }
           <input class="input" name="city" [(ngModel)]="city" placeholder="Ville (ex : Tunis, Sfax…)" maxlength="80">
           @if (needsGuestContact()) {
@@ -237,6 +239,7 @@ export class SellExpressComponent implements OnInit, OnDestroy {
   price: number | null = null;
   name = '';
   whatsapp = '';
+  notifyEmail = '';
   city = this.auth.user()?.city ?? '';
   pro = false;
 
@@ -363,6 +366,7 @@ export class SellExpressComponent implements OnInit, OnDestroy {
             whatsapp: this.whatsapp.trim(),
             city: this.city.trim() || undefined,
             shopName: this.pro ? this.name.trim() : undefined,
+            email: this.notifyEmail.trim() || undefined,
           })
           .pipe(
             switchMap((link) => {

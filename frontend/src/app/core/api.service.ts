@@ -202,7 +202,7 @@ export class ApiService {
     return this.http.get<QuickSeller>(`/api/quick/${encodeURIComponent(token)}`);
   }
 
-  startGuestSeller(body: { name: string; whatsapp: string; city?: string; shopName?: string }): Observable<{ url: string; token: string }> {
+  startGuestSeller(body: { name: string; whatsapp: string; city?: string; shopName?: string; email?: string }): Observable<{ url: string; token: string }> {
     let source: string | undefined;
     try {
       source = sessionStorage.getItem('ferraille.src') ?? undefined;

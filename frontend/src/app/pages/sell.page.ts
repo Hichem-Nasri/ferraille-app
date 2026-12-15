@@ -199,6 +199,11 @@ const GUEST_TOKEN_KEY = 'ferraille.publishToken';
               <input id="acc-wa" class="input" type="tel" name="accWhatsapp" [(ngModel)]="accWhatsapp" required
                      pattern="^[+0-9 ]{8,20}$" inputmode="tel" placeholder="Ex : 22 123 456" autocomplete="tel">
             </div>
+            <div class="field">
+              <label for="acc-mail">E-mail <span class="muted">(facultatif)</span></label>
+              <input id="acc-mail" class="input" type="email" name="accNotifyEmail" [(ngModel)]="accNotifyEmail" email
+                     maxlength="160" inputmode="email" placeholder="Pour être prévenu quand un client cherche ta pièce" autocomplete="email">
+            </div>
             <label class="row check small"><input type="checkbox" name="accPro" [(ngModel)]="accPro"> Je suis une casse / un professionnel</label>
           } @else {
             <div class="field">
@@ -407,6 +412,7 @@ export class SellPage implements OnInit {
   accPassword = '';
   accPro = false;
   accWhatsapp = '';
+  accNotifyEmail = '';
   private readonly pendingFiles = new Map<string, File>();
 
   submit(): void {
@@ -462,6 +468,7 @@ export class SellPage implements OnInit {
           whatsapp: this.accWhatsapp.trim(),
           city: this.city || undefined,
           shopName: this.accPro ? this.accName.trim() : undefined,
+          email: this.accNotifyEmail.trim() || undefined,
         })
         .subscribe({
           next: (link) => {
