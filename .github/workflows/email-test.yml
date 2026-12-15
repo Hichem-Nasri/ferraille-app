@@ -1,0 +1,37 @@
+name: Email de test (Brevo)
+
+on:
+  workflow_dispatch:
+    inputs:
+      to:
+        description: Adresse qui reçoit l'email de test
+        required: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Envoie un email de test depuis le serveur, sans afficher d'identifiants
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          TO: ${{ inputs.to }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: TO
+          command_timeout: 5m
+          script: |
+            cd /opt/ferraille
+            U=$(grep '^SMTP_USER=' .env | cut -d= -f2-)
+            P=$(grep '^SMTP_PASSWORD=' .env | cut -d= -f2-)
+            F=$(grep '^MAIL_FROM=' .env | cut -d= -f2-); F=${F:-notifications@ferraille-tn.com}
+            echo "out: smtp_user_present=$([ -n "$U" ] && echo yes || echo no) smtp_password_present=$([ -n "$P" ] && echo yes || echo no)"
+            [ -n "$U" ] && [ -n "$P" ] || exit 1
+            printf 'From: Ferraille <%s>\r\nTo: <%s>\r\nSubject: Test Ferraille - notifications email\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nBonjour,\r\n\r\nCeci est un email de test envoye par le serveur Ferraille via Brevo.\r\nSi tu le recois, les notifications email fonctionnent.\r\n\r\nhttps://ferraille-tn.com\r\n' "$F" "$TO" > /tmp/ferraille-test.eml
+            if curl -sS --url 'smtp://smtp-relay.brevo.com:587' --ssl-reqd --mail-from "$F" --mail-rcpt "$TO" --user "$U:$P" --upload-file /tmp/ferraille-test.eml; then echo "out: envoi=ok"; else echo "out: envoi=echec"; fi
+            rm -f /tmp/ferraille-test.eml
+            docker compose exec -T backend env | grep -E '^SMTP_USER=' | sed 's/=.*/=present/' | sed 's/^/out: backend_/'
+            docker compose logs --since 30m backend 2>/dev/null | grep -c "EMAIL" | sed 's/^/out: logs_email_lignes=/'
