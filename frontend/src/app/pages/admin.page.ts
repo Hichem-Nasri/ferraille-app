@@ -236,6 +236,19 @@ interface PendingMatch {
           <button type="button" class="btn btn-ghost" (click)="rebuildMatches()" [disabled]="rebuilding()">{{ rebuilding() ? 'Recherche…' : '🔎 Chercher des annonces pour toutes les demandes' }}</button>
           @if (rebuildResult() !== null) { <span class="small muted">{{ rebuildResult() }} nouvelle(s) correspondance(s)</span> }
         </div>
+        <div class="card card-pad stack digest">
+          <strong>✉️ Récapitulatif par email aux vendeurs</strong>
+          <span class="muted small">Un seul email par vendeur avec les demandes des 7 derniers jours qu'il n'a pas encore vues ou auxquelles il n'a pas répondu (8 au maximum). Un vendeur ne le reçoit qu'une fois par 24 h.</span>
+          <div class="row gap8 wrap">
+            @if (!digestConfirm()) {
+              <button type="button" class="btn btn-primary" (click)="digestConfirm.set(true)" [disabled]="digestSending()">Envoyer le récapitulatif par email</button>
+            } @else {
+              <button type="button" class="btn btn-primary" (click)="sendDigests()" [disabled]="digestSending()">{{ digestSending() ? 'Envoi…' : 'Confirmer l’envoi' }}</button>
+              <button type="button" class="btn btn-ghost" (click)="digestConfirm.set(false)" [disabled]="digestSending()">Annuler</button>
+            }
+          </div>
+          @if (digestResult()) { <span class="small">{{ digestResult() }}</span> }
+        </div>
         @if (invites().length > 0) {
           <h2 class="section-title">🔔 Inviter les vendeurs aux notifications</h2>
           <div class="card card-pad stack invites">
@@ -787,6 +800,9 @@ export class AdminPage implements OnInit {
   readonly pendingMatches = signal<PendingMatch[]>([]);
   readonly rebuilding = signal(false);
   readonly rebuildResult = signal<number | null>(null);
+  readonly digestConfirm = signal(false);
+  readonly digestSending = signal(false);
+  readonly digestResult = signal<string | null>(null);
 
   loadMatches(): void {
     this.http.get<PendingMatch[]>('/api/admin/matches').subscribe({ next: (l) => this.pendingMatches.set(l), error: () => undefined });
@@ -800,6 +816,24 @@ export class AdminPage implements OnInit {
 
   matchNotified(m: PendingMatch): void {
     this.http.post<void>(`/api/admin/matches/${m.id}/notified`, {}).subscribe({ next: () => this.loadMatches(), error: () => undefined });
+  }
+
+  sendDigests(): void {
+    this.digestSending.set(true);
+    this.http.post<{ sellers: number; requests: number }>('/api/admin/emails/rattrapage?jours=7', {}).subscribe({
+      next: (r) => {
+        this.digestSending.set(false);
+        this.digestConfirm.set(false);
+        this.digestResult.set(r.sellers === 0
+          ? 'Aucun vendeur à prévenir (déjà prévenus dans les dernières 24 h ou rien en attente).'
+          : `✅ ${r.sellers} email${r.sellers > 1 ? 's' : ''} en cours d’envoi, pour ${r.requests} demande${r.requests > 1 ? 's' : ''}.`);
+      },
+      error: (e) => {
+        this.digestSending.set(false);
+        this.digestConfirm.set(false);
+        this.digestResult.set(e?.error?.message ?? 'Envoi impossible.');
+      },
+    });
   }
 
   rebuildMatches(): void {
