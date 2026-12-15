@@ -1,0 +1,33 @@
+name: Rattrapage emails (comptage)
+
+on:
+  workflow_dispatch:
+    inputs:
+      jours:
+        description: Demandes ouvertes des N derniers jours
+        default: '7'
+
+jobs:
+  compte:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comptage sans données perso
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          JOURS: ${{ inputs.jours }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: JOURS
+          command_timeout: 10m
+          script: |
+            cd /opt/ferraille
+            J=$(echo "$JOURS" | tr -cd '0-9'); J=${J:-7}
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -c "$1" | sed 's/^/out: /'; }
+            W="r.status = 'OPEN' and r.created_at > now() - interval '$J days' and d.answer is null and u.role <> 'ADMIN' and not u.email_opt_out and coalesce(nullif(u.email,''), u.notify_email) like '%@%.%' and coalesce(nullif(u.email,''), u.notify_email) not like '%@demo.ferraille.tn'"
+            Q "select count(*) envois_possibles, count(distinct d.seller_id) vendeurs, count(distinct d.request_id) demandes from request_dispatches d join part_requests r on r.id = d.request_id join users u on u.id = d.seller_id where $W;"
+            Q "select n_demandes, count(*) vendeurs from (select d.seller_id, count(*) n_demandes from request_dispatches d join part_requests r on r.id = d.request_id join users u on u.id = d.seller_id where $W group by 1) t group by 1 order by 1;"
+            Q "select r.id, r.make, left(coalesce(r.model,''),15) modele, left(r.description,30) piece, count(*) vendeurs_email from request_dispatches d join part_requests r on r.id = d.request_id join users u on u.id = d.seller_id where $W group by r.id order by r.id desc;"
