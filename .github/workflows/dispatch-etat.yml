@@ -1,0 +1,31 @@
+name: État des envois aux vendeurs
+
+on:
+  workflow_dispatch:
+
+jobs:
+  etat:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Envois des demandes et notifications, sans données perso
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          command_timeout: 10m
+          script: |
+            cd /opt/ferraille
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -c "$1" | sed 's/^/out: /'; }
+            echo "out: --- Vendeurs ---"
+            Q "select count(distinct l.seller_id) vendeurs_actifs, count(distinct p.user_id) filter (where p.user_id is not null) avec_notifications from listings l left join push_subscriptions p on p.user_id = l.seller_id where l.status = 'ACTIVE';"
+            echo "out: --- Envois des 7 derniers jours ---"
+            Q "select count(*) envois, count(sent_at) marques_envoyes, count(wa_sent_at) whatsapp_auto, count(seen_at) ouverts, count(*) filter (where answer = 'YES') ont_la_piece, count(*) filter (where answer = 'NO') ne_l_ont_pas, count(*) filter (where answer = 'SKIP') ignores, count(*) filter (where sent_at is null and answer is null) file_a_envoyer from request_dispatches where created_at > now() - interval '7 days';"
+            echo "out: --- Par canal ---"
+            Q "select case when exists (select 1 from push_subscriptions p where p.user_id = d.seller_id) then 'notification' when u.email is not null or u.password_hash is not null or u.facebook_id is not null then 'messagerie' else 'whatsapp' end canal, count(*) envois, count(d.seen_at) ouverts, count(*) filter (where d.answer in ('YES','NO')) reponses from request_dispatches d join users u on u.id = d.seller_id where d.created_at > now() - interval '7 days' group by 1;"
+            echo "out: --- Demandes recentes ---"
+            Q "select r.id, r.make, left(coalesce(r.model,''),15) modele, left(r.description, 30) piece, count(d.id) vendeurs, count(d.sent_at) envoyes, count(d.seen_at) ouverts, count(*) filter (where d.answer = 'YES') oui, count(*) filter (where d.answer = 'NO') non from part_requests r left join request_dispatches d on d.request_id = r.id where r.created_at > now() - interval '4 days' group by r.id order by r.id desc;"
+            echo "out: --- Discussions en attente du vendeur ---"
+            Q "select count(*) en_attente from conversations c where not c.is_test and c.status = 'OPEN' and not exists (select 1 from chat_messages m where m.conversation_id = c.id and m.author = 'SELLER');"
