@@ -24,6 +24,8 @@ public class ListingService {
     private final ListingRepository listingRepository;
     private final UserRepository userRepository;
     private final org.springframework.context.ApplicationEventPublisher events;
+    private final tn.ferraille.push.PushService push;
+    private final java.util.Map<Long, java.time.Instant> lastContactNotice = new java.util.concurrent.ConcurrentHashMap<>();
 
     @Transactional(readOnly = true)
     public PageResponse<ListingSummary> search(ListingSpecifications.Filter filter, Pageable pageable) {
@@ -172,11 +174,34 @@ public class ListingService {
         return listingRepository.findById(listingId).map(l -> l.getSeller().getId().equals(userId)).orElse(false);
     }
 
+    /**
+     * Compte un clic sur « Contacter » et prévient le vendeur, au plus une fois toutes les 6 heures par annonce.
+     *
+     * @param id identifiant de l'annonce
+     */
     @Transactional
     public void recordContact(Long id) {
-        if (listingRepository.existsById(id)) {
+        listingRepository.findById(id).ifPresent(listing -> {
             listingRepository.incrementContactClicks(id);
-        }
+            if (shouldNotifyContact(lastContactNotice.get(id), java.time.Instant.now())) {
+                lastContactNotice.put(id, java.time.Instant.now());
+                push.notifyUser(listing.getSeller().getId(), "👀 Un acheteur s'intéresse à ta pièce",
+                        "Quelqu'un vient de cliquer sur « Contacter » pour « " + listing.getTitle()
+                                + " ». Il va sûrement t'appeler ou t'écrire sur WhatsApp, garde ton téléphone près de toi.",
+                        "/piece/" + id);
+            }
+        });
+    }
+
+    /**
+     * Indique s'il faut prévenir le vendeur d'un nouveau contact.
+     *
+     * @param lastNotice date du dernier avertissement pour cette annonce, ou null
+     * @param now        instant présent
+     * @return vrai si aucun avertissement n'a été envoyé depuis 6 heures
+     */
+    static boolean shouldNotifyContact(java.time.Instant lastNotice, java.time.Instant now) {
+        return lastNotice == null || lastNotice.isBefore(now.minus(java.time.Duration.ofHours(6)));
     }
 
     public Listing require(Long id) {

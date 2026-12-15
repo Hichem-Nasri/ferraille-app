@@ -38,12 +38,14 @@ public class PushService {
     }
 
     private final JdbcTemplate jdbc;
+    private final tn.ferraille.mail.EmailService email;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
     private volatile String publicKey;
     private volatile PrivateKey privateKey;
 
-    public PushService(JdbcTemplate jdbc) {
+    public PushService(JdbcTemplate jdbc, tn.ferraille.mail.EmailService email) {
         this.jdbc = jdbc;
+        this.email = email;
     }
 
     /**
@@ -99,9 +101,11 @@ public class PushService {
     }
 
     /**
-     * Envoie une notification à tous les appareils d'un utilisateur. Ne lève jamais d'exception.
+     * Envoie une notification à tous les appareils d'un utilisateur, et par email s'il a une adresse.
+     * Ne lève jamais d'exception.
      */
     public void notifyUser(Long userId, String title, String body, String url) {
+        email.notifyUser(userId, title, body, url);
         try {
             List<String> endpoints = jdbc.queryForList(
                     "select endpoint from push_subscriptions where user_id = ?", String.class, userId);
