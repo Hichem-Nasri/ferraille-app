@@ -1,0 +1,25 @@
+name: Emails envoyés (stats)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Stats emails sans données perso
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          command_timeout: 10m
+          script: |
+            cd /opt/ferraille
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "$1" | sed 's/^/out: /'; }
+            Q "select to_char(sent_at at time zone 'Africa/Tunis','DD/MM') jour, case when url = '/rattrapage' then 'recapitulatif' when url like '/r/%' then 'demande' when url like '/piece/%' then 'contact_annonce' when url like '/messages%' or url like '/discussion%' then 'message' else 'autre' end type, count(*), count(distinct user_id) personnes from email_log group by 1,2 order by 1,2;"
+            Q "select count(*) opt_out from users where email_opt_out;"
+            Q "select to_char(created_at at time zone 'Africa/Tunis','DD/MM HH24:MI') heure, split_part(path,'?',1) page from page_visits where (path like '%src=email%' or source = 'email') and created_at > now() - interval '2 days' order by created_at;"
+            Q "select count(*) reponses_depuis_hier, count(*) filter (where answer = 'YES') je_l_ai from request_dispatches where answered_at > now() - interval '1 day';"
