@@ -158,6 +158,48 @@ public class WhatsAppClient {
         return post(payload);
     }
 
+    /**
+     * Image ou document téléchargé depuis WhatsApp.
+     *
+     * @param bytes       le contenu
+     * @param contentType le type annoncé par Meta
+     */
+    public record Media(byte[] bytes, String contentType) {
+    }
+
+    /**
+     * Télécharge un média reçu par le webhook.
+     *
+     * @param mediaId l'identifiant du média
+     * @return le média, ou {@code null} s'il est indisponible
+     */
+    public Media downloadMedia(String mediaId) {
+        if (!enabled() || mediaId == null || !mediaId.matches("[0-9]{5,30}")) {
+            return null;
+        }
+        try {
+            com.fasterxml.jackson.databind.JsonNode info = restClient.get().uri("/{id}", mediaId)
+                    .header("Authorization", "Bearer " + token)
+                    .retrieve()
+                    .body(com.fasterxml.jackson.databind.JsonNode.class);
+            String url = info == null ? null : info.path("url").asText(null);
+            if (url == null || !url.startsWith("https://")) {
+                return null;
+            }
+            org.springframework.http.ResponseEntity<byte[]> file = RestClient.create().get()
+                    .uri(java.net.URI.create(url))
+                    .header("Authorization", "Bearer " + token)
+                    .retrieve()
+                    .toEntity(byte[].class);
+            String type = file.getHeaders().getContentType() == null ? info.path("mime_type").asText("")
+                    : file.getHeaders().getContentType().toString();
+            return new Media(file.getBody(), type);
+        } catch (RestClientException e) {
+            log.warn("WHATSAPP média {} indisponible : {}", mediaId, e.getMessage());
+            return null;
+        }
+    }
+
     private static String clean(String value) {
         String text = value == null ? "" : value.replaceAll("[\\r\\n\\t]+", " ").replaceAll(" {4,}", "   ").trim();
         return text.isEmpty() ? "-" : (text.length() > 120 ? text.substring(0, 119) + "…" : text);

@@ -62,6 +62,30 @@ public class UploadController {
     }
 
     /**
+     * Enregistre une image reçue par un autre canal que le navigateur, par exemple WhatsApp.
+     *
+     * @param bytes       le contenu de l'image
+     * @param contentType le type annoncé
+     * @return l'adresse de l'image, ou {@code null} si ce n'est pas une image acceptée
+     * @throws IOException si l'écriture échoue
+     */
+    public String store(byte[] bytes, String contentType) throws IOException {
+        String type = contentType == null ? "" : contentType.split(";")[0].trim();
+        String extension = EXTENSIONS.get(type);
+        if (extension == null || bytes == null || bytes.length < 12 || bytes.length > 10L * 1024 * 1024
+                || !looksLikeImage(bytes)) {
+            return null;
+        }
+        String folder = YearMonth.now().toString();
+        Path dir = Path.of(properties.uploadDir()).toAbsolutePath().normalize().resolve(folder);
+        Files.createDirectories(dir);
+        String name = UUID.randomUUID() + "." + extension;
+        Files.write(dir.resolve(name), bytes);
+        imageVariants.generate(dir.resolve(name));
+        return "/uploads/" + folder + "/" + name;
+    }
+
+    /**
      * Photo jointe à une demande de pièce, possible sans compte : une seule image à la fois.
      *
      * @param file la photo de la pièce ou de la carte grise
@@ -83,6 +107,11 @@ public class UploadController {
         try (InputStream in = file.getInputStream()) {
             read = in.readNBytes(head, 0, head.length);
         }
+        return looksLikeImage(java.util.Arrays.copyOf(head, read));
+    }
+
+    private static boolean looksLikeImage(byte[] head) {
+        int read = Math.min(head.length, 12);
         if (read < 4) {
             return false;
         }

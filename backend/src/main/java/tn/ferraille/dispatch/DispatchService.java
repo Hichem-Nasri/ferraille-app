@@ -342,13 +342,18 @@ public class DispatchService {
                 body.available() ? "YES" : "NO", body.available() ? body.price() : null,
                 body.available() && body.note() != null && !body.note().isBlank() ? body.note().trim() : null, token);
         if (body.available() && !wasYes) {
-            notifyBuyer(requestId, (String) d.get("seller_name"), body.price());
+            notifyBuyer(requestId, token, body.price());
         }
         return view(token);
     }
 
-    private void notifyBuyer(Long requestId, String sellerName, BigDecimal price) {
+    private void notifyBuyer(Long requestId, String token, BigDecimal price) {
         try {
+            Map<String, Object> s = jdbc.queryForMap("""
+                    select coalesce(nullif(u.shop_name, ''), u.full_name) as seller_name,
+                           coalesce(nullif(u.whatsapp, ''), u.phone) as seller_number
+                    from request_dispatches d join users u on u.id = d.seller_id where d.token = ?""", token);
+            String sellerName = (String) s.get("seller_name");
             Map<String, Object> r = jdbc.queryForMap(
                     "select user_id, make, model, description from part_requests where id = ?", requestId);
             String piece = (r.get("make") + " " + r.get("model")).trim() + " · "
@@ -360,8 +365,29 @@ public class DispatchService {
                 push.notifyUser(((Number) r.get("user_id")).longValue(), "✅ Un vendeur a ta pièce", body, "/demandes");
             }
             push.notifyAdmins("✅ Réponse vendeur : oui", body, "/admin");
+            whatsAppBuyer(requestId, who, piece, price, (String) s.get("seller_number"));
         } catch (RuntimeException e) {
             org.slf4j.LoggerFactory.getLogger(DispatchService.class).warn("ACHETEUR demande {} : {}", requestId, e.getMessage());
+        }
+    }
+
+    private void whatsAppBuyer(Long requestId, String sellerName, String piece, BigDecimal price, String sellerNumber) {
+        BuyerContact buyer = buyer(requestId);
+        String to = tn.ferraille.whatsapp.WhatsAppClient.normalize(
+                buyer.whatsapp() != null && !buyer.whatsapp().isBlank() ? buyer.whatsapp() : buyer.phone());
+        String seller = tn.ferraille.whatsapp.WhatsAppClient.normalize(sellerNumber);
+        if (to == null || seller == null || !whatsApp.enabled()) {
+            return;
+        }
+        Integer open = jdbc.queryForObject("""
+                select count(*) from whatsapp_messages
+                where wa_id = ? and direction = 'IN' and created_at > now() - interval '23 hours'""", Integer.class, to);
+        if (open == null || open == 0) {
+            return;
+        }
+        String text = WhatsAppTexts.buyerMatch(sellerName, piece, price, seller);
+        if (whatsApp.sendText(to, text).sent()) {
+            jdbc.update("insert into whatsapp_messages (wa_id, direction, body) values (?, 'OUT', ?)", to, text);
         }
     }
 
