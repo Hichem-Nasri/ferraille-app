@@ -42,8 +42,7 @@ final class WhatsAppTexts {
     static String buyerMatch(String sellerName, String piece, java.math.BigDecimal price, String sellerNumber) {
         return "✅ " + sellerName + " عندو القطعة اللي طلبتها (" + piece + ")"
                 + (price != null ? " بـ " + price.stripTrailingZeros().toPlainString() + " DT" : "")
-                + ".
-كلّمو مباشرة: https://wa.me/" + sellerNumber + SIGNATURE;
+                + ".\nكلّمو مباشرة: https://wa.me/" + sellerNumber + SIGNATURE;
     }
 
     /**
