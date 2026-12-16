@@ -65,7 +65,7 @@ public final class CommunityDtos {
     public record SellerProfile(Long id, String displayName, SellerType sellerType, boolean verified, String city,
                                 String address, String openingHours, String bio, String avatarUrl, String phone,
                                 String whatsapp, String facebookUrl, Instant memberSince, long listingsCount,
-                                Double rating, long reviewsCount) {
+                                Double rating, long reviewsCount, boolean fastResponder) {
     }
 
     public record CasseCard(Long id, String displayName, boolean verified, String city, String address,

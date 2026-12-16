@@ -325,6 +325,7 @@ export interface SellerProfile {
   listingsCount: number;
   rating: number | null;
   reviewsCount: number;
+  fastResponder?: boolean;
 }
 
 export interface CasseCard {

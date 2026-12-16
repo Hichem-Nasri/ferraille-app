@@ -52,6 +52,7 @@ const AR: Record<string, string> = {
   'Toutes les villes': 'كل الولايات',
   'Ville': 'الولاية',
   'Casse vérifiée': 'كسّار موثّق',
+  'Répond vite': 'يجاوب بالزربة',
   'Vérifiée': 'موثّق',
   'À la une': 'مميّز',
   'annonces': 'إعلانات',

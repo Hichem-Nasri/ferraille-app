@@ -183,7 +183,18 @@ public class CommunityService {
         return new SellerProfile(u.getId(), u.getDisplayName(), u.getSellerType(), u.isVerified(), u.getCity(),
                 u.getAddress(), u.getOpeningHours(), u.getBio(), u.getAvatarUrl(), u.getPhone(), u.getWhatsapp(),
                 u.getFacebookUrl(), u.getCreatedAt(), count, round(reviewRepository.averageRating(id)),
-                reviewRepository.countBySellerId(id));
+                reviewRepository.countBySellerId(id), fastResponder(id));
+    }
+
+    private boolean fastResponder(Long sellerId) {
+        Object[] row = (Object[]) em.createNativeQuery("""
+                select count(*) filter (where answer in ('YES', 'NO')), count(*)
+                from request_dispatches
+                where seller_id = ?1 and created_at > now() - make_interval(days => ?2)""")
+                .setParameter(1, sellerId)
+                .setParameter(2, tn.ferraille.dispatch.Responsiveness.WINDOW_DAYS)
+                .getSingleResult();
+        return tn.ferraille.dispatch.Responsiveness.fast(((Number) row[0]).longValue(), ((Number) row[1]).longValue());
     }
 
     @Transactional(readOnly = true)

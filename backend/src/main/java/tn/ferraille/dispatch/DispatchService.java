@@ -122,6 +122,9 @@ public class DispatchService {
                        when exists (select 1 from listings l join listing_fits f on f.listing_id = l.id
                                     where l.seller_id = u.id and l.status = 'ACTIVE' and lower(f.make) = ?) then 1
                        else 2 end,
+                  (select count(*) from request_dispatches x
+                   where x.seller_id = u.id and x.answer in ('YES', 'NO')
+                     and x.answered_at > now() - interval '60 days') desc,
                   (select count(*) from listings l where l.seller_id = u.id and l.status = 'ACTIVE') desc
                 limit ?""",
                 Long.class, requesterId, "%" + make + "%", make, "%" + make + "%", make, MAX_SELLERS);
