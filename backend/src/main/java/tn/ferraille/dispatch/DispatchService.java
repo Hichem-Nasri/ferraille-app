@@ -278,7 +278,7 @@ public class DispatchService {
                     jdbc.update("""
                             update request_dispatches set wa_sent_at = now(), sent_at = coalesce(sent_at, now()), wa_error = null
                             where id = ?""", dispatchId);
-                } else {
+                } else if (!retryable(result.error())) {
                     String error = result.error() == null ? "échec" : result.error();
                     jdbc.update("update request_dispatches set wa_error = ? where id = ?",
                             error.length() > 200 ? error.substring(0, 200) : error, dispatchId);
@@ -290,6 +290,22 @@ public class DispatchService {
         } catch (RuntimeException e) {
             org.slf4j.LoggerFactory.getLogger(DispatchService.class).warn("WHATSAPP demande {} : {}", requestId, e.getMessage());
         }
+    }
+
+    /**
+     * Indique si un refus de WhatsApp est passager : modèle pas encore approuvé ou en pause, paiement,
+     * limite de débit ou coupure réseau. L'envoi est alors retenté au prochain passage.
+     *
+     * @param error le message d'erreur renvoyé à l'envoi
+     * @return {@code true} si l'envoi doit être retenté plus tard
+     */
+    static boolean retryable(String error) {
+        if (error == null) {
+            return false;
+        }
+        return error.startsWith("réseau") || error.startsWith("non configuré")
+                || java.util.List.of("132001", "132015", "132016", "131042", "130429", "131056", "131000", "HTTP 5")
+                        .stream().anyMatch(error::contains);
     }
 
     private void notifyNewRequest(Long requestId, List<Long> sellers, boolean firstTime) {
