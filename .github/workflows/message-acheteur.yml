@@ -1,0 +1,45 @@
+name: Message dans la boîte d'un acheteur
+
+on:
+  workflow_dispatch:
+    inputs:
+      demande:
+        description: Id de la demande
+        required: true
+      texte:
+        description: Texte du message
+        required: true
+      lien:
+        description: Page à ouvrir (ex. /piece/208)
+        required: false
+
+jobs:
+  message:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ajoute le message dans la boîte du site de l'acheteur
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          DEMANDE: ${{ inputs.demande }}
+          TEXTE: ${{ inputs.texte }}
+          LIEN: ${{ inputs.lien }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: DEMANDE,TEXTE,LIEN
+          command_timeout: 5m
+          script: |
+            cd /opt/ferraille
+            D=$(printf '%s' "$DEMANDE" | tr -cd '0-9')
+            L=$(printf '%s' "$LIEN" | tr -cd 'a-zA-Z0-9/_?=&.-')
+            [ -n "$D" ] || exit 1
+            printf '%s' "$TEXTE" > /tmp/msg.txt
+            docker compose cp /tmp/msg.txt db:/tmp/msg.txt >/dev/null
+            docker compose exec -T db psql -U ferraille -d ferraille -q -A -t -c "
+              insert into user_notifications (user_id, title, body, url)
+              select r.user_id, '📬 Message de l''équipe Ferraille', pg_read_file('/tmp/msg.txt'), nullif('$L', '')
+              from part_requests r where r.id = $D returning 'ok';" | sed 's/^/out: insere=/'
+            docker compose exec -T db rm -f /tmp/msg.txt; rm -f /tmp/msg.txt
