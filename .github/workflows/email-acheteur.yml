@@ -40,7 +40,10 @@ jobs:
             case "$TO" in *@*.*) ;; *) echo "out: envoi=pas_d_email"; exit 0;; esac
             U=$(grep '^SMTP_USER=' .env | cut -d= -f2-); P=$(grep '^SMTP_PASSWORD=' .env | cut -d= -f2-)
             B64=$(printf '%s' "$OBJET" | base64 -w0)
-            { printf 'From: Ferraille <notifications@ferraille-tn.com>\r\nTo: <%s>\r\nSubject: =?UTF-8?B?%s?=\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n' "$TO" "$B64"; printf '%b' "$TEXTE" | sed 's/$/\r/'; printf '\r\n\r\n--\r\nFerraille · ferraille-tn.com\r\nTu reçois cet email suite à ta demande de pièce sur Ferraille. Réponds « stop » pour ne plus en recevoir.\r\n'; } > /tmp/acheteur.eml
+            K=$(grep '^JWT_SECRET=' .env | cut -d= -f2-)
+            SIG=$(printf 'desabonnement:%s' "$UID_" | openssl dgst -sha256 -hmac "$K" -binary | head -c 16 | base64 -w0 | tr '+/' '-_' | tr -d '=')
+            STOP="https://ferraille-tn.com/api/email/desabonnement?u=$UID_&s=$SIG"
+            { printf 'From: Ferraille <notifications@ferraille-tn.com>\r\nTo: <%s>\r\nSubject: =?UTF-8?B?%s?=\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n' "$TO" "$B64"; printf '%b' "$TEXTE" | sed 's/$/\r/'; printf '\r\n\r\n--\r\nFerraille · ferraille-tn.com\r\nTu reçois cet email suite à ta demande de pièce sur Ferraille.\r\nNe plus recevoir d'\''emails : %s\r\n' "$STOP"; } > /tmp/acheteur.eml
             if curl -sS --url 'smtp://smtp-relay.brevo.com:587' --ssl-reqd --mail-from notifications@ferraille-tn.com --mail-rcpt "$TO" --user "$U:$P" --upload-file /tmp/acheteur.eml; then
               docker compose exec -T db psql -U ferraille -d ferraille -q -c "insert into email_log (user_id, url) values ($UID_, '/demande-piste/$D');"
               echo "out: envoi=ok"
