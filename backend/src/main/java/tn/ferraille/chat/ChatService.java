@@ -314,7 +314,7 @@ public class ChatService {
         PartRequestView request = community.createQuickRequest(new CommunityDtos.QuickRequestCreate(
                 make.length() > 60 ? make.substring(0, 60) : make, model.length() > 60 ? model.substring(0, 60) : model,
                 year, category, description, null, String.valueOf(row.get("buyer_name")),
-                "+" + row.get("buyer_phone")));
+                "+" + row.get("buyer_phone"), null));
         jdbc.update("update conversations set escalated_request_id = ?, escalated_at = now() where id = ?", request.id(), id);
         jdbc.update("insert into chat_messages (conversation_id, author, body) values (?, 'SYSTEM', ?)", id,
                 "📣 Le vendeur n'a pas répondu : ta recherche a été transmise aux autres vendeurs.");

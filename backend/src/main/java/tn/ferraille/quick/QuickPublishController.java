@@ -163,7 +163,7 @@ public class QuickPublishController {
         return link(id);
     }
 
-    private PublishLink link(Long userId) {
+    public PublishLink link(Long userId) {
         String token = jdbc.queryForObject("select publish_token from users where id = ?", String.class, userId);
         if (token == null) {
             byte[] bytes = new byte[18];

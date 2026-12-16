@@ -39,6 +39,7 @@ import {
   User,
   WalletSummary,
   WalletTransaction,
+  FollowUpView,
 } from './models';
 
 export interface ProfileUpdate {
@@ -166,6 +167,14 @@ export class ApiService {
     return this.http.post<DispatchView>(`/api/r/${encodeURIComponent(token)}`, body);
   }
 
+  followUp(token: string): Observable<FollowUpView> {
+    return this.http.get<FollowUpView>(`/api/suivi/${encodeURIComponent(token)}`);
+  }
+
+  followUpAnswer(token: string, answer: 'BOUGHT' | 'ANSWERED' | 'NO_ANSWER'): Observable<FollowUpView> {
+    return this.http.post<FollowUpView>(`/api/suivi/${encodeURIComponent(token)}`, { answer });
+  }
+
   requestOffers(id: number): Observable<RequestOffer[]> {
     return this.http.get<RequestOffer[]>(`/api/requests/${id}/offers`);
   }
@@ -253,6 +262,17 @@ export class ApiService {
 
   adminPublishLink(userId: number): Observable<{ url: string; token: string }> {
     return this.http.post<{ url: string; token: string }>(`/api/admin/users/${userId}/publish-link`, {});
+  }
+
+  uploadRequestPhoto(file: File): Observable<string> {
+    return from(shrinkImage(file)).pipe(
+      switchMap((small) => {
+        const form = new FormData();
+        form.append('file', small);
+        return this.http.post<{ urls: string[] }>('/api/uploads/demande', form);
+      }),
+      map((r) => r.urls[0]),
+    );
   }
 
   createQuickRequest(body: PartRequestCreate & { name: string; whatsapp: string }): Observable<PartRequest> {

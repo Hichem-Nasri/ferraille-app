@@ -288,6 +288,7 @@ export interface PartRequest {
   createdAt: string;
   author: { id: number; displayName: string; avatarUrl?: string; phone?: string; whatsapp?: string; facebookUrl?: string };
   mine: boolean;
+  photoUrl?: string | null;
 }
 
 export interface PartRequestCreate {
@@ -297,6 +298,7 @@ export interface PartRequestCreate {
   category?: Category | null;
   description: string;
   city?: string;
+  photoUrl?: string | null;
 }
 
 export interface Review {
@@ -325,6 +327,7 @@ export interface SellerProfile {
   listingsCount: number;
   rating: number | null;
   reviewsCount: number;
+  fastResponder?: boolean;
 }
 
 export interface CasseCard {
@@ -467,7 +470,7 @@ export interface AdminContacts {
 export interface DispatchView {
   token: string;
   sellerName: string;
-  request: { id: number; make: string; model: string; year?: number | null; category?: Category | null; description: string; city?: string; status: 'OPEN' | 'CLOSED'; createdAt: string };
+  request: { id: number; make: string; model: string; year?: number | null; category?: Category | null; description: string; city?: string; status: 'OPEN' | 'CLOSED'; createdAt: string; photoUrl?: string | null };
   answer?: 'YES' | 'NO' | null;
   price?: number | null;
   note?: string | null;
@@ -571,4 +574,10 @@ export interface PartIdentification {
   confidence?: string | null;
   query: string;
   note?: string | null;
+}
+
+export interface FollowUpView {
+  sellerName: string;
+  piece: string;
+  answer: 'BOUGHT' | 'ANSWERED' | 'NO_ANSWER' | null;
 }

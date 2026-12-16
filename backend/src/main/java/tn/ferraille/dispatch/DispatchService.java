@@ -28,7 +28,7 @@ public class DispatchService {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     public record RequestSummary(Long id, String make, String model, Integer year, String category,
-                                 String description, String city, String status, Instant createdAt) {
+                                 String description, String city, String status, Instant createdAt, String photoUrl) {
     }
 
     public record DispatchView(String token, String sellerName, RequestSummary request, String answer,
@@ -122,6 +122,9 @@ public class DispatchService {
                        when exists (select 1 from listings l join listing_fits f on f.listing_id = l.id
                                     where l.seller_id = u.id and l.status = 'ACTIVE' and lower(f.make) = ?) then 1
                        else 2 end,
+                  (select count(*) from request_dispatches x
+                   where x.seller_id = u.id and x.answer in ('YES', 'NO')
+                     and x.answered_at > now() - interval '60 days') desc,
                   (select count(*) from listings l where l.seller_id = u.id and l.status = 'ACTIVE') desc
                 limit ?""",
                 Long.class, requesterId, "%" + make + "%", make, "%" + make + "%", make, MAX_SELLERS);
@@ -267,12 +270,15 @@ public class DispatchService {
                 String city = row.get("city") == null || String.valueOf(row.get("city")).isBlank() ? "Tunisie" : String.valueOf(row.get("city"));
                 String name = row.get("seller_name") == null ? "" : String.valueOf(row.get("seller_name")).trim().split(" ")[0];
                 tn.ferraille.whatsapp.WhatsAppClient.Result result = whatsApp.sendTemplate(number, whatsAppTemplate,
-                        List.of(name.isEmpty() ? "ami" : name, car + " : " + piece, city), String.valueOf(row.get("token")));
+                        List.of(name.isEmpty() ? "ami" : name, car + " : " + piece, city),
+                        List.of(tn.ferraille.whatsapp.ButtonReply.yes(String.valueOf(row.get("token"))),
+                                tn.ferraille.whatsapp.ButtonReply.no(String.valueOf(row.get("token")))),
+                        String.valueOf(row.get("token")));
                 if (result.sent()) {
                     jdbc.update("""
                             update request_dispatches set wa_sent_at = now(), sent_at = coalesce(sent_at, now()), wa_error = null
                             where id = ?""", dispatchId);
-                } else {
+                } else if (!retryable(result.error())) {
                     String error = result.error() == null ? "échec" : result.error();
                     jdbc.update("update request_dispatches set wa_error = ? where id = ?",
                             error.length() > 200 ? error.substring(0, 200) : error, dispatchId);
@@ -284,6 +290,22 @@ public class DispatchService {
         } catch (RuntimeException e) {
             org.slf4j.LoggerFactory.getLogger(DispatchService.class).warn("WHATSAPP demande {} : {}", requestId, e.getMessage());
         }
+    }
+
+    /**
+     * Indique si un refus de WhatsApp est passager : modèle pas encore approuvé ou en pause, paiement,
+     * limite de débit ou coupure réseau. L'envoi est alors retenté au prochain passage.
+     *
+     * @param error le message d'erreur renvoyé à l'envoi
+     * @return {@code true} si l'envoi doit être retenté plus tard
+     */
+    static boolean retryable(String error) {
+        if (error == null) {
+            return false;
+        }
+        return error.startsWith("réseau") || error.startsWith("non configuré")
+                || java.util.List.of("132001", "132015", "132016", "131042", "130429", "131056", "131000", "HTTP 5")
+                        .stream().anyMatch(error::contains);
     }
 
     private void notifyNewRequest(Long requestId, List<Long> sellers, boolean firstTime) {
@@ -328,13 +350,96 @@ public class DispatchService {
         if (!"OPEN".equals(status)) {
             throw ApiException.badRequest("Cette demande est déjà fermée.");
         }
+        boolean wasYes = "YES".equals(d.get("answer"));
         jdbc.update("""
                 update request_dispatches set answer = ?, price = ?, note = ?, answered_at = now(),
                        sent_at = coalesce(sent_at, now())
                 where token = ?""",
                 body.available() ? "YES" : "NO", body.available() ? body.price() : null,
                 body.available() && body.note() != null && !body.note().isBlank() ? body.note().trim() : null, token);
+        if (body.available() && !wasYes) {
+            notifyBuyer(requestId, token, body.price());
+        }
         return view(token);
+    }
+
+    private void notifyBuyer(Long requestId, String token, BigDecimal price) {
+        try {
+            Map<String, Object> s = jdbc.queryForMap("""
+                    select coalesce(nullif(u.shop_name, ''), u.full_name) as seller_name,
+                           coalesce(nullif(u.whatsapp, ''), u.phone) as seller_number
+                    from request_dispatches d join users u on u.id = d.seller_id where d.token = ?""", token);
+            String sellerName = (String) s.get("seller_name");
+            Map<String, Object> r = jdbc.queryForMap(
+                    "select user_id, make, model, description from part_requests where id = ?", requestId);
+            String piece = (r.get("make") + " " + r.get("model")).trim() + " · "
+                    + String.valueOf(r.get("description")).replaceAll("\\s+", " ").trim();
+            String who = sellerName == null || sellerName.isBlank() ? "Un vendeur" : sellerName.trim();
+            String body = who + " a ta pièce" + (price != null ? " (" + price.stripTrailingZeros().toPlainString() + " DT)" : "")
+                    + " : " + (piece.length() > 90 ? piece.substring(0, 89) + "…" : piece) + ". Contacte-le vite !";
+            if (r.get("user_id") != null) {
+                push.notifyUser(((Number) r.get("user_id")).longValue(), "✅ Un vendeur a ta pièce", body, "/demandes");
+            }
+            push.notifyAdmins("✅ Réponse vendeur : oui", body, "/admin");
+            whatsAppBuyer(requestId, who, piece, price, (String) s.get("seller_number"));
+        } catch (RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger(DispatchService.class).warn("ACHETEUR demande {} : {}", requestId, e.getMessage());
+        }
+    }
+
+    private void whatsAppBuyer(Long requestId, String sellerName, String piece, BigDecimal price, String sellerNumber) {
+        BuyerContact buyer = buyer(requestId);
+        String to = tn.ferraille.whatsapp.WhatsAppClient.normalize(
+                buyer.whatsapp() != null && !buyer.whatsapp().isBlank() ? buyer.whatsapp() : buyer.phone());
+        String seller = tn.ferraille.whatsapp.WhatsAppClient.normalize(sellerNumber);
+        if (to == null || seller == null || !whatsApp.enabled()) {
+            return;
+        }
+        Integer open = jdbc.queryForObject("""
+                select count(*) from whatsapp_messages
+                where wa_id = ? and direction = 'IN' and created_at > now() - interval '23 hours'""", Integer.class, to);
+        if (open == null || open == 0) {
+            return;
+        }
+        String text = WhatsAppTexts.buyerMatch(sellerName, piece, price, seller);
+        if (whatsApp.sendText(to, text).sent()) {
+            jdbc.update("insert into whatsapp_messages (wa_id, direction, body) values (?, 'OUT', ?)", to, text);
+        }
+    }
+
+    /**
+     * Enregistre la réponse d'un vendeur donnée par un bouton WhatsApp et prépare le message de retour.
+     *
+     * @param reply le bouton choisi et le jeton de l'envoi
+     * @param from  le numéro WhatsApp qui a répondu
+     * @return le texte à renvoyer au vendeur, ou {@code null} si la réponse ne correspond à aucun envoi pour ce numéro
+     */
+    public String answerFromWhatsApp(tn.ferraille.whatsapp.ButtonReply reply, String from) {
+        List<Map<String, Object>> found = jdbc.queryForList("""
+                select d.request_id, coalesce(nullif(u.whatsapp, ''), u.phone) as number,
+                       coalesce(nullif(u.shop_name, ''), u.full_name) as seller_name
+                from request_dispatches d join users u on u.id = d.seller_id where d.token = ?""", reply.token());
+        if (found.isEmpty()) {
+            return null;
+        }
+        Map<String, Object> d = found.get(0);
+        String number = tn.ferraille.whatsapp.WhatsAppClient.normalize((String) d.get("number"));
+        if (number == null || !number.equals(from)) {
+            return null;
+        }
+        Long requestId = ((Number) d.get("request_id")).longValue();
+        String status = jdbc.queryForObject("select status from part_requests where id = ?", String.class, requestId);
+        if (!"OPEN".equals(status)) {
+            return WhatsAppTexts.closed();
+        }
+        answer(reply.token(), new AnswerRequest(reply.available(), null, null));
+        if (!reply.available()) {
+            return WhatsAppTexts.thanksNo();
+        }
+        BuyerContact buyer = buyer(requestId);
+        String buyerNumber = tn.ferraille.whatsapp.WhatsAppClient.normalize(
+                buyer.whatsapp() != null && !buyer.whatsapp().isBlank() ? buyer.whatsapp() : buyer.phone());
+        return WhatsAppTexts.thanksYes(buyer.name(), buyerNumber, link(reply.token()));
     }
 
     @Transactional(readOnly = true)
@@ -543,11 +648,12 @@ public class DispatchService {
 
     private RequestSummary summary(Long requestId) {
         return jdbc.queryForObject("""
-                select id, make, model, year, category, description, city, status, created_at
+                select id, make, model, year, category, description, city, status, created_at, photo_url
                 from part_requests where id = ?""",
                 (rs, i) -> new RequestSummary(rs.getLong("id"), rs.getString("make"), rs.getString("model"),
                         (Integer) rs.getObject("year"), rs.getString("category"), rs.getString("description"),
-                        rs.getString("city"), rs.getString("status"), instant(rs.getTimestamp("created_at"))),
+                        rs.getString("city"), rs.getString("status"), instant(rs.getTimestamp("created_at")),
+                        rs.getString("photo_url")),
                 requestId);
     }
 

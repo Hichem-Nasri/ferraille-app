@@ -17,6 +17,7 @@ export const routes: Routes = [
   { path: 'diagnostic', loadComponent: () => import('./pages/diagnostic.page').then((m) => m.DiagnosticPage) },
   { path: 'diagnostic/:slug', loadComponent: () => import('./pages/diagnostic.page').then((m) => m.DiagnosticPage) },
   { path: 'publier/:token', data: { title: 'Publier une pièce', noindex: true }, loadComponent: () => import('./pages/quick-publish.page').then((m) => m.QuickPublishPage) },
+  { path: 'suivi/:token', data: { title: 'Tu as trouvé ta pièce ?', noindex: true }, loadComponent: () => import('./pages/follow-up.page').then((m) => m.FollowUpPage) },
   { path: 'r/:token', data: { title: 'Un client cherche une pièce', noindex: true }, loadComponent: () => import('./pages/dispatch-answer.page').then((m) => m.DispatchAnswerPage) },
   { path: 'casses', loadComponent: () => import('./pages/casses.page').then((m) => m.CassesPage) },
   { path: 'casses/:ville', loadComponent: () => import('./pages/casses.page').then((m) => m.CassesPage) },

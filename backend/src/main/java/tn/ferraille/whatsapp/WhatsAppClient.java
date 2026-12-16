@@ -31,7 +31,7 @@ public class WhatsAppClient {
 
     public WhatsAppClient(@Value("${ferraille.whatsapp.token:}") String token,
                           @Value("${ferraille.whatsapp.phone-id:}") String phoneId,
-                          @Value("${ferraille.whatsapp.language:fr}") String language) {
+                          @Value("${ferraille.whatsapp.language:ar}") String language) {
         this.token = token == null ? "" : token.trim();
         this.phoneId = phoneId == null ? "" : phoneId.trim();
         this.language = language;
@@ -80,22 +80,46 @@ public class WhatsAppClient {
      * @return le résultat de l'envoi
      */
     public Result sendTemplate(String to, String template, List<String> bodyParams, String buttonParam) {
+        return sendTemplate(to, template, bodyParams, List.of(), buttonParam);
+    }
+
+    /**
+     * Envoie un message modèle avec des boutons de réponse rapide suivis d'un bouton lien dynamique.
+     *
+     * @param to            le numéro au format international, chiffres uniquement
+     * @param template      le nom du modèle approuvé par Meta
+     * @param bodyParams    les valeurs des variables du texte, dans l'ordre
+     * @param quickReplies  les charges utiles des boutons de réponse rapide, dans l'ordre du modèle
+     * @param buttonParam   la fin d'URL du bouton lien placé après les réponses rapides, ou {@code null}
+     * @return le résultat de l'envoi
+     */
+    public Result sendTemplate(String to, String template, List<String> bodyParams, List<String> quickReplies,
+                               String buttonParam) {
         if (!enabled()) {
             return new Result(false, "non configuré");
-        }
-        List<Map<String, Object>> components = new java.util.ArrayList<>();
-        components.add(Map.of("type", "body", "parameters", bodyParams.stream()
-                .map(p -> Map.<String, Object>of("type", "text", "text", clean(p))).toList()));
-        if (buttonParam != null) {
-            components.add(Map.of("type", "button", "sub_type", "url", "index", "0",
-                    "parameters", List.of(Map.of("type", "text", "text", buttonParam))));
         }
         Map<String, Object> payload = Map.of(
                 "messaging_product", "whatsapp",
                 "to", to,
                 "type", "template",
-                "template", Map.of("name", template, "language", Map.of("code", language), "components", components));
+                "template", Map.of("name", template, "language", Map.of("code", language),
+                        "components", components(bodyParams, quickReplies, buttonParam)));
         return post(payload);
+    }
+
+    static List<Map<String, Object>> components(List<String> bodyParams, List<String> quickReplies, String buttonParam) {
+        List<Map<String, Object>> components = new java.util.ArrayList<>();
+        components.add(Map.of("type", "body", "parameters", bodyParams.stream()
+                .map(p -> Map.<String, Object>of("type", "text", "text", clean(p))).toList()));
+        for (int i = 0; i < quickReplies.size(); i++) {
+            components.add(Map.of("type", "button", "sub_type", "quick_reply", "index", String.valueOf(i),
+                    "parameters", List.of(Map.of("type", "payload", "payload", quickReplies.get(i)))));
+        }
+        if (buttonParam != null) {
+            components.add(Map.of("type", "button", "sub_type", "url", "index", String.valueOf(quickReplies.size()),
+                    "parameters", List.of(Map.of("type", "text", "text", buttonParam))));
+        }
+        return components;
     }
 
     private Result post(Map<String, Object> payload) {
@@ -134,7 +158,49 @@ public class WhatsAppClient {
         return post(payload);
     }
 
-    private String clean(String value) {
+    /**
+     * Image ou document téléchargé depuis WhatsApp.
+     *
+     * @param bytes       le contenu
+     * @param contentType le type annoncé par Meta
+     */
+    public record Media(byte[] bytes, String contentType) {
+    }
+
+    /**
+     * Télécharge un média reçu par le webhook.
+     *
+     * @param mediaId l'identifiant du média
+     * @return le média, ou {@code null} s'il est indisponible
+     */
+    public Media downloadMedia(String mediaId) {
+        if (!enabled() || mediaId == null || !mediaId.matches("[0-9]{5,30}")) {
+            return null;
+        }
+        try {
+            com.fasterxml.jackson.databind.JsonNode info = restClient.get().uri("/{id}", mediaId)
+                    .header("Authorization", "Bearer " + token)
+                    .retrieve()
+                    .body(com.fasterxml.jackson.databind.JsonNode.class);
+            String url = info == null ? null : info.path("url").asText(null);
+            if (url == null || !url.startsWith("https://")) {
+                return null;
+            }
+            org.springframework.http.ResponseEntity<byte[]> file = RestClient.create().get()
+                    .uri(java.net.URI.create(url))
+                    .header("Authorization", "Bearer " + token)
+                    .retrieve()
+                    .toEntity(byte[].class);
+            String type = file.getHeaders().getContentType() == null ? info.path("mime_type").asText("")
+                    : file.getHeaders().getContentType().toString();
+            return new Media(file.getBody(), type);
+        } catch (RestClientException e) {
+            log.warn("WHATSAPP média {} indisponible : {}", mediaId, e.getMessage());
+            return null;
+        }
+    }
+
+    private static String clean(String value) {
         String text = value == null ? "" : value.replaceAll("[\\r\\n\\t]+", " ").replaceAll(" {4,}", "   ").trim();
         return text.isEmpty() ? "-" : (text.length() > 120 ? text.substring(0, 119) + "…" : text);
     }

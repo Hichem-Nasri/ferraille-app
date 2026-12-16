@@ -43,16 +43,21 @@ public class WhatsAppInboxService {
     private final ObjectMapper mapper;
     private final WhatsAppClient client;
     private final PushService push;
+    private final tn.ferraille.dispatch.DispatchService dispatch;
+    private final WhatsAppAssistant assistant;
     private final String appSecret;
     private final String publicUrl;
 
     public WhatsAppInboxService(JdbcTemplate jdbc, ObjectMapper mapper, WhatsAppClient client, PushService push,
+                                tn.ferraille.dispatch.DispatchService dispatch, WhatsAppAssistant assistant,
                                 @Value("${ferraille.whatsapp.app-secret:}") String appSecret,
                                 @Value("${ferraille.public-url:https://ferraille-tn.com}") String publicUrl) {
         this.jdbc = jdbc;
         this.mapper = mapper;
         this.client = client;
         this.push = push;
+        this.dispatch = dispatch;
+        this.assistant = assistant;
         this.appSecret = appSecret == null ? "" : appSecret.trim();
         this.publicUrl = publicUrl == null || publicUrl.isBlank() ? "https://ferraille-tn.com" : publicUrl.replaceAll("/+$", "");
     }
@@ -151,6 +156,41 @@ public class WhatsAppInboxService {
             String who = sellerName(from);
             push.notifyAdmins("📱 WhatsApp de " + (who != null ? who : name != null ? name : "+" + from),
                     body.length() > 90 ? body.substring(0, 90) + "…" : body, "/admin");
+            if ("button".equals(type)) {
+                ButtonReply.parse(message.path("button").path("payload").asText(null))
+                        .ifPresent(reply -> answerButton(reply, from));
+            } else {
+                assist(from, name, message);
+            }
+        }
+    }
+
+    private void assist(String from, String name, JsonNode message) {
+        try {
+            String text = assistant.handle(from, name, message);
+            if (text != null) {
+                send(from, text);
+            }
+        } catch (RuntimeException e) {
+            log.warn("WHATSAPP assistant : {}", e.getMessage());
+        }
+    }
+
+    private void send(String to, String text) {
+        WhatsAppClient.Result result = client.sendText(to, text);
+        if (result.sent()) {
+            jdbc.update("insert into whatsapp_messages (wa_id, direction, body) values (?, 'OUT', ?)", to, text);
+        }
+    }
+
+    private void answerButton(ButtonReply reply, String from) {
+        try {
+            String text = dispatch.answerFromWhatsApp(reply, from);
+            if (text != null) {
+                send(from, text);
+            }
+        } catch (RuntimeException e) {
+            log.warn("WHATSAPP réponse bouton : {}", e.getMessage());
         }
     }
 
