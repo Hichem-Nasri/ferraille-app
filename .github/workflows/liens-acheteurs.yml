@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       lignes:
-        description: "Une ligne par demande : id|texte (\\n entre les lignes)"
+        description: "Demandes séparées par ' ¶ ' : id|texte (~ = retour à la ligne)"
         required: true
       to:
         description: Adresse de l'admin
@@ -30,7 +30,7 @@ jobs:
           script: |
             cd /opt/ferraille
             U=$(grep '^SMTP_USER=' .env | cut -d= -f2-); P=$(grep '^SMTP_PASSWORD=' .env | cut -d= -f2-)
-            printf '%b\n' "$LIGNES" > /tmp/lignes.txt
+            printf '%s\n' "$LIGNES" | sed 's/ ¶ /\n/g' > /tmp/lignes.txt
             : > /tmp/corps.txt; N=0
             while IFS='|' read -r ID TXT; do
               ID=$(printf '%s' "$ID" | tr -cd '0-9'); [ -n "$ID" ] || continue
