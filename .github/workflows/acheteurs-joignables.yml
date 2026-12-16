@@ -1,0 +1,37 @@
+name: Acheteurs joignables (comptage)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: Ids des demandes, séparés par des virgules
+        required: true
+
+jobs:
+  compte:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Canaux disponibles par demande, sans données perso
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          IDS: ${{ inputs.ids }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: IDS
+          command_timeout: 5m
+          script: |
+            cd /opt/ferraille
+            I=$(printf '%s' "$IDS" | tr -cd '0-9,' | sed 's/^,*//;s/,*$//')
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              select r.id demande, r.user_id acheteur,
+                     (coalesce(nullif(u.email,''), u.notify_email) like '%@%.%') email,
+                     u.email_opt_out desinscrit,
+                     (u.password_hash is not null or u.facebook_id is not null) compte,
+                     (select count(*) from push_subscriptions p where p.user_id = u.id) notifs,
+                     (nullif(u.whatsapp,'') is not null) whatsapp
+              from part_requests r join users u on u.id = r.user_id
+              where r.id in ($I) order by r.id;" | sed 's/^/out: /'
