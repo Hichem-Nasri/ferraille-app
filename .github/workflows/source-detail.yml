@@ -1,0 +1,38 @@
+name: Détail d'une source de trafic
+
+on:
+  workflow_dispatch:
+    inputs:
+      src:
+        description: Valeur de src (ex. groupe)
+        required: true
+      depuis:
+        description: Date de début AAAA-MM-JJ HH:MM (heure de Tunis)
+        required: true
+
+jobs:
+  detail:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Visites et actions d'une source, sans données perso
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          SRC: ${{ inputs.src }}
+          DEPUIS: ${{ inputs.depuis }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: SRC,DEPUIS
+          command_timeout: 10m
+          script: |
+            cd /opt/ferraille
+            S=$(printf '%s' "$SRC" | tr -cd 'a-zA-Z0-9_-')
+            D=$(printf '%s' "$DEPUIS" | tr -cd '0-9: -')
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "$1" | sed 's/^/out: /'; }
+            V="select distinct visitor from page_visits where source = '$S' and created_at >= (timestamp '$D' at time zone 'Africa/Tunis')"
+            Q "select count(distinct visitor) visiteurs, count(*) pages from page_visits where visitor in ($V) and created_at >= (timestamp '$D' at time zone 'Africa/Tunis');"
+            Q "select to_char(min(created_at) at time zone 'Africa/Tunis','DD/MM HH24:MI') arrivee, count(*) pages, string_agg(distinct split_part(path,'?',1), ' ') chemins from page_visits where visitor in ($V) and created_at >= (timestamp '$D' at time zone 'Africa/Tunis') group by visitor order by 1;"
+            Q "select split_part(path,'?',1) entree, count(*) from page_visits where source = '$S' and created_at >= (timestamp '$D' at time zone 'Africa/Tunis') group by 1 order by 2 desc limit 15;"
