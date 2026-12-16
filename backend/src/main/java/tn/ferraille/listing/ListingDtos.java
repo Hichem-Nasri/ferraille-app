@@ -47,7 +47,9 @@ public final class ListingDtos {
             @NotBlank @Size(max = 80) String city,
             @Size(max = 60) String oemReference,
             @NotEmpty @Size(max = 8) List<@NotBlank @Size(max = 400) String> photos,
-            @NotEmpty @Size(max = 12) List<@Valid FitDto> fits) {
+            @NotEmpty @Size(max = 12) List<@Valid FitDto> fits,
+            Boolean delivery,
+            Boolean warranty) {
     }
 
     public record SellerSummary(Long id, String displayName, SellerType sellerType, boolean verified,
@@ -76,13 +78,15 @@ public final class ListingDtos {
     public record ListingDetail(Long id, String slug, String title, String description, BigDecimal price, boolean negotiable,
                                 Category category, PartCondition condition, String city, String oemReference,
                                 ListingStatus status, int views, List<String> photos, List<FitDto> fits,
-                                SellerSummary seller, boolean featured, Instant createdAt) {
+                                SellerSummary seller, boolean featured, Instant createdAt, Boolean delivery,
+                                Boolean warranty) {
 
         public static ListingDetail from(Listing l, long sellerSales) {
             return new ListingDetail(l.getId(), Slugs.of(l.getTitle()), l.getTitle(), l.getDescription(), l.getPrice(), l.isNegotiable(),
                     l.getCategory(), l.getCondition(), l.getCity(), l.getOemReference(), l.getStatus(), l.getViews(),
                     List.copyOf(l.getPhotos()), l.getFits().stream().map(FitDto::from).toList(),
-                    SellerSummary.from(l.getSeller(), sellerSales), l.isFeatured(), l.getCreatedAt());
+                    SellerSummary.from(l.getSeller(), sellerSales), l.isFeatured(), l.getCreatedAt(), l.getDelivery(),
+                    l.getWarranty());
         }
     }
 

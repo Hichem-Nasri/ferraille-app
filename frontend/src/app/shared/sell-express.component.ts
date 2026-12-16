@@ -1,3 +1,4 @@
+import { YesNoComponent } from './yes-no.component';
 import { ChangeDetectionStrategy, Component, EventEmitter, OnDestroy, OnInit, Output, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -20,7 +21,7 @@ const LOW_PRICE = 20;
 @Component({
   selector: 'fr-sell-express',
   standalone: true,
-  imports: [FormsModule, RouterLink, IconComponent, PushPromptComponent],
+  imports: [YesNoComponent, FormsModule, RouterLink, IconComponent, PushPromptComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page stack express">
@@ -116,6 +117,10 @@ const LOW_PRICE = 20;
                 @for (c of categories; track c.value) { <option [value]="c.value">{{ c.label }}</option> }
               </select>
               <input class="input" type="number" name="price" [(ngModel)]="price" (ngModelChange)="onPriceInput()" placeholder="Prix (DT)" min="0" inputmode="numeric">
+            </div>
+            <div class="row two">
+              <fr-yes-no label="Livraison possible ?" [(value)]="delivery" />
+              <fr-yes-no label="Garantie ?" [(value)]="warranty" />
             </div>
           }
         </section>
@@ -237,6 +242,8 @@ export class SellExpressComponent implements OnInit, OnDestroy {
   model = '';
   category: Category = 'AUTRE';
   price: number | null = null;
+  delivery: boolean | null = null;
+  warranty: boolean | null = null;
   name = '';
   whatsapp = '';
   notifyEmail = '';
@@ -391,6 +398,8 @@ export class SellExpressComponent implements OnInit, OnDestroy {
                 condition: 'BON',
                 price: this.price && this.price > 0 ? this.price : null,
                 negotiable: true,
+                delivery: this.delivery,
+                warranty: this.warranty,
                 city: this.city.trim() || 'Tunis',
                 oemReference: '',
                 photos,
@@ -432,6 +441,8 @@ export class SellExpressComponent implements OnInit, OnDestroy {
       condition: 'BON' as const,
       price: this.price && this.price > 0 ? this.price : null,
       negotiable: true,
+      delivery: this.delivery,
+      warranty: this.warranty,
       city: this.city.trim() || 'Tunis',
       oemReference: '',
       photos,

@@ -160,7 +160,7 @@ public class WhatsAppAssistant {
         ListingDtos.ListingRequest request = new ListingDtos.ListingRequest(CaptionParser.title(parsed), text,
                 parsed.category(), PartCondition.BON, parsed.price(), true,
                 contact.city() == null || contact.city().isBlank() ? "Tunisie" : contact.city(), null, photos,
-                List.of(new ListingDtos.FitDto(parsed.make(), parsed.model(), parsed.year(), parsed.year())));
+                List.of(new ListingDtos.FitDto(parsed.make(), parsed.model(), parsed.year(), parsed.year())), null, null);
         try {
             ListingDtos.ListingDetail created = listings.create(contact.id(), request);
             ObjectNode done = mapper.createObjectNode();

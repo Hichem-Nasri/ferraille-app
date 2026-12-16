@@ -232,6 +232,8 @@ public class ListingService {
         listing.setCondition(r.condition());
         listing.setPrice(r.price() == null || r.price().compareTo(new java.math.BigDecimal("5")) < 0 ? null : Money.of(r.price()));
         listing.setNegotiable(r.negotiable());
+        listing.setDelivery(r.delivery());
+        listing.setWarranty(r.warranty());
         listing.setCity(r.city().trim());
         listing.setOemReference(r.oemReference());
         listing.setPhotos(new ArrayList<>(r.photos()));

@@ -123,6 +123,14 @@ function missingCar(title: string, make?: string, model?: string): string {
           @if (favoriteNote()) {
             <span class="small fav-note">{{ favoriteNote() }} <a routerLink="/favoris">Voir mes favoris</a></span>
           }
+          @if (l.delivery !== null && l.delivery !== undefined || l.warranty !== null && l.warranty !== undefined) {
+            <div class="row services">
+              @if (l.delivery === true) { <span class="badge ok">🚚 Livraison possible</span> }
+              @if (l.delivery === false) { <span class="badge">Sans livraison</span> }
+              @if (l.warranty === true) { <span class="badge ok">🛡️ Garantie</span> }
+              @if (l.warranty === false) { <span class="badge">Sans garantie</span> }
+            </div>
+          }
           <div class="row price-row">
             @if (l.price !== null) {
               <span class="price big">{{ l.price | dinar }}</span>
@@ -371,6 +379,7 @@ function missingCar(title: string, make?: string, model?: string): string {
     }
   `,
   styles: `
+    .services { gap: 6px; flex-wrap: wrap; margin: 6px 0; }
     .phone-box { padding: 12px 14px; }
     .phone-box.inapp { background: #fff8e6; border: 1px solid #f1d58a; }
     .phone-row { gap: 10px; align-items: center; justify-content: space-between; }
