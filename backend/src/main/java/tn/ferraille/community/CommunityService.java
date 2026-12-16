@@ -88,6 +88,14 @@ public class CommunityService {
                 r -> PartRequestView.from(r, userId));
     }
 
+    static String uploadedPhoto(String url) {
+        if (url == null || url.isBlank()) {
+            return null;
+        }
+        String clean = url.trim();
+        return clean.matches("/uploads/[0-9]{4}-[0-9]{2}/[A-Za-z0-9-]{8,64}\\.(jpg|png|webp)") ? clean : null;
+    }
+
     @Transactional
     public PartRequestView createRequest(Long userId, PartRequestCreate body) {
         User user = userRepository.findById(userId).orElseThrow(() -> ApiException.notFound("Utilisateur introuvable"));
@@ -111,6 +119,7 @@ public class CommunityService {
         r.setCategory(body.category());
         r.setDescription(body.description().trim());
         r.setCity(notBlank(body.city()) ? body.city().trim() : user.getCity());
+        r.setPhotoUrl(uploadedPhoto(body.photoUrl()));
         return PartRequestView.from(requestRepository.save(r), userId);
     }
 
@@ -153,7 +162,7 @@ public class CommunityService {
             }
         }
         return createRequest(user.getId(), new PartRequestCreate(body.make(), body.model(), body.year(),
-                body.category(), body.description(), body.city()));
+                body.category(), body.description(), body.city(), body.photoUrl()));
     }
 
     @Transactional

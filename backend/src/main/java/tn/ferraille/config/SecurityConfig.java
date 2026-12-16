@@ -53,6 +53,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/requests/{id:\\d+}/offers", "/api/requests/offer-counts", "/api/requests/{id:\\d+}/sellers", "/api/requests/{id:\\d+}/matches").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/requests/{id:\\d+}/sellers/{sellerId:\\d+}/contact").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/feedback").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/uploads/demande").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/requests/quick").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/requests", "/api/casses", "/api/vehicles", "/api/sellers/{id:\\d+}", "/api/sellers/{id:\\d+}/reviews").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

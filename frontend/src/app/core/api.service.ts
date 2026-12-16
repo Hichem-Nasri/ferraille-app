@@ -264,6 +264,17 @@ export class ApiService {
     return this.http.post<{ url: string; token: string }>(`/api/admin/users/${userId}/publish-link`, {});
   }
 
+  uploadRequestPhoto(file: File): Observable<string> {
+    return from(shrinkImage(file)).pipe(
+      switchMap((small) => {
+        const form = new FormData();
+        form.append('file', small);
+        return this.http.post<{ urls: string[] }>('/api/uploads/demande', form);
+      }),
+      map((r) => r.urls[0]),
+    );
+  }
+
   createQuickRequest(body: PartRequestCreate & { name: string; whatsapp: string }): Observable<PartRequest> {
     return this.http.post<PartRequest>('/api/requests/quick', body);
   }

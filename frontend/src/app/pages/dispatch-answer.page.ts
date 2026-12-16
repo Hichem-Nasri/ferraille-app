@@ -33,6 +33,7 @@ import { DispatchView } from '../core/models';
           <span class="veh">{{ v.request.make }} {{ v.request.model }}{{ v.request.year ? ' · ' + v.request.year : '' }}</span>
           @if (v.request.category) { <span class="chip">{{ catLabel(v.request.category) }}</span> }
           <p class="desc">{{ v.request.description }}</p>
+          @if (v.request.photoUrl) { <img class="req-photo" [src]="v.request.photoUrl" alt="Photo envoyée par le client" loading="lazy"> }
           <span class="muted small">{{ v.request.city || 'Tunisie' }} · demandée le {{ v.request.createdAt | date: 'd MMM, HH:mm' }}</span>
         </div>
 
@@ -78,6 +79,7 @@ import { DispatchView } from '../core/models';
     </div>
   `,
   styles: `
+    .req-photo { width: 100%; max-height: 320px; object-fit: contain; border-radius: 12px; background: var(--surface-2, #f3f4f2); }
     .answer { padding-bottom: 60px; max-width: 560px; }
     .head { gap: 6px; margin-bottom: 10px; }
     .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; }

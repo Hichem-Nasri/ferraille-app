@@ -67,6 +67,13 @@ import { RequestSellersComponent, RequestSummary, rememberMyRequest } from './re
               <input id="qr-city" class="input" name="city" [(ngModel)]="city" maxlength="80">
             </div>
           </div>
+          <div class="field">
+            <label for="qr-photo">Photo de la pièce ou de la carte grise (facultatif)</label>
+            <input id="qr-photo" class="input" type="file" accept="image/jpeg,image/png,image/webp" (change)="pickPhoto($event)">
+            @if (uploading()) { <span class="muted small">Envoi de la photo…</span> }
+            @if (photoUrl) { <img class="thumb" [src]="photoUrl" alt="Photo jointe" width="96" height="96"> }
+            <span class="muted small">Une photo aide le vendeur à reconnaître la bonne pièce.</span>
+          </div>
           @if (!auth.isLoggedIn()) {
             <div class="row two">
               <div class="field">
@@ -83,7 +90,7 @@ import { RequestSellersComponent, RequestSummary, rememberMyRequest } from './re
           }
           @if (error()) { <div class="error">{{ error() }}</div> }
           <div class="row actions">
-            <button type="submit" class="btn btn-primary" [disabled]="f.invalid || saving()">{{ saving() ? 'Envoi…' : 'Envoyer ma demande' }}</button>
+            <button type="submit" class="btn btn-primary" [disabled]="f.invalid || saving() || uploading()">{{ saving() ? 'Envoi…' : 'Envoyer ma demande' }}</button>
             <button type="button" class="link" (click)="open.set(false)">Annuler</button>
           </div>
         </form>
@@ -101,6 +108,7 @@ import { RequestSellersComponent, RequestSummary, rememberMyRequest } from './re
     .two .field { flex: 1; min-width: 0; }
     .actions { gap: 12px; align-items: center; flex-wrap: wrap; }
     .done { gap: 8px; }
+    .thumb { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; }
     @media (max-width: 420px) { .cta { flex-wrap: wrap; } .go { width: 100%; text-align: center; } }
   `,
 })
@@ -118,6 +126,8 @@ export class QuickRequestComponent implements OnInit {
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
   readonly created = signal<RequestSummary | null>(null);
+  readonly uploading = signal(false);
+  photoUrl: string | null = null;
 
   description = '';
   make = '';
@@ -145,9 +155,23 @@ export class QuickRequestComponent implements OnInit {
 
   reset(): void {
     this.description = '';
+    this.photoUrl = null;
     this.created.set(null);
     this.sent.set(false);
     this.open.set(true);
+  }
+
+  pickPhoto(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) {
+      return;
+    }
+    this.uploading.set(true);
+    this.error.set(null);
+    this.api.uploadRequestPhoto(file).subscribe({
+      next: (url) => { this.photoUrl = url; this.uploading.set(false); },
+      error: (e) => { this.error.set(errorMessage(e)); this.uploading.set(false); },
+    });
   }
 
   submit(): void {
@@ -159,6 +183,7 @@ export class QuickRequestComponent implements OnInit {
       year: this.year || null,
       description: this.description.trim(),
       city: this.city.trim() || undefined,
+      photoUrl: this.photoUrl,
     };
     const request$ = this.auth.isLoggedIn()
       ? this.api.createRequest(body)

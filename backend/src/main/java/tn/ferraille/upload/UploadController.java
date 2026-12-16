@@ -61,6 +61,22 @@ public class UploadController {
         return new UploadResponse(urls);
     }
 
+    /**
+     * Photo jointe à une demande de pièce, possible sans compte : une seule image à la fois.
+     *
+     * @param file la photo de la pièce ou de la carte grise
+     * @return l'adresse de l'image enregistrée
+     * @throws IOException si l'écriture échoue
+     */
+    @PostMapping("/api/uploads/demande")
+    @ResponseStatus(HttpStatus.CREATED)
+    public UploadResponse uploadRequestPhoto(@RequestParam("file") MultipartFile file) throws IOException {
+        if (file.getSize() > 8L * 1024 * 1024) {
+            throw ApiException.badRequest("Photo trop lourde (8 Mo maximum)");
+        }
+        return upload(List.of(file));
+    }
+
     private boolean looksLikeImage(MultipartFile file) throws IOException {
         byte[] head = new byte[12];
         int read;

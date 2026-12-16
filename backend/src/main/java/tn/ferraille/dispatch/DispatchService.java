@@ -28,7 +28,7 @@ public class DispatchService {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     public record RequestSummary(Long id, String make, String model, Integer year, String category,
-                                 String description, String city, String status, Instant createdAt) {
+                                 String description, String city, String status, Instant createdAt, String photoUrl) {
     }
 
     public record DispatchView(String token, String sellerName, RequestSummary request, String answer,
@@ -606,11 +606,12 @@ public class DispatchService {
 
     private RequestSummary summary(Long requestId) {
         return jdbc.queryForObject("""
-                select id, make, model, year, category, description, city, status, created_at
+                select id, make, model, year, category, description, city, status, created_at, photo_url
                 from part_requests where id = ?""",
                 (rs, i) -> new RequestSummary(rs.getLong("id"), rs.getString("make"), rs.getString("model"),
                         (Integer) rs.getObject("year"), rs.getString("category"), rs.getString("description"),
-                        rs.getString("city"), rs.getString("status"), instant(rs.getTimestamp("created_at"))),
+                        rs.getString("city"), rs.getString("status"), instant(rs.getTimestamp("created_at")),
+                        rs.getString("photo_url")),
                 requestId);
     }
 
