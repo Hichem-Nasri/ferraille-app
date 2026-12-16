@@ -1,0 +1,48 @@
+name: Email à l'acheteur d'une demande
+
+on:
+  workflow_dispatch:
+    inputs:
+      demande:
+        description: Id de la demande
+        required: true
+      objet:
+        description: Objet de l'email
+        required: true
+      texte:
+        description: Texte (utiliser \n pour les retours à la ligne)
+        required: true
+
+jobs:
+  email:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Envoie l'email à l'acheteur, sans afficher son adresse
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          DEMANDE: ${{ inputs.demande }}
+          OBJET: ${{ inputs.objet }}
+          TEXTE: ${{ inputs.texte }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: DEMANDE,OBJET,TEXTE
+          command_timeout: 5m
+          script: |
+            cd /opt/ferraille
+            D=$(printf '%s' "$DEMANDE" | tr -cd '0-9')
+            [ -n "$D" ] || exit 1
+            ROW=$(docker compose exec -T db psql -U ferraille -d ferraille -A -t -F '|' -c "select u.id, coalesce(nullif(u.email,''), u.notify_email) from part_requests r join users u on u.id = r.user_id where r.id = $D and not u.email_opt_out and u.role <> 'ADMIN';")
+            UID_=$(printf '%s' "$ROW" | cut -d'|' -f1); TO=$(printf '%s' "$ROW" | cut -d'|' -f2 | tr -d '\r ')
+            case "$TO" in *@*.*) ;; *) echo "out: envoi=pas_d_email"; exit 0;; esac
+            U=$(grep '^SMTP_USER=' .env | cut -d= -f2-); P=$(grep '^SMTP_PASSWORD=' .env | cut -d= -f2-)
+            B64=$(printf '%s' "$OBJET" | base64 -w0)
+            { printf 'From: Ferraille <notifications@ferraille-tn.com>\r\nTo: <%s>\r\nSubject: =?UTF-8?B?%s?=\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n' "$TO" "$B64"; printf '%b' "$TEXTE" | sed 's/$/\r/'; printf '\r\n\r\n--\r\nFerraille · ferraille-tn.com\r\nTu reçois cet email suite à ta demande de pièce sur Ferraille. Réponds « stop » pour ne plus en recevoir.\r\n'; } > /tmp/acheteur.eml
+            if curl -sS --url 'smtp://smtp-relay.brevo.com:587' --ssl-reqd --mail-from notifications@ferraille-tn.com --mail-rcpt "$TO" --user "$U:$P" --upload-file /tmp/acheteur.eml; then
+              docker compose exec -T db psql -U ferraille -d ferraille -q -c "insert into email_log (user_id, url) values ($UID_, '/demande-piste/$D');"
+              echo "out: envoi=ok"
+            else echo "out: envoi=echec"; fi
+            rm -f /tmp/acheteur.eml
