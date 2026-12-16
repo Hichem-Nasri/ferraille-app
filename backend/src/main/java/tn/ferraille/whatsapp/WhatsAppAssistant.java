@@ -99,7 +99,7 @@ public class WhatsAppAssistant {
         if ("BUY".equals(kind)) {
             return buyStep(from, name, session, text);
         }
-        if (contact == null || !contact.seller()) {
+        if ((contact == null || !contact.seller()) && !ongoing(from)) {
             ObjectNode fresh = mapper.createObjectNode();
             fresh.put("kind", "BUY");
             fresh.put("step", "CAR");
@@ -227,6 +227,13 @@ public class WhatsAppAssistant {
         } catch (ApiException e) {
             return AssistantTexts.requestFailed(e.getMessage());
         }
+    }
+
+    private boolean ongoing(String waId) {
+        Integer recent = jdbc.queryForObject("""
+                select count(*) from whatsapp_messages
+                where wa_id = ? and created_at > now() - interval '24 hours'""", Integer.class, waId);
+        return recent != null && recent > 1;
     }
 
     private void addPhoto(Long sellerId, long listingId, String url) {
