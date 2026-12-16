@@ -1,3 +1,4 @@
+import { YesNoComponent } from '../shared/yes-no.component';
 import { ChangeDetectionStrategy, Component, Input, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -42,7 +43,7 @@ function emptyRow(previous?: Row): Row {
 @Component({
   selector: 'fr-sell-batch-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslatePipe, IconComponent, BottomNavComponent],
+  imports: [YesNoComponent, FormsModule, RouterLink, TranslatePipe, IconComponent, BottomNavComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page wide">
@@ -73,6 +74,10 @@ function emptyRow(previous?: Row): Row {
           </select>
         </div>
         <label class="row check"><input type="checkbox" [(ngModel)]="negotiable" name="negotiable"> Prix négociable</label>
+        <div class="row yn">
+          <fr-yes-no label="Livraison possible ?" [(value)]="delivery" />
+          <fr-yes-no label="Garantie ?" [(value)]="warranty" />
+        </div>
       </div>
 
       @for (r of rows(); track r.key; let i = $index) {
@@ -172,6 +177,8 @@ export class SellBatchPage implements OnInit {
   city = 'Tunis';
   condition: PartCondition = 'BON';
   negotiable = true;
+  delivery: boolean | null = null;
+  warranty: boolean | null = null;
 
   ngOnInit(): void {
     const userCity = this.auth.user()?.city;
@@ -233,6 +240,8 @@ export class SellBatchPage implements OnInit {
       condition: this.condition,
       price: r.price && r.price >= 5 ? r.price : null,
       negotiable: this.negotiable,
+      delivery: this.delivery,
+      warranty: this.warranty,
       city: this.city,
       photos: r.photos,
       fits: [{ make: r.make, model: r.model.trim(), yearFrom: r.yearFrom, yearTo: r.yearTo }],

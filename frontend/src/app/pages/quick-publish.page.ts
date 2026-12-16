@@ -1,3 +1,4 @@
+import { YesNoComponent } from '../shared/yes-no.component';
 import { ChangeDetectionStrategy, Component, Input, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -10,7 +11,7 @@ import { PART_PRESETS, modelsFor, parseListingText, partPreset } from '../core/q
 @Component({
   selector: 'fr-quick-publish-page',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [YesNoComponent, FormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page quick">
@@ -107,6 +108,11 @@ import { PART_PRESETS, modelsFor, parseListingText, partPreset } from '../core/q
               </div>
             </div>
 
+            <div class="grid-2">
+              <fr-yes-no label="Livraison possible ?" [(value)]="delivery" />
+              <fr-yes-no label="Garantie ?" [(value)]="warranty" />
+            </div>
+
             @if (error()) { <div class="error">{{ error() }}</div> }
             <button type="submit" class="btn btn-primary btn-block big-btn" [disabled]="busy() || uploading()">
               {{ busy() ? 'Publication…' : 'Publier la pièce' }}
@@ -172,6 +178,8 @@ export class QuickPublishPage implements OnInit {
   make = '';
   model = '';
   price: number | null = null;
+  delivery: boolean | null = null;
+  warranty: boolean | null = null;
   condition: PartCondition = 'BON';
 
   ngOnInit(): void {
@@ -304,6 +312,8 @@ export class QuickPublishPage implements OnInit {
         condition: this.condition,
         price: this.price && this.price > 0 ? this.price : null,
         negotiable: true,
+        delivery: this.delivery,
+        warranty: this.warranty,
         city: s.city || 'Tunis',
         oemReference: '',
         photos: this.photos(),

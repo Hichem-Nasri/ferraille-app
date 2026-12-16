@@ -59,6 +59,10 @@ public class Listing {
     @Column(nullable = false)
     private boolean negotiable;
 
+    private Boolean delivery;
+
+    private Boolean warranty;
+
     @Column(nullable = false)
     private String city;
 

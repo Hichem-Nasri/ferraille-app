@@ -128,6 +128,8 @@ export interface ListingDetail {
   seller: SellerSummary;
   featured: boolean;
   createdAt: string;
+  delivery?: boolean | null;
+  warranty?: boolean | null;
 }
 
 export interface ListingRequest {
@@ -141,6 +143,8 @@ export interface ListingRequest {
   oemReference?: string;
   photos: string[];
   fits: VehicleFit[];
+  delivery?: boolean | null;
+  warranty?: boolean | null;
 }
 
 export interface ListingFilter {

@@ -1,3 +1,4 @@
+import { YesNoComponent } from '../shared/yes-no.component';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -16,7 +17,7 @@ const GUEST_TOKEN_KEY = 'ferraille.publishToken';
 @Component({
   selector: 'fr-sell-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, IconComponent, PartIconComponent, SellExpressComponent],
+  imports: [YesNoComponent, FormsModule, RouterLink, IconComponent, PartIconComponent, SellExpressComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (expressMode()) {
@@ -156,6 +157,10 @@ const GUEST_TOKEN_KEY = 'ferraille.publishToken';
         <input type="checkbox" name="negotiable" [(ngModel)]="negotiable">
         <span>Prix négociable</span>
       </label>
+      <div class="grid-2 yn">
+        <fr-yes-no label="Livraison possible ?" [(value)]="delivery" />
+        <fr-yes-no label="Garantie ?" [(value)]="warranty" />
+      </div>
 
       @if (needsContact()) {
         <div class="card card-pad stack contact-box">
@@ -301,6 +306,8 @@ export class SellPage implements OnInit {
   price: number | null = null;
   city = 'Tunis';
   negotiable = true;
+  delivery: boolean | null = null;
+  warranty: boolean | null = null;
   fitMake = '';
   fitModel = '';
   fitFrom: number | null = null;
@@ -558,6 +565,8 @@ export class SellPage implements OnInit {
       condition: this.condition(),
       price: this.price && this.price >= 5 ? this.price : null,
       negotiable: this.negotiable,
+      delivery: this.delivery,
+      warranty: this.warranty,
       city: this.city,
       oemReference: this.oemReference || undefined,
       photos,
