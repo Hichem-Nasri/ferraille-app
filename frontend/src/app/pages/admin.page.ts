@@ -95,14 +95,20 @@ interface WaMessage {
   createdAt: string;
 }
 
-type AdminTab = 'resume' | 'demandes' | 'discussions' | 'whatsapp' | 'messages' | 'vendeurs' | 'inscrits' | 'visites';
+type AdminTab = 'resume' | 'demandes' | 'discussions' | 'whatsapp' | 'messages' | 'envois' | 'vendeurs' | 'inscrits' | 'visites';
 
 const TAB_KEY = 'ferraille.adminTab';
+
+interface SentMessages {
+  notifications: { id: number; recipient: string; seller: boolean; title: string; body: string; url: string | null; read: boolean; createdAt: string }[];
+  emails: { id: number; recipient: string; type: string; url: string | null; sentAt: string }[];
+  totals: Record<string, number>;
+}
 
 function readTab(): AdminTab {
   try {
     const v = sessionStorage.getItem(TAB_KEY);
-    return v === 'demandes' || v === 'discussions' || v === 'whatsapp' || v === 'messages' || v === 'vendeurs' || v === 'inscrits' || v === 'visites' ? v : 'resume';
+    return v === 'demandes' || v === 'discussions' || v === 'whatsapp' || v === 'messages' || v === 'envois' || v === 'vendeurs' || v === 'inscrits' || v === 'visites' ? v : 'resume';
   } catch {
     return 'resume';
   }
@@ -487,6 +493,42 @@ interface PendingMatch {
         }
 
         }
+        @case ('envois') {
+          @if (sent(); as e) {
+            <div class="stats">
+              <div class="card stat"><span class="value">{{ e.totals['notifications'] }}</span><span class="muted small">Messages site (24 h)</span></div>
+              <div class="card stat"><span class="value">{{ e.totals['lus'] }}</span><span class="muted small">Lus</span></div>
+              <div class="card stat"><span class="value">{{ e.totals['emails'] }}</span><span class="muted small">Emails (24 h)</span></div>
+              <div class="card stat"><span class="value">{{ e.totals['desinscrits'] }}</span><span class="muted small">Désinscrits</span></div>
+            </div>
+            <h2 class="section-title">📬 Messages dans la boîte du site</h2>
+            <div class="stack sent-list">
+              @for (n of e.notifications; track n.id) {
+                <div class="card card-pad stack sent">
+                  <div class="row between wrap">
+                    <span class="small"><strong>{{ n.recipient }}</strong> <span class="muted">· {{ n.seller ? 'vendeur' : 'acheteur' }}</span></span>
+                    <span class="small muted">{{ n.createdAt | date: 'd MMM HH:mm' }} · @if (n.read) { <span class="ok">✓ lu</span> } @else { non lu }</span>
+                  </div>
+                  <span class="small strong">{{ n.title }}</span>
+                  <span class="small sent-body">{{ n.body }}</span>
+                  @if (n.url && n.url !== '/messages') { <a class="small" [href]="n.url" target="_blank" rel="noopener">{{ n.url }}</a> }
+                </div>
+              } @empty { <span class="muted small">Aucun message pour l'instant.</span> }
+            </div>
+            <h2 class="section-title">✉️ Emails envoyés</h2>
+            <div class="card card-pad stack">
+              @for (m of e.emails; track m.id) {
+                <div class="msg-line row between">
+                  <span class="small"><strong>{{ m.recipient }}</strong> <span class="muted">· {{ m.type }}</span></span>
+                  <span class="small muted">{{ m.sentAt | date: 'd MMM HH:mm' }}</span>
+                </div>
+              } @empty { <span class="muted small">Aucun email pour l'instant.</span> }
+            </div>
+            <span class="muted small">Les messages WhatsApp que tu envoies toi-même n'apparaissent pas ici.</span>
+          } @else {
+            <div class="muted">Chargement…</div>
+          }
+        }
         @case ('vendeurs') {
         <div class="stats">
           <div class="card stat"><span class="value">{{ sellerTotals().contacts }}</span><span class="muted small">Clics contact</span></div>
@@ -659,6 +701,8 @@ interface PendingMatch {
     .chip { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: #f1f1f1; }
     .chip.ok, .ok { color: var(--green); font-weight: 600; }
     .track-line { gap: 8px; flex-wrap: wrap; }
+    .sent { gap: 4px; }
+    .sent-body { white-space: pre-line; color: #444; }
     .buyer-msg { gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line, #e6e6e0); }
     .managed summary { cursor: pointer; }
     .msg-line { gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
@@ -714,6 +758,7 @@ export class AdminPage implements OnInit {
     { id: 'discussions', label: 'Discussions' },
     { id: 'whatsapp', label: 'WhatsApp' },
     { id: 'messages', label: 'Messages' },
+    { id: 'envois', label: 'Envois' },
     { id: 'vendeurs', label: 'Vendeurs' },
     { id: 'inscrits', label: 'Inscrits' },
     { id: 'visites', label: 'Visites' },
@@ -809,6 +854,7 @@ export class AdminPage implements OnInit {
   readonly pendingMatches = signal<PendingMatch[]>([]);
   readonly rebuilding = signal(false);
   readonly rebuildResult = signal<number | null>(null);
+  readonly sent = signal<SentMessages | null>(null);
   readonly buyerMsgSending = signal<number | null>(null);
   readonly buyerMsgResult = signal<Record<number, string>>({});
   readonly digestConfirm = signal(false);
@@ -909,7 +955,14 @@ export class AdminPage implements OnInit {
     this.chatApi.linkSent(c.id).subscribe({ next: () => this.loadChats(), error: () => undefined });
   }
 
+  loadSent(): void {
+    this.http.get<SentMessages>('/api/admin/envois').subscribe({ next: (e) => this.sent.set(e), error: () => undefined });
+  }
+
   setTab(tab: AdminTab): void {
+    if (tab === 'envois') {
+      this.loadSent();
+    }
     if (tab === 'whatsapp') {
       this.loadWhatsApp();
     }
@@ -1085,6 +1138,9 @@ export class AdminPage implements OnInit {
     this.loadMatches();
     if (this.tab() === 'whatsapp') {
       this.loadWhatsApp();
+    }
+    if (this.tab() === 'envois') {
+      this.loadSent();
     }
     this.loadDispatch();
     this.http.get<AdminContacts>('/api/admin/contacts').subscribe({
