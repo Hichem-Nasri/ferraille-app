@@ -39,13 +39,16 @@ public class PushService {
 
     private final JdbcTemplate jdbc;
     private final tn.ferraille.mail.EmailService email;
+    private final tn.ferraille.notification.NotificationService inbox;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
     private volatile String publicKey;
     private volatile PrivateKey privateKey;
 
-    public PushService(JdbcTemplate jdbc, tn.ferraille.mail.EmailService email) {
+    public PushService(JdbcTemplate jdbc, tn.ferraille.mail.EmailService email,
+                       tn.ferraille.notification.NotificationService inbox) {
         this.jdbc = jdbc;
         this.email = email;
+        this.inbox = inbox;
     }
 
     /**
@@ -115,6 +118,7 @@ public class PushService {
      * @param withEmail vrai pour envoyer aussi la notification par email
      */
     public void notifyUser(Long userId, String title, String body, String url, boolean withEmail) {
+        inbox.add(userId, title, body, url);
         if (withEmail) {
             email.notifyUser(userId, title, body, url);
         }

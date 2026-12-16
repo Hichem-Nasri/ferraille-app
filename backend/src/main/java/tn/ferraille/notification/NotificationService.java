@@ -1,0 +1,106 @@
+package tn.ferraille.notification;
+
+import org.slf4j.LoggerFactory;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+
+import java.time.Instant;
+import java.util.List;
+
+/**
+ * Boîte de notifications visible sur le site, dans la page Messages, pour les acheteurs comme pour les vendeurs.
+ */
+@Service
+public class NotificationService {
+
+    /**
+     * Notification affichée dans la page Messages.
+     *
+     * @param id        identifiant
+     * @param title     titre
+     * @param body      texte
+     * @param url       page à ouvrir, peut être nulle
+     * @param read      vrai si l'utilisateur l'a déjà lue
+     * @param createdAt date de création
+     */
+    public record NotificationView(Long id, String title, String body, String url, boolean read, Instant createdAt) {
+    }
+
+    private final JdbcTemplate jdbc;
+
+    public NotificationService(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    /**
+     * Indique si une notification doit être gardée dans la boîte du site. Les demandes de clients, les discussions
+     * et les alertes admin ont déjà leur propre place dans le site.
+     *
+     * @param url page ciblée par la notification
+     * @return vrai si la notification doit apparaître dans la boîte
+     */
+    public static boolean storable(String url) {
+        if (url == null || url.isBlank()) {
+            return true;
+        }
+        return !url.startsWith("/r/") && !url.startsWith("/discussion") && !url.startsWith("/admin");
+    }
+
+    /**
+     * Ajoute une notification dans la boîte d'un utilisateur. Ne lève jamais d'exception.
+     *
+     * @param userId destinataire
+     * @param title  titre
+     * @param body   texte
+     * @param url    page à ouvrir
+     */
+    public void add(Long userId, String title, String body, String url) {
+        if (userId == null || !storable(url)) {
+            return;
+        }
+        try {
+            jdbc.update("insert into user_notifications (user_id, title, body, url) values (?, ?, ?, ?)",
+                    userId, cut(title, 160), cut(body, 1000), url == null ? null : cut(url, 300));
+        } catch (RuntimeException e) {
+            LoggerFactory.getLogger(NotificationService.class).warn("NOTIFICATION {} : {}", userId, e.getMessage());
+        }
+    }
+
+    /**
+     * @param userId utilisateur connecté
+     * @return ses 50 dernières notifications, les plus récentes d'abord
+     */
+    public List<NotificationView> list(Long userId) {
+        return jdbc.query("""
+                select id, title, body, url, read_at is not null as read, created_at
+                from user_notifications where user_id = ? order by created_at desc limit 50""",
+                (rs, i) -> new NotificationView(rs.getLong("id"), rs.getString("title"), rs.getString("body"),
+                        rs.getString("url"), rs.getBoolean("read"), rs.getTimestamp("created_at").toInstant()),
+                userId);
+    }
+
+    /**
+     * @param userId utilisateur connecté
+     * @return le nombre de notifications non lues
+     */
+    public long unread(Long userId) {
+        Long count = jdbc.queryForObject(
+                "select count(*) from user_notifications where user_id = ? and read_at is null", Long.class, userId);
+        return count == null ? 0 : count;
+    }
+
+    /**
+     * Marque une notification de l'utilisateur comme lue.
+     *
+     * @param userId utilisateur connecté
+     * @param id     notification
+     */
+    public void markRead(Long userId, Long id) {
+        jdbc.update("update user_notifications set read_at = now() where id = ? and user_id = ? and read_at is null", id, userId);
+    }
+
+    private static String cut(String value, int max) {
+        String v = value == null ? "" : value.trim();
+        return v.length() > max ? v.substring(0, max - 1) + "…" : v;
+    }
+}

@@ -1,11 +1,11 @@
 import { PushPromptComponent } from '../shared/push-prompt.component';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ApiService, errorMessage } from '../core/api.service';
 import { phoneLink, whatsappLink } from '../core/contact';
 import { TranslatePipe } from '../core/i18n';
-import { InboxMessage, SellerRequest } from '../core/models';
+import { InboxMessage, SellerRequest, SiteNotification } from '../core/models';
 import { NotifService } from '../core/notif.service';
 import { ChatService, ConversationSummary } from '../core/chat';
 import { BottomNavComponent } from '../shared/bottom-nav.component';
@@ -20,10 +20,25 @@ import { IconComponent } from '../shared/icon.component';
     <div class="page wide">
       <div class="stack">
         <h1 class="h1">{{ 'Messages' | t }}</h1>
-        <span class="muted">Les clients qui cherchent une pièce et les acheteurs qui t'écrivent depuis tes annonces.</span>
+        <span class="muted">Les nouvelles de tes demandes de pièces, les clients qui cherchent une pièce et ceux qui t'écrivent depuis tes annonces.</span>
       </div>
       <fr-push-prompt [forMessages]="true" />
       @if (error()) { <div class="error">{{ error() }}</div> }
+      @if (notifications().length > 0) {
+        <section class="stack reqs">
+          <h2 class="h2">📬 Pour toi</h2>
+          @for (n of notifications(); track n.id) {
+            <button type="button" class="card card-pad stack req notif" [class.unread]="!n.read" (click)="openNotification(n)">
+              <div class="row between wrap">
+                <span class="strong">{{ n.title }}</span>
+                <span class="muted small">{{ n.createdAt | date: 'd MMM, HH:mm' }}</span>
+              </div>
+              <span class="small body">{{ n.body }}</span>
+              @if (n.url && n.url !== '/messages') { <span class="btn btn-primary">Voir</span> }
+            </button>
+          }
+        </section>
+      }
       @if (chats().length > 0) {
         <section class="stack reqs">
           <h2 class="h2">💬 Discussions avec des clients</h2>
@@ -68,7 +83,7 @@ import { IconComponent } from '../shared/icon.component';
       }
       @if (loading()) {
         <div class="empty">{{ 'Chargement…' | t }}</div>
-      } @else if (messages().length === 0 && requests().length === 0 && chats().length === 0) {
+      } @else if (messages().length === 0 && requests().length === 0 && chats().length === 0 && notifications().length === 0) {
         <div class="empty card stack">
           <b>Aucun message pour le moment.</b>
           <span>📞 La plupart des clients t'appellent ou t'écrivent directement sur ton <b>WhatsApp</b>, avec le numéro de ton annonce : garde ton téléphone à portée de main.</span>
@@ -107,6 +122,8 @@ import { IconComponent } from '../shared/icon.component';
     .reqs { gap: 10px; }
     .req { gap: 6px; color: inherit; text-decoration: none; }
     .req.unread { border-left: 4px solid var(--green); }
+    .notif { text-align: left; width: 100%; font: inherit; cursor: pointer; border: 0; }
+    .notif .body { white-space: pre-line; }
     .last { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .tag { align-self: flex-start; font-size: 13px; padding: 4px 10px; border-radius: 999px; background: var(--bg-soft, #f1f1f1); }
     .tag.yes { background: var(--green-soft); color: var(--green); font-weight: 600; }
@@ -122,6 +139,9 @@ export class MessagesPage implements OnInit {
   private readonly api = inject(ApiService);
   private readonly notif = inject(NotifService);
   private readonly chat = inject(ChatService);
+  private readonly router = inject(Router);
+
+  readonly notifications = signal<SiteNotification[]>([]);
 
   readonly chats = signal<ConversationSummary[]>([]);
 
@@ -131,6 +151,7 @@ export class MessagesPage implements OnInit {
   readonly error = signal<string | null>(null);
 
   ngOnInit(): void {
+    this.api.notifications().subscribe({ next: (list) => this.notifications.set(list), error: () => undefined });
     this.chat.mine().subscribe({ next: (list) => this.chats.set(list), error: () => undefined });
     this.api.sellerRequests().subscribe({ next: (list) => this.requests.set(list), error: () => undefined });
     this.api.inbox().subscribe({
@@ -143,6 +164,25 @@ export class MessagesPage implements OnInit {
         this.loading.set(false);
       },
     });
+  }
+
+  openNotification(n: SiteNotification): void {
+    if (!n.read) {
+      this.api.markNotificationRead(n.id).subscribe({
+        next: () => {
+          this.notifications.update((list) => list.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
+          this.notif.messages.update((c) => Math.max(0, c - 1));
+        },
+        error: () => undefined,
+      });
+    }
+    if (n.url && n.url !== '/messages') {
+      if (n.url.startsWith('http')) {
+        window.location.href = n.url;
+      } else {
+        this.router.navigateByUrl(n.url);
+      }
+    }
   }
 
   reply(m: InboxMessage): string {

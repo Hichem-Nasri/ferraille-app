@@ -299,6 +299,14 @@ interface PendingMatch {
                     </span>
                   </div>
                 } @empty { <span class="muted small">Aucun vendeur concerné pour l'instant.</span> }
+                <div class="stack buyer-msg">
+                  <span class="small strong">📬 Écrire à l'acheteur</span>
+                  <textarea #bm class="input" rows="3" maxlength="1000" placeholder="Ex. : un vendeur démonte la même voiture, voici son annonce : https://ferraille-tn.com/piece/…"></textarea>
+                  <div class="row gap8 wrap">
+                    <button type="button" class="btn btn-primary" [disabled]="buyerMsgSending() === t.id" (click)="messageBuyer(t.id, bm.value); bm.value = ''">Envoyer</button>
+                    @if (buyerMsgResult()[t.id]; as r) { <span class="small muted">{{ r }}</span> }
+                  </div>
+                </div>
               </details>
             }
           </div>
@@ -651,6 +659,7 @@ interface PendingMatch {
     .chip { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: #f1f1f1; }
     .chip.ok, .ok { color: var(--green); font-weight: 600; }
     .track-line { gap: 8px; flex-wrap: wrap; }
+    .buyer-msg { gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line, #e6e6e0); }
     .managed summary { cursor: pointer; }
     .msg-line { gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
     .msg-line .line { border: 0; padding: 0; }
@@ -800,6 +809,8 @@ export class AdminPage implements OnInit {
   readonly pendingMatches = signal<PendingMatch[]>([]);
   readonly rebuilding = signal(false);
   readonly rebuildResult = signal<number | null>(null);
+  readonly buyerMsgSending = signal<number | null>(null);
+  readonly buyerMsgResult = signal<Record<number, string>>({});
   readonly digestConfirm = signal(false);
   readonly digestSending = signal(false);
   readonly digestResult = signal<string | null>(null);
@@ -816,6 +827,27 @@ export class AdminPage implements OnInit {
 
   matchNotified(m: PendingMatch): void {
     this.http.post<void>(`/api/admin/matches/${m.id}/notified`, {}).subscribe({ next: () => this.loadMatches(), error: () => undefined });
+  }
+
+  messageBuyer(requestId: number, text: string): void {
+    const body = text.trim();
+    if (!body) {
+      return;
+    }
+    this.buyerMsgSending.set(requestId);
+    this.http.post<{ compte: boolean; email: boolean; notifications: boolean }>(`/api/admin/requests/${requestId}/message`, { body }).subscribe({
+      next: (r) => {
+        this.buyerMsgSending.set(null);
+        const ways = [r.compte ? 'boîte du site' : null, r.email ? 'email' : null, r.notifications ? 'notification' : null].filter(Boolean);
+        this.buyerMsgResult.update((m) => ({ ...m, [requestId]: ways.length
+          ? `✅ Envoyé (${ways.join(', ')})`
+          : '⚠️ Enregistré, mais cet acheteur n’a ni compte, ni email, ni notifications : écris-lui sur WhatsApp.' }));
+      },
+      error: () => {
+        this.buyerMsgSending.set(null);
+        this.buyerMsgResult.update((m) => ({ ...m, [requestId]: 'Envoi impossible.' }));
+      },
+    });
   }
 
   sendDigests(): void {
