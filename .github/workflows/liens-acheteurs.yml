@@ -37,7 +37,7 @@ jobs:
               ROW=$(docker compose exec -T db psql -U ferraille -d ferraille -A -t -F '|' -c "select coalesce(u.full_name,''), coalesce(nullif(u.whatsapp,''),''), r.make || ' ' || r.model from part_requests r join users u on u.id = r.user_id where r.id = $ID;")
               NAME=$(printf '%s' "$ROW" | cut -d'|' -f1); WA=$(printf '%s' "$ROW" | cut -d'|' -f2 | tr -cd '0-9'); CAR=$(printf '%s' "$ROW" | cut -d'|' -f3 | tr -d '\r')
               [ ${#WA} -eq 8 ] && WA="216$WA"
-              ENC=$(printf '%s' "$TXT" | python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.stdin.read()))')
+              ENC=$(printf '%s' "$TXT" | python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.stdin.read().replace("~","\n")))')
               printf 'Demande #%s · %s · %s\r\n+%s\r\nhttps://wa.me/%s?text=%s\r\n\r\n' "$ID" "$NAME" "$CAR" "$WA" "$WA" "$ENC" >> /tmp/corps.txt
               N=$((N+1))
             done < /tmp/lignes.txt
