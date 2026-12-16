@@ -72,7 +72,7 @@ ferraille:
     token: ${WHATSAPP_TOKEN:}
     phone-id: ${WHATSAPP_PHONE_ID:}
     template: ${WHATSAPP_TEMPLATE:nouvelle_demande}
-    language: ${WHATSAPP_TEMPLATE_LANG:fr}
+    language: ${WHATSAPP_TEMPLATE_LANG:ar}
     app-secret: ${WHATSAPP_APP_SECRET:}
   ai:
     anthropic-key: ${ANTHROPIC_API_KEY:}

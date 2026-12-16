@@ -31,7 +31,7 @@ public class WhatsAppClient {
 
     public WhatsAppClient(@Value("${ferraille.whatsapp.token:}") String token,
                           @Value("${ferraille.whatsapp.phone-id:}") String phoneId,
-                          @Value("${ferraille.whatsapp.language:fr}") String language) {
+                          @Value("${ferraille.whatsapp.language:ar}") String language) {
         this.token = token == null ? "" : token.trim();
         this.phoneId = phoneId == null ? "" : phoneId.trim();
         this.language = language;
