@@ -1,0 +1,44 @@
+name: Liens vendeurs par email (admin)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: Ids des vendeurs, séparés par des virgules
+        required: true
+      to:
+        description: Adresse de l'admin qui reçoit la liste
+        required: true
+
+jobs:
+  liens:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Envoie à l'admin les liens WhatsApp des vendeurs, sans rien afficher
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          IDS: ${{ inputs.ids }}
+          TO: ${{ inputs.to }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: IDS,TO
+          command_timeout: 5m
+          script: |
+            cd /opt/ferraille
+            I=$(printf '%s' "$IDS" | tr -cd '0-9,' | sed 's/^,*//;s/,*$//')
+            [ -n "$I" ] || exit 1
+            U=$(grep '^SMTP_USER=' .env | cut -d= -f2-)
+            P=$(grep '^SMTP_PASSWORD=' .env | cut -d= -f2-)
+            docker compose exec -T db psql -U ferraille -d ferraille -A -t -F ' | ' -c "
+              select u.id, u.full_name, coalesce(nullif(u.whatsapp,''), '-'),
+                     coalesce((select 'https://ferraille-tn.com/r/' || d.token from request_dispatches d
+                               where d.seller_id = u.id order by (d.answered_at is null) desc, d.created_at desc limit 1), 'pas de demande transmise')
+              from users u where u.id in ($I) order by u.id;" > /tmp/liens.txt
+            echo "out: lignes=$(wc -l < /tmp/liens.txt)"
+            { printf 'From: Ferraille <notifications@ferraille-tn.com>\r\nTo: <%s>\r\nSubject: Liens des nouveaux vendeurs\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nid | nom | whatsapp | lien personnel\r\n' "$TO"; sed 's/$/\r/' /tmp/liens.txt; } > /tmp/liens.eml
+            if curl -sS --url 'smtp://smtp-relay.brevo.com:587' --ssl-reqd --mail-from notifications@ferraille-tn.com --mail-rcpt "$TO" --user "$U:$P" --upload-file /tmp/liens.eml; then echo "out: envoi=ok"; else echo "out: envoi=echec"; fi
+            rm -f /tmp/liens.txt /tmp/liens.eml
