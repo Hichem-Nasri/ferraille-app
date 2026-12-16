@@ -303,7 +303,7 @@ public class DispatchService {
                     continue;
                 }
                 push.notifyUser(((Number) row.get("seller_id")).longValue(),
-                        "🔧 Un client cherche une pièce", body + " — Tu l'as ?", "/r/" + row.get("token"));
+                        "🔧 Un client cherche une pièce", body + " — Tu l'as ?", "/r/" + row.get("token"), firstTime);
             }
         } catch (RuntimeException e) {
             org.slf4j.LoggerFactory.getLogger(DispatchService.class).warn("PUSH demande {} : {}", requestId, e.getMessage());

@@ -105,7 +105,19 @@ public class PushService {
      * Ne lève jamais d'exception.
      */
     public void notifyUser(Long userId, String title, String body, String url) {
-        email.notifyUser(userId, title, body, url);
+        notifyUser(userId, title, body, url, true);
+    }
+
+    /**
+     * Envoie une notification à tous les appareils d'un utilisateur, et par email seulement si demandé.
+     * Ne lève jamais d'exception.
+     *
+     * @param withEmail vrai pour envoyer aussi la notification par email
+     */
+    public void notifyUser(Long userId, String title, String body, String url, boolean withEmail) {
+        if (withEmail) {
+            email.notifyUser(userId, title, body, url);
+        }
         try {
             List<String> endpoints = jdbc.queryForList(
                     "select endpoint from push_subscriptions where user_id = ?", String.class, userId);
