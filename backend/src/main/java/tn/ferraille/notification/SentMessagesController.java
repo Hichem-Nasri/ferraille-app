@@ -78,6 +78,12 @@ public class SentMessagesController {
         if (url.startsWith("/piece/")) {
             return "Annonce";
         }
+        if (url.startsWith("/suivi/")) {
+            return "Suivi de vente";
+        }
+        if (url.equals("/demandes")) {
+            return "Réponse d'un vendeur";
+        }
         if (url.startsWith("/discussion") || url.startsWith("/messages")) {
             return "Message";
         }

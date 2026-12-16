@@ -573,3 +573,9 @@ export interface PartIdentification {
   query: string;
   note?: string | null;
 }
+
+export interface FollowUpView {
+  sellerName: string;
+  piece: string;
+  answer: 'BOUGHT' | 'ANSWERED' | 'NO_ANSWER' | null;
+}

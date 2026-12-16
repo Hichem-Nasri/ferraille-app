@@ -39,6 +39,7 @@ import {
   User,
   WalletSummary,
   WalletTransaction,
+  FollowUpView,
 } from './models';
 
 export interface ProfileUpdate {
@@ -164,6 +165,14 @@ export class ApiService {
 
   dispatchAnswer(token: string, body: { available: boolean; price?: number | null; note?: string }): Observable<DispatchView> {
     return this.http.post<DispatchView>(`/api/r/${encodeURIComponent(token)}`, body);
+  }
+
+  followUp(token: string): Observable<FollowUpView> {
+    return this.http.get<FollowUpView>(`/api/suivi/${encodeURIComponent(token)}`);
+  }
+
+  followUpAnswer(token: string, answer: 'BOUGHT' | 'ANSWERED' | 'NO_ANSWER'): Observable<FollowUpView> {
+    return this.http.post<FollowUpView>(`/api/suivi/${encodeURIComponent(token)}`, { answer });
   }
 
   requestOffers(id: number): Observable<RequestOffer[]> {
