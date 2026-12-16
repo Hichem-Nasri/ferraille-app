@@ -393,6 +393,15 @@ export interface SellerRequest {
   answer: 'YES' | 'NO' | null;
 }
 
+export interface SiteNotification {
+  id: number;
+  title: string;
+  body: string;
+  url: string | null;
+  read: boolean;
+  createdAt: string;
+}
+
 export interface InboxMessage {
   id: number;
   listingId: number;

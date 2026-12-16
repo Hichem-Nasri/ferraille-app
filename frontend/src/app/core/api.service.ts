@@ -11,7 +11,7 @@ import {
   RequestOffer,
   SuggestedSeller,
   AdminContacts,
-  InboxMessage, SellerRequest,
+  InboxMessage, SellerRequest, SiteNotification,
   MessageCreate,
   CasseCard,
   PartRequest,
@@ -384,6 +384,18 @@ export class ApiService {
 
   sellerRequests(): Observable<SellerRequest[]> {
     return this.http.get<SellerRequest[]>('/api/messages/requests');
+  }
+
+  notifications(): Observable<SiteNotification[]> {
+    return this.http.get<SiteNotification[]>('/api/notifications');
+  }
+
+  markNotificationRead(id: number): Observable<void> {
+    return this.http.post<void>(`/api/notifications/${id}/read`, {});
+  }
+
+  adminMessageBuyer(requestId: number, body: string): Observable<{ compte: boolean; email: boolean; notifications: boolean }> {
+    return this.http.post<{ compte: boolean; email: boolean; notifications: boolean }>(`/api/admin/requests/${requestId}/message`, { body });
   }
 
   unreadMessages(): Observable<{ count: number }> {

@@ -27,6 +27,7 @@ public class MessageController {
     private final MessageService service;
     private final tn.ferraille.dispatch.DispatchService dispatchService;
     private final tn.ferraille.chat.ChatService chatService;
+    private final tn.ferraille.notification.NotificationService notifications;
 
     @GetMapping("/messages/requests")
     public List<tn.ferraille.dispatch.DispatchService.SellerRequest> requests(@AuthenticationPrincipal AuthenticatedUser user) {
@@ -49,7 +50,8 @@ public class MessageController {
 
     @GetMapping("/messages/unread")
     public Map<String, Long> unread(@AuthenticationPrincipal AuthenticatedUser user) {
-        return Map.of("count", service.unread(user.id()) + dispatchService.pendingForSeller(user.id()) + chatService.unreadForSeller(user.id()));
+        return Map.of("count", service.unread(user.id()) + dispatchService.pendingForSeller(user.id()) + chatService.unreadForSeller(user.id())
+                + notifications.unread(user.id()));
     }
 
     @PostMapping("/messages/{id:\\d+}/read")
