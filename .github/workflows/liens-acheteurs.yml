@@ -1,0 +1,47 @@
+name: Liens WhatsApp acheteurs par email (admin)
+
+on:
+  workflow_dispatch:
+    inputs:
+      lignes:
+        description: "Une ligne par demande : id|texte (\\n entre les lignes)"
+        required: true
+      to:
+        description: Adresse de l'admin
+        required: true
+
+jobs:
+  liens:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Envoie à l'admin les liens WhatsApp prêts, sans rien afficher
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          LIGNES: ${{ inputs.lignes }}
+          TO: ${{ inputs.to }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: LIGNES,TO
+          command_timeout: 5m
+          script: |
+            cd /opt/ferraille
+            U=$(grep '^SMTP_USER=' .env | cut -d= -f2-); P=$(grep '^SMTP_PASSWORD=' .env | cut -d= -f2-)
+            printf '%b\n' "$LIGNES" > /tmp/lignes.txt
+            : > /tmp/corps.txt; N=0
+            while IFS='|' read -r ID TXT; do
+              ID=$(printf '%s' "$ID" | tr -cd '0-9'); [ -n "$ID" ] || continue
+              ROW=$(docker compose exec -T db psql -U ferraille -d ferraille -A -t -F '|' -c "select coalesce(u.full_name,''), coalesce(nullif(u.whatsapp,''),''), r.make || ' ' || r.model from part_requests r join users u on u.id = r.user_id where r.id = $ID;")
+              NAME=$(printf '%s' "$ROW" | cut -d'|' -f1); WA=$(printf '%s' "$ROW" | cut -d'|' -f2 | tr -cd '0-9'); CAR=$(printf '%s' "$ROW" | cut -d'|' -f3 | tr -d '\r')
+              [ ${#WA} -eq 8 ] && WA="216$WA"
+              ENC=$(printf '%s' "$TXT" | python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.stdin.read()))')
+              printf 'Demande #%s · %s · %s\r\n+%s\r\nhttps://wa.me/%s?text=%s\r\n\r\n' "$ID" "$NAME" "$CAR" "$WA" "$WA" "$ENC" >> /tmp/corps.txt
+              N=$((N+1))
+            done < /tmp/lignes.txt
+            echo "out: lignes=$N"
+            { printf 'From: Ferraille <notifications@ferraille-tn.com>\r\nTo: <%s>\r\nSubject: Messages WhatsApp pour les acheteurs\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nClique sur chaque lien : WhatsApp s ouvre avec le message deja ecrit.\r\n\r\n' "$TO"; cat /tmp/corps.txt; } > /tmp/acheteurs.eml
+            if curl -sS --url 'smtp://smtp-relay.brevo.com:587' --ssl-reqd --mail-from notifications@ferraille-tn.com --mail-rcpt "$TO" --user "$U:$P" --upload-file /tmp/acheteurs.eml; then echo "out: envoi=ok"; else echo "out: envoi=echec"; fi
+            rm -f /tmp/lignes.txt /tmp/corps.txt /tmp/acheteurs.eml
