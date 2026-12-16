@@ -267,7 +267,10 @@ public class DispatchService {
                 String city = row.get("city") == null || String.valueOf(row.get("city")).isBlank() ? "Tunisie" : String.valueOf(row.get("city"));
                 String name = row.get("seller_name") == null ? "" : String.valueOf(row.get("seller_name")).trim().split(" ")[0];
                 tn.ferraille.whatsapp.WhatsAppClient.Result result = whatsApp.sendTemplate(number, whatsAppTemplate,
-                        List.of(name.isEmpty() ? "ami" : name, car + " : " + piece, city), String.valueOf(row.get("token")));
+                        List.of(name.isEmpty() ? "ami" : name, car + " : " + piece, city),
+                        List.of(tn.ferraille.whatsapp.ButtonReply.yes(String.valueOf(row.get("token"))),
+                                tn.ferraille.whatsapp.ButtonReply.no(String.valueOf(row.get("token")))),
+                        String.valueOf(row.get("token")));
                 if (result.sent()) {
                     jdbc.update("""
                             update request_dispatches set wa_sent_at = now(), sent_at = coalesce(sent_at, now()), wa_error = null
@@ -328,13 +331,70 @@ public class DispatchService {
         if (!"OPEN".equals(status)) {
             throw ApiException.badRequest("Cette demande est déjà fermée.");
         }
+        boolean wasYes = "YES".equals(d.get("answer"));
         jdbc.update("""
                 update request_dispatches set answer = ?, price = ?, note = ?, answered_at = now(),
                        sent_at = coalesce(sent_at, now())
                 where token = ?""",
                 body.available() ? "YES" : "NO", body.available() ? body.price() : null,
                 body.available() && body.note() != null && !body.note().isBlank() ? body.note().trim() : null, token);
+        if (body.available() && !wasYes) {
+            notifyBuyer(requestId, (String) d.get("seller_name"), body.price());
+        }
         return view(token);
+    }
+
+    private void notifyBuyer(Long requestId, String sellerName, BigDecimal price) {
+        try {
+            Map<String, Object> r = jdbc.queryForMap(
+                    "select user_id, make, model, description from part_requests where id = ?", requestId);
+            String piece = (r.get("make") + " " + r.get("model")).trim() + " · "
+                    + String.valueOf(r.get("description")).replaceAll("\\s+", " ").trim();
+            String who = sellerName == null || sellerName.isBlank() ? "Un vendeur" : sellerName.trim();
+            String body = who + " a ta pièce" + (price != null ? " (" + price.stripTrailingZeros().toPlainString() + " DT)" : "")
+                    + " : " + (piece.length() > 90 ? piece.substring(0, 89) + "…" : piece) + ". Contacte-le vite !";
+            if (r.get("user_id") != null) {
+                push.notifyUser(((Number) r.get("user_id")).longValue(), "✅ Un vendeur a ta pièce", body, "/demandes");
+            }
+            push.notifyAdmins("✅ Réponse vendeur : oui", body, "/admin");
+        } catch (RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger(DispatchService.class).warn("ACHETEUR demande {} : {}", requestId, e.getMessage());
+        }
+    }
+
+    /**
+     * Enregistre la réponse d'un vendeur donnée par un bouton WhatsApp et prépare le message de retour.
+     *
+     * @param reply le bouton choisi et le jeton de l'envoi
+     * @param from  le numéro WhatsApp qui a répondu
+     * @return le texte à renvoyer au vendeur, ou {@code null} si la réponse ne correspond à aucun envoi pour ce numéro
+     */
+    public String answerFromWhatsApp(tn.ferraille.whatsapp.ButtonReply reply, String from) {
+        List<Map<String, Object>> found = jdbc.queryForList("""
+                select d.request_id, coalesce(nullif(u.whatsapp, ''), u.phone) as number,
+                       coalesce(nullif(u.shop_name, ''), u.full_name) as seller_name
+                from request_dispatches d join users u on u.id = d.seller_id where d.token = ?""", reply.token());
+        if (found.isEmpty()) {
+            return null;
+        }
+        Map<String, Object> d = found.get(0);
+        String number = tn.ferraille.whatsapp.WhatsAppClient.normalize((String) d.get("number"));
+        if (number == null || !number.equals(from)) {
+            return null;
+        }
+        Long requestId = ((Number) d.get("request_id")).longValue();
+        String status = jdbc.queryForObject("select status from part_requests where id = ?", String.class, requestId);
+        if (!"OPEN".equals(status)) {
+            return WhatsAppTexts.closed();
+        }
+        answer(reply.token(), new AnswerRequest(reply.available(), null, null));
+        if (!reply.available()) {
+            return WhatsAppTexts.thanksNo();
+        }
+        BuyerContact buyer = buyer(requestId);
+        String buyerNumber = tn.ferraille.whatsapp.WhatsAppClient.normalize(
+                buyer.whatsapp() != null && !buyer.whatsapp().isBlank() ? buyer.whatsapp() : buyer.phone());
+        return WhatsAppTexts.thanksYes(buyer.name(), buyerNumber, link(reply.token()));
     }
 
     @Transactional(readOnly = true)

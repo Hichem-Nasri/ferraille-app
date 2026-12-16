@@ -43,16 +43,19 @@ public class WhatsAppInboxService {
     private final ObjectMapper mapper;
     private final WhatsAppClient client;
     private final PushService push;
+    private final tn.ferraille.dispatch.DispatchService dispatch;
     private final String appSecret;
     private final String publicUrl;
 
     public WhatsAppInboxService(JdbcTemplate jdbc, ObjectMapper mapper, WhatsAppClient client, PushService push,
+                                tn.ferraille.dispatch.DispatchService dispatch,
                                 @Value("${ferraille.whatsapp.app-secret:}") String appSecret,
                                 @Value("${ferraille.public-url:https://ferraille-tn.com}") String publicUrl) {
         this.jdbc = jdbc;
         this.mapper = mapper;
         this.client = client;
         this.push = push;
+        this.dispatch = dispatch;
         this.appSecret = appSecret == null ? "" : appSecret.trim();
         this.publicUrl = publicUrl == null || publicUrl.isBlank() ? "https://ferraille-tn.com" : publicUrl.replaceAll("/+$", "");
     }
@@ -151,6 +154,25 @@ public class WhatsAppInboxService {
             String who = sellerName(from);
             push.notifyAdmins("📱 WhatsApp de " + (who != null ? who : name != null ? name : "+" + from),
                     body.length() > 90 ? body.substring(0, 90) + "…" : body, "/admin");
+            if ("button".equals(type)) {
+                ButtonReply.parse(message.path("button").path("payload").asText(null))
+                        .ifPresent(reply -> answerButton(reply, from));
+            }
+        }
+    }
+
+    private void answerButton(ButtonReply reply, String from) {
+        try {
+            String text = dispatch.answerFromWhatsApp(reply, from);
+            if (text == null) {
+                return;
+            }
+            WhatsAppClient.Result result = client.sendText(from, text);
+            if (result.sent()) {
+                jdbc.update("insert into whatsapp_messages (wa_id, direction, body) values (?, 'OUT', ?)", from, text);
+            }
+        } catch (RuntimeException e) {
+            log.warn("WHATSAPP réponse bouton : {}", e.getMessage());
         }
     }
 
