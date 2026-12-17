@@ -31,7 +31,7 @@ public class WhatsAppInboxService {
                                Instant lastAt, long unread, boolean canReply) {
     }
 
-    public record Message(Long id, String direction, String body, Instant createdAt) {
+    public record Message(Long id, String direction, String body, Instant createdAt, String mediaType) {
     }
 
     public record Setup(boolean sending, boolean signed, String webhookUrl, String verifyToken, long received) {
@@ -148,10 +148,12 @@ public class WhatsAppInboxService {
             default -> "Message (" + type + ")";
         };
         String name = names.get(from);
+        MediaRef media = MediaRef.of(message).orElse(null);
         int inserted = jdbc.update("""
-                insert into whatsapp_messages (wa_id, contact_name, direction, body, wa_message_id)
-                values (?, ?, 'IN', ?, ?) on conflict (wa_message_id) do nothing""",
-                from, name, body.length() > 4000 ? body.substring(0, 4000) : body, message.path("id").asText(null));
+                insert into whatsapp_messages (wa_id, contact_name, direction, body, wa_message_id, media_id, media_type)
+                values (?, ?, 'IN', ?, ?, ?, ?) on conflict (wa_message_id) do nothing""",
+                from, name, body.length() > 4000 ? body.substring(0, 4000) : body, message.path("id").asText(null),
+                media == null ? null : media.id(), media == null ? null : media.type());
         if (inserted > 0) {
             String who = sellerName(from);
             push.notifyAdmins("📱 WhatsApp de " + (who != null ? who : name != null ? name : "+" + from),
@@ -240,11 +242,23 @@ public class WhatsAppInboxService {
         String id = waId.replaceAll("[^0-9]", "");
         jdbc.update("update whatsapp_messages set read_at = now() where wa_id = ? and direction = 'IN' and read_at is null", id);
         List<Message> list = jdbc.query("""
-                select id, direction, body, created_at from whatsapp_messages where wa_id = ?
+                select id, direction, body, created_at, media_type from whatsapp_messages where wa_id = ?
                 order by created_at desc limit 200""",
                 (rs, i) -> new Message(rs.getLong("id"), rs.getString("direction"), rs.getString("body"),
-                        rs.getTimestamp("created_at").toInstant()), id);
+                        rs.getTimestamp("created_at").toInstant(), rs.getString("media_type")), id);
         return list.reversed();
+    }
+
+    /**
+     * Télécharge chez Meta le média joint à un message reçu. Meta le conserve 30 jours.
+     *
+     * @param messageId l'identifiant du message
+     * @return le média, ou {@code null} s'il n'existe pas ou n'est plus disponible
+     */
+    public WhatsAppClient.Media media(long messageId) {
+        List<String> ids = jdbc.queryForList(
+                "select media_id from whatsapp_messages where id = ? and media_id is not null", String.class, messageId);
+        return ids.isEmpty() ? null : client.downloadMedia(ids.get(0));
     }
 
     /**

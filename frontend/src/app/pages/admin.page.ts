@@ -93,6 +93,7 @@ interface WaMessage {
   direction: 'IN' | 'OUT';
   body: string;
   createdAt: string;
+  mediaType?: string | null;
 }
 
 type AdminTab = 'resume' | 'demandes' | 'discussions' | 'whatsapp' | 'messages' | 'envois' | 'vendeurs' | 'inscrits' | 'visites';
@@ -382,6 +383,25 @@ interface PendingMatch {
                 @for (m of t.messages; track m.id) {
                   <div class="wa-msg" [class.out]="m.direction === 'OUT'">
                     <span>{{ m.body }}</span>
+                    @if (m.mediaType) {
+                      @if (waMedia()[m.id]; as media) {
+                        @if (media.url) {
+                          @switch (m.mediaType) {
+                            @case ('audio') { <audio controls [src]="media.url" class="wa-media"></audio> }
+                            @case ('image') { <img [src]="media.url" alt="Photo reçue" class="wa-media" /> }
+                            @case ('sticker') { <img [src]="media.url" alt="Autocollant" class="wa-media" /> }
+                            @case ('video') { <video controls [src]="media.url" class="wa-media"></video> }
+                          }
+                          <a class="small" [href]="media.url" [download]="'whatsapp-' + m.id">Télécharger</a>
+                        } @else if (media.error) {
+                          <span class="error small">{{ media.error }}</span>
+                        } @else {
+                          <span class="muted small">Chargement…</span>
+                        }
+                      } @else {
+                        <button type="button" class="vbtn wa-play" (click)="loadWaMedia(m)">{{ m.mediaType === 'audio' ? '▶ Écouter' : 'Afficher' }}</button>
+                      }
+                    }
                     <span class="muted tiny">{{ m.createdAt | date: 'd MMM HH:mm' }}</span>
                   </div>
                 }
@@ -683,6 +703,9 @@ interface PendingMatch {
     .wa-msgs { gap: 8px; max-height: 60vh; overflow-y: auto; }
     .wa-msg { align-self: flex-start; max-width: 85%; background: #f1f1f1; border-radius: 14px; padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; white-space: pre-wrap; }
     .wa-msg.out { align-self: flex-end; background: #dcf8c6; }
+    .wa-media { max-width: 100%; border-radius: 10px; margin-top: 4px; }
+    audio.wa-media { width: 260px; }
+    .wa-play { align-self: flex-start; margin-top: 4px; }
     .tiny { font-size: 11px; }
     .head { align-items: center; }
     .tabs { display: flex; gap: 8px; overflow-x: auto; position: sticky; top: 0; z-index: 5; background: var(--bg, #f6f7f5); padding: 8px 0; scrollbar-width: none; }
@@ -803,6 +826,7 @@ export class AdminPage implements OnInit {
   readonly waThread = signal<{ waId: string; title: string; canReply: boolean; messages: WaMessage[] } | null>(null);
   readonly waSending = signal(false);
   readonly waError = signal<string | null>(null);
+  readonly waMedia = signal<Record<number, { url?: string; error?: string }>>({});
   waReply = '';
 
   loadWhatsApp(): void {
@@ -811,6 +835,7 @@ export class AdminPage implements OnInit {
   }
 
   openWaThread(c: WaConversation): void {
+    this.releaseWaMedia();
     this.waError.set(null);
     this.waReply = '';
     this.http.get<WaMessage[]>(`/api/admin/whatsapp/conversations/${c.waId}`).subscribe({
@@ -824,7 +849,25 @@ export class AdminPage implements OnInit {
 
   closeWaThread(): void {
     this.waThread.set(null);
+    this.releaseWaMedia();
     this.loadWhatsApp();
+  }
+
+  loadWaMedia(m: WaMessage): void {
+    this.waMedia.update((all) => ({ ...all, [m.id]: {} }));
+    this.http.get(`/api/admin/whatsapp/messages/${m.id}/media`, { responseType: 'blob' }).subscribe({
+      next: (blob) => this.waMedia.update((all) => ({ ...all, [m.id]: { url: URL.createObjectURL(blob) } })),
+      error: (e) =>
+        this.waMedia.update((all) => ({
+          ...all,
+          [m.id]: { error: e?.status === 404 ? 'Média plus disponible (Meta le garde 30 jours)' : 'Chargement impossible' },
+        })),
+    });
+  }
+
+  private releaseWaMedia(): void {
+    Object.values(this.waMedia()).forEach((media) => media.url && URL.revokeObjectURL(media.url));
+    this.waMedia.set({});
   }
 
   sendWaReply(waId: string): void {
