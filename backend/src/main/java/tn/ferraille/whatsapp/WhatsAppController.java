@@ -4,7 +4,9 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -60,6 +62,18 @@ public class WhatsAppController {
     @GetMapping("/api/admin/whatsapp/conversations/{waId}")
     public List<WhatsAppInboxService.Message> thread(@PathVariable String waId) {
         return inbox.thread(waId);
+    }
+
+    @GetMapping("/api/admin/whatsapp/messages/{id}/media")
+    public ResponseEntity<byte[]> media(@PathVariable long id) {
+        WhatsAppClient.Media media = inbox.media(id);
+        if (media == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(media.contentType() == null ? "application/octet-stream" : media.contentType()))
+                .cacheControl(CacheControl.noStore())
+                .body(media.bytes());
     }
 
     @PostMapping("/api/admin/whatsapp/conversations/{waId}/reply")

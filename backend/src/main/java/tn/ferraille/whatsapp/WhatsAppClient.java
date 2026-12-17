@@ -191,8 +191,10 @@ public class WhatsAppClient {
                     .header("Authorization", "Bearer " + token)
                     .retrieve()
                     .toEntity(byte[].class);
-            String type = file.getHeaders().getContentType() == null ? info.path("mime_type").asText("")
-                    : file.getHeaders().getContentType().toString();
+            String type = info.path("mime_type").asText("");
+            if (type.isBlank() && file.getHeaders().getContentType() != null) {
+                type = file.getHeaders().getContentType().toString();
+            }
             return new Media(file.getBody(), type);
         } catch (RestClientException e) {
             log.warn("WHATSAPP média {} indisponible : {}", mediaId, e.getMessage());
