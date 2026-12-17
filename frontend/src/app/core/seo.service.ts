@@ -29,7 +29,7 @@ export class SeoService {
   set(data: SeoData): void {
     const description = truncate(data.description ?? DEFAULT_DESCRIPTION, 160);
     const url = this.origin + (data.path ?? this.document.location.pathname);
-    const image = this.absolute(data.image ?? '/og-image.png');
+    const image = this.absolute(data.image ?? '/og-image-v2.png');
 
     this.title.setTitle(data.title);
     this.meta.updateTag({ name: 'description', content: description });

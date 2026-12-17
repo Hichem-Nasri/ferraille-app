@@ -116,7 +116,7 @@ public class SeoService {
                 "Ferraille — Pièces auto d'occasion en Tunisie | Achat & vente",
                 "Pièces détachées auto d'occasion en Tunisie : moteurs, phares, jantes, carrosserie, alternateurs. "
                         + "Particuliers et casses, annonces gratuites, contact direct par WhatsApp.",
-                "/", publicUrl + "/og-image.png", "website", searching,
+                "/", publicUrl + "/og-image-v2.png", "website", searching,
                 List.of(website, organization, itemList(latest)), body.toString());
     }
 
@@ -136,7 +136,7 @@ public class SeoService {
                     .append(categoryLinks());
             return new SeoPage(200, title, description, "/pieces/" + category.slug(),
                     listings.isEmpty() || listings.get(0).getPhotos().isEmpty()
-                            ? publicUrl + "/og-image.png" : absolute(listings.get(0).getPhotos().get(0)),
+                            ? publicUrl + "/og-image-v2.png" : absolute(listings.get(0).getPhotos().get(0)),
                     "website", false,
                     List.of(breadcrumbLd(List.of(Map.entry("Accueil", "/"), Map.entry(category.label(), "/pieces/" + category.slug()))),
                             itemList(listings)),
@@ -229,7 +229,7 @@ public class SeoService {
             product.put("offers", offer);
         }
 
-        String image = l.getPhotos().isEmpty() ? publicUrl + "/og-image.png" : absolute(l.getPhotos().get(0));
+        String image = l.getPhotos().isEmpty() ? publicUrl + "/og-image-v2.png" : absolute(l.getPhotos().get(0));
         return new SeoPage(200, title, description, listingPath(l), image, "product", false,
                 List.of(product, breadcrumbLd(crumbs)), body.toString());
     }
@@ -237,7 +237,7 @@ public class SeoService {
     public SeoPage notFound() {
         return new SeoPage(404, "Pièce introuvable | " + SITE_NAME,
                 "Cette annonce n'existe plus. Découvre d'autres pièces auto d'occasion en Tunisie sur Ferraille.",
-                "/", publicUrl + "/og-image.png", "website", true, List.of(),
+                "/", publicUrl + "/og-image-v2.png", "website", true, List.of(),
                 "<h1>Pièce introuvable</h1><p>Cette annonce a été retirée.</p>" + categoryLinks());
     }
 
@@ -334,7 +334,7 @@ public class SeoService {
         if (citySlug != null && city == null) {
             return Optional.empty();
         }
-        return Optional.of(new SeoPage(200, title, description, path, publicUrl + "/og-image.png", "website",
+        return Optional.of(new SeoPage(200, title, description, path, publicUrl + "/og-image-v2.png", "website",
                 empty && city != null, ld, body.toString()));
     }
 
@@ -394,7 +394,7 @@ public class SeoService {
             entity.put("aggregateRating", rating);
         }
         String image = s.avatarUrl() != null ? s.avatarUrl()
-                : listings.isEmpty() || listings.get(0).getPhotos().isEmpty() ? publicUrl + "/og-image.png"
+                : listings.isEmpty() || listings.get(0).getPhotos().isEmpty() ? publicUrl + "/og-image-v2.png"
                 : absolute(listings.get(0).getPhotos().get(0));
         return Optional.of(new SeoPage(200, title, description, path, image, "profile", listings.isEmpty(),
                 List.of(breadcrumbLd(crumbs), entity, itemList(listings)), body.toString()));
@@ -418,7 +418,7 @@ public class SeoService {
         body.append("</ul>");
         return new SeoPage(200, "Demandes de pièces auto d'occasion en Tunisie | " + SITE_NAME,
                 "Tu cherches une pièce auto d'occasion introuvable ? Publie une demande gratuite : les casses de Tunisie qui l'ont te contactent sur WhatsApp.",
-                "/demandes", publicUrl + "/og-image.png", "website", false, List.of(breadcrumbLd(crumbs)), body.toString());
+                "/demandes", publicUrl + "/og-image-v2.png", "website", false, List.of(breadcrumbLd(crumbs)), body.toString());
     }
 
     @Transactional(readOnly = true)
@@ -458,7 +458,7 @@ public class SeoService {
             }
             body.append("</ul></nav>");
         }
-        String image = listings.isEmpty() || listings.get(0).getPhotos().isEmpty() ? publicUrl + "/og-image.png"
+        String image = listings.isEmpty() || listings.get(0).getPhotos().isEmpty() ? publicUrl + "/og-image-v2.png"
                 : absolute(listings.get(0).getPhotos().get(0));
         return Optional.of(new SeoPage(200, title, description, v.path(), image, "website", listings.isEmpty(),
                 List.of(breadcrumbLd(crumbs), itemList(listings)), body.toString()));

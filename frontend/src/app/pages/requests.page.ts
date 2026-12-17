@@ -151,6 +151,9 @@ type Tab = 'all' | 'forme' | 'mine';
                 }
               } @else {
                 <div class="row actions">
+                  @if (!auth.isLoggedIn()) {
+                    <a class="btn contact whatsapp grow" routerLink="/connexion" [queryParams]="{ retour: '/demandes' }">{{ 'Je l’ai' | t }} · Se connecter pour contacter</a>
+                  }
                   @if (r.author.whatsapp || r.author.phone) {
                     <a class="btn contact whatsapp grow" [href]="wa(r)" target="_blank" rel="noopener">{{ 'Je l’ai' | t }} · WhatsApp</a>
                   }
