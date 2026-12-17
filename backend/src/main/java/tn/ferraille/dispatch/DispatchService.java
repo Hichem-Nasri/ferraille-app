@@ -28,7 +28,8 @@ public class DispatchService {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     public record RequestSummary(Long id, String make, String model, Integer year, String category,
-                                 String description, String city, String status, Instant createdAt, String photoUrl) {
+                                 String description, String city, String status, Instant createdAt, String photoUrl,
+                                 String vin) {
     }
 
     public record DispatchView(String token, String sellerName, RequestSummary request, String answer,
@@ -240,7 +241,7 @@ public class DispatchService {
             List<Map<String, Object>> rows = jdbc.queryForList("""
                     select d.id, d.token, d.seller_id, coalesce(nullif(u.shop_name, ''), u.full_name) as seller_name,
                            coalesce(nullif(u.whatsapp, ''), u.phone) as number,
-                           r.make, r.model, r.year, r.description, r.city
+                           r.make, r.model, r.year, r.description, r.city, r.vin
                     from request_dispatches d
                     join users u on u.id = d.seller_id
                     join part_requests r on r.id = d.request_id
@@ -266,7 +267,8 @@ public class DispatchService {
                 }
                 Object year = row.get("year");
                 String car = (row.get("make") + " " + row.get("model") + (year != null ? " " + year : "")).trim();
-                String piece = String.valueOf(row.get("description")).replaceAll("\\s+", " ").trim();
+                String piece = String.valueOf(row.get("description")).replaceAll("\\s+", " ").trim()
+                        + (row.get("vin") != null ? " · VIN " + row.get("vin") : "");
                 String city = row.get("city") == null || String.valueOf(row.get("city")).isBlank() ? "Tunisie" : String.valueOf(row.get("city"));
                 String name = row.get("seller_name") == null ? "" : String.valueOf(row.get("seller_name")).trim().split(" ")[0];
                 tn.ferraille.whatsapp.WhatsAppClient.Result result = whatsApp.sendTemplate(number, whatsAppTemplate,
@@ -648,12 +650,12 @@ public class DispatchService {
 
     private RequestSummary summary(Long requestId) {
         return jdbc.queryForObject("""
-                select id, make, model, year, category, description, city, status, created_at, photo_url
+                select id, make, model, year, category, description, city, status, created_at, photo_url, vin
                 from part_requests where id = ?""",
                 (rs, i) -> new RequestSummary(rs.getLong("id"), rs.getString("make"), rs.getString("model"),
                         (Integer) rs.getObject("year"), rs.getString("category"), rs.getString("description"),
                         rs.getString("city"), rs.getString("status"), instant(rs.getTimestamp("created_at")),
-                        rs.getString("photo_url")),
+                        rs.getString("photo_url"), rs.getString("vin")),
                 requestId);
     }
 

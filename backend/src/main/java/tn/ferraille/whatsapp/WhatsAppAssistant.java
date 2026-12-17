@@ -216,7 +216,7 @@ public class WhatsAppAssistant {
             CommunityDtos.PartRequestView created = community.createQuickRequest(new CommunityDtos.QuickRequestCreate(
                     session.path("make").asText(), session.path("model").asText(), year,
                     CaptionParser.category(part), part, cut(text, 80),
-                    name == null || name.isBlank() ? "Client WhatsApp" : cut(name.trim(), 60), "+" + from, null));
+                    name == null || name.isBlank() ? "Client WhatsApp" : cut(name.trim(), 60), "+" + from, null, null));
             int sellers = 0;
             try {
                 sellers = dispatch.dispatch(created.id());

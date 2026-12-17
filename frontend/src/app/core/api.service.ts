@@ -40,6 +40,7 @@ import {
   WalletSummary,
   WalletTransaction,
   FollowUpView,
+  VinInfo,
 } from './models';
 
 export interface ProfileUpdate {
@@ -262,6 +263,10 @@ export class ApiService {
 
   adminPublishLink(userId: number): Observable<{ url: string; token: string }> {
     return this.http.post<{ url: string; token: string }>(`/api/admin/users/${userId}/publish-link`, {});
+  }
+
+  vinLookup(vin: string): Observable<VinInfo> {
+    return this.http.get<VinInfo>(`/api/vin/${encodeURIComponent(vin.replace(/[\s-]/g, ''))}`);
   }
 
   uploadRequestPhoto(file: File): Observable<string> {

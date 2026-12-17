@@ -120,6 +120,7 @@ public class CommunityService {
         r.setDescription(body.description().trim());
         r.setCity(notBlank(body.city()) ? body.city().trim() : user.getCity());
         r.setPhotoUrl(uploadedPhoto(body.photoUrl()));
+        r.setVin(tn.ferraille.vin.VinDecoder.normalize(body.vin()));
         return PartRequestView.from(requestRepository.save(r), userId);
     }
 
@@ -162,7 +163,7 @@ public class CommunityService {
             }
         }
         return createRequest(user.getId(), new PartRequestCreate(body.make(), body.model(), body.year(),
-                body.category(), body.description(), body.city(), body.photoUrl()));
+                body.category(), body.description(), body.city(), body.photoUrl(), body.vin()));
     }
 
     @Transactional

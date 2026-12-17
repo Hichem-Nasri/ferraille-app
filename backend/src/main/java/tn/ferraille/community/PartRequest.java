@@ -54,6 +54,8 @@ public class PartRequest {
     @Column(name = "photo_url")
     private String photoUrl;
 
+    private String vin;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Status status = Status.OPEN;
