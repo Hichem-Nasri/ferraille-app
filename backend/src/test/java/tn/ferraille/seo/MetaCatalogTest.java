@@ -46,4 +46,15 @@ class MetaCatalogTest {
         assertThat(MetaCatalog.title("Turbo Clio", "Renault", "Clio")).isEqualTo("Turbo Clio Renault");
         assertThat(MetaCatalog.title("Phare avant", null, null)).isEqualTo("Phare avant");
     }
+
+    @Test
+    void lesAnnoncesAdminEtDemoSontExclues() {
+        // Étant donné des vendeurs admin, démo et réels
+        // Quand on vérifie s'ils peuvent apparaître dans le catalogue
+        // Alors seuls les vendeurs réels sont gardés
+        assertThat(MetaCatalog.realSeller(true, "admin@ferraille-tn.com")).isFalse();
+        assertThat(MetaCatalog.realSeller(false, "casse@demo.ferraille.tn")).isFalse();
+        assertThat(MetaCatalog.realSeller(false, "vendeur@gmail.com")).isTrue();
+        assertThat(MetaCatalog.realSeller(false, null)).isTrue();
+    }
 }

@@ -15,6 +15,7 @@ import tn.ferraille.listing.ListingRepository;
 import tn.ferraille.listing.ListingStatus;
 import tn.ferraille.listing.PartCondition;
 import tn.ferraille.listing.VehicleFit;
+import tn.ferraille.user.Role;
 import tn.ferraille.user.SellerType;
 
 import java.math.BigDecimal;
@@ -531,7 +532,8 @@ public class SeoService {
     public String metaCatalog() {
         StringBuilder csv = new StringBuilder(MetaCatalog.HEADER).append('\n');
         for (Listing l : listingRepository.findByStatusOrderByUpdatedAtDesc(ListingStatus.ACTIVE, PageRequest.of(0, 20000))) {
-            if (!MetaCatalog.eligible(l.getPrice(), l.getPhotos().size())) {
+            if (!MetaCatalog.eligible(l.getPrice(), l.getPhotos().size())
+                    || !MetaCatalog.realSeller(l.getSeller().getRole() == Role.ADMIN, l.getSeller().getEmail())) {
                 continue;
             }
             VehicleFit first = l.getFits().isEmpty() ? null : l.getFits().get(0);
