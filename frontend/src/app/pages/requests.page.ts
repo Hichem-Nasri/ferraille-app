@@ -333,7 +333,8 @@ export class RequestsPage implements OnInit {
 
   openForm(): void {
     if (!this.auth.isLoggedIn()) {
-      this.router.navigate(['/connexion'], { queryParams: { retour: '/demandes' } });
+      this.quickOpen.set(false);
+      setTimeout(() => this.quickOpen.set(true));
       return;
     }
     this.formOpen.set(true);
