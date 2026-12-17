@@ -1,0 +1,39 @@
+package tn.ferraille.seo;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.math.BigDecimal;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class MetaCatalogTest {
+
+    @Test
+    void unePieceDevientUneLigneDuCatalogue() {
+        // Étant donné une pièce avec deux photos et un titre contenant des guillemets
+        MetaCatalog.Item item = new MetaCatalog.Item(220, "Radio \"Medianav\" Clio 4", "", new BigDecimal("300"),
+                "https://ferraille-tn.com/piece/220/radio?src=fb-catalogue",
+                List.of("https://ferraille-tn.com/uploads/a.jpg", "https://ferraille-tn.com/uploads/b.jpg"),
+                "Renault", "Tunis");
+
+        // Quand on construit la ligne
+        String ligne = MetaCatalog.row(item);
+
+        // Alors elle respecte le format attendu par Meta
+        assertThat(ligne).startsWith("\"220\",\"Radio \"\"Medianav\"\" Clio 4\",")
+                .contains("\"in stock\",\"used\",\"300.000 TND\"")
+                .contains("\"https://ferraille-tn.com/uploads/a.jpg\",\"https://ferraille-tn.com/uploads/b.jpg\"")
+                .contains("\"Renault\"").contains("Tunis").endsWith(",5613");
+    }
+
+    @Test
+    void sansPrixNiPhotoLaPieceEstExclue() {
+        // Étant donné des pièces incomplètes
+        // Quand on vérifie si elles peuvent entrer dans le catalogue
+        // Alors seules celles avec prix et photo sont gardées
+        assertThat(MetaCatalog.eligible(new BigDecimal("80"), 1)).isTrue();
+        assertThat(MetaCatalog.eligible(null, 3)).isFalse();
+        assertThat(MetaCatalog.eligible(new BigDecimal("80"), 0)).isFalse();
+        assertThat(MetaCatalog.eligible(BigDecimal.ZERO, 2)).isFalse();
+    }
+}
