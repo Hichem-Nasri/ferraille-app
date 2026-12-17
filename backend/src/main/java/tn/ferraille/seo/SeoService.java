@@ -60,6 +60,7 @@ public class SeoService {
     private final RestClient restClient;
     private final String publicUrl;
     private final String indexUrl;
+    private final java.util.List<Long> excludedSellers;
 
     private volatile String cachedTemplate;
     private volatile Instant cachedAt = Instant.EPOCH;
@@ -69,7 +70,8 @@ public class SeoService {
                       tn.ferraille.community.PartRequestRepository partRequestRepository,
                       tn.ferraille.community.VehicleIndex vehicleIndex,
                       @Value("${ferraille.public-url:http://localhost}") String publicUrl,
-                      @Value("${ferraille.frontend-index-url:http://frontend/index.html}") String indexUrl) {
+                      @Value("${ferraille.frontend-index-url:http://frontend/index.html}") String indexUrl,
+                      @Value("${ferraille.catalogue.vendeurs-exclus:5,6}") java.util.List<Long> excludedSellers) {
         this.listingRepository = listingRepository;
         this.communityService = communityService;
         this.partRequestRepository = partRequestRepository;
@@ -77,6 +79,7 @@ public class SeoService {
         this.objectMapper = objectMapper;
         this.publicUrl = publicUrl.replaceAll("/+$", "");
         this.indexUrl = indexUrl;
+        this.excludedSellers = excludedSellers;
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(2000);
         factory.setReadTimeout(3000);
@@ -533,7 +536,8 @@ public class SeoService {
         StringBuilder csv = new StringBuilder(MetaCatalog.HEADER).append('\n');
         for (Listing l : listingRepository.findByStatusOrderByUpdatedAtDesc(ListingStatus.ACTIVE, PageRequest.of(0, 20000))) {
             if (!MetaCatalog.eligible(l.getPrice(), l.getPhotos().size())
-                    || !MetaCatalog.realSeller(l.getSeller().getRole() == Role.ADMIN, l.getSeller().getEmail())) {
+                    || !MetaCatalog.realSeller(l.getSeller().getRole() == Role.ADMIN, l.getSeller().getEmail())
+                    || excludedSellers.contains(l.getSeller().getId())) {
                 continue;
             }
             VehicleFit first = l.getFits().isEmpty() ? null : l.getFits().get(0);
