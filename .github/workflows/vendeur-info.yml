@@ -1,0 +1,38 @@
+name: Fiche d'un vendeur
+
+on:
+  workflow_dispatch:
+    inputs:
+      nom:
+        description: "Nom (ou partie du nom) du vendeur"
+        required: true
+
+jobs:
+  fiche:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fiche sans données personnelles
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          NOM: ${{ inputs.nom }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: NOM
+          script: |
+            cd /opt/ferraille
+            N=$(printf '%s' "$NOM" | tr -cd '[:alnum:] _-' | sed "s/'//g")
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "$1" | sed 's/^/out: /'; }
+            Q "select u.id, u.full_name, u.seller_type, u.shop_name, u.city, to_char(u.created_at at time zone 'Africa/Tunis','DD/MM') inscrit,
+                      (select count(*) from listings l where l.seller_id = u.id and l.status = 'ACTIVE') annonces,
+                      (select count(*) from request_dispatches d where d.seller_id = u.id) demandes_recues,
+                      (select count(*) from request_dispatches d where d.seller_id = u.id and d.answer = 'YES') oui,
+                      (select count(*) from request_dispatches d where d.seller_id = u.id and d.answer = 'NO') non
+               from users u where u.full_name ilike '%$N%' or u.shop_name ilike '%$N%' order by u.id;"
+            Q "select l.seller_id, l.id, left(l.title,50), l.price, l.city from listings l join users u on u.id = l.seller_id
+               where (u.full_name ilike '%$N%' or u.shop_name ilike '%$N%') and l.status = 'ACTIVE' order by l.id;"
+            Q "select d.seller_id, d.request_id, d.answer, to_char(d.answered_at at time zone 'Africa/Tunis','DD/MM HH24:MI') from request_dispatches d join users u on u.id = d.seller_id
+               where (u.full_name ilike '%$N%' or u.shop_name ilike '%$N%') and d.answer = 'YES' order by d.answered_at;"
