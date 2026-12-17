@@ -21,7 +21,8 @@ public final class CommunityDtos {
                                     Category category,
                                     @NotBlank @Size(min = 5, max = 500) String description,
                                     @Size(max = 80) String city,
-                                    @Size(max = 300) String photoUrl) {
+                                    @Size(max = 300) String photoUrl,
+                                    @Size(max = 30) String vin) {
     }
 
     public record QuickRequestCreate(@NotBlank @Size(max = 60) String make,
@@ -32,7 +33,8 @@ public final class CommunityDtos {
                                      @Size(max = 80) String city,
                                      @NotBlank @Size(max = 60) String name,
                                      @NotBlank @jakarta.validation.constraints.Pattern(regexp = "^[+0-9 ]{8,20}$", message = "Numéro WhatsApp invalide") String whatsapp,
-                                     @Size(max = 300) String photoUrl) {
+                                     @Size(max = 300) String photoUrl,
+                                     @Size(max = 30) String vin) {
     }
 
     public record RequestAuthor(Long id, String displayName, String avatarUrl, String phone, String whatsapp,
@@ -45,11 +47,11 @@ public final class CommunityDtos {
 
     public record PartRequestView(Long id, String make, String model, Integer year, Category category,
                                   String description, String city, PartRequest.Status status, Instant createdAt,
-                                  RequestAuthor author, boolean mine, String photoUrl) {
+                                  RequestAuthor author, boolean mine, String photoUrl, String vin) {
         static PartRequestView from(PartRequest r, Long viewerId) {
             return new PartRequestView(r.getId(), r.getMake(), r.getModel(), r.getYear(), r.getCategory(),
                     r.getDescription(), r.getCity(), r.getStatus(), r.getCreatedAt(), RequestAuthor.from(r.getUser()),
-                    viewerId != null && viewerId.equals(r.getUser().getId()), r.getPhotoUrl());
+                    viewerId != null && viewerId.equals(r.getUser().getId()), r.getPhotoUrl(), r.getVin());
         }
     }
 

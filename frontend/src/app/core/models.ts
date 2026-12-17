@@ -293,6 +293,7 @@ export interface PartRequest {
   author: { id: number; displayName: string; avatarUrl?: string; phone?: string; whatsapp?: string; facebookUrl?: string };
   mine: boolean;
   photoUrl?: string | null;
+  vin?: string | null;
 }
 
 export interface PartRequestCreate {
@@ -303,6 +304,14 @@ export interface PartRequestCreate {
   description: string;
   city?: string;
   photoUrl?: string | null;
+  vin?: string | null;
+}
+
+export interface VinInfo {
+  vin: string;
+  make: string | null;
+  model: string | null;
+  year: number | null;
 }
 
 export interface Review {
@@ -474,7 +483,7 @@ export interface AdminContacts {
 export interface DispatchView {
   token: string;
   sellerName: string;
-  request: { id: number; make: string; model: string; year?: number | null; category?: Category | null; description: string; city?: string; status: 'OPEN' | 'CLOSED'; createdAt: string; photoUrl?: string | null };
+  request: { id: number; make: string; model: string; year?: number | null; category?: Category | null; description: string; city?: string; status: 'OPEN' | 'CLOSED'; createdAt: string; photoUrl?: string | null; vin?: string | null };
   answer?: 'YES' | 'NO' | null;
   price?: number | null;
   note?: string | null;

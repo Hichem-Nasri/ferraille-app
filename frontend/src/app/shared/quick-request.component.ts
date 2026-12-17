@@ -39,6 +39,15 @@ import { RequestSellersComponent, RequestSummary, rememberMyRequest } from './re
         <form class="stack form" (ngSubmit)="submit()" #f="ngForm">
           <span class="title">Demande une pièce</span>
           <div class="field">
+            <label for="qr-vin">Numéro VIN / châssis (facultatif)</label>
+            <div class="row vin">
+              <input id="qr-vin" class="input" name="vin" [(ngModel)]="vin" maxlength="25" autocapitalize="characters"
+                     placeholder="17 caractères, sur la carte grise (case E)">
+              <button type="button" class="btn btn-ghost" [disabled]="vinBusy() || !vin.trim()" (click)="readVin()">{{ vinBusy() ? '…' : 'Lire' }}</button>
+            </div>
+            @if (vinNote()) { <span class="muted small">{{ vinNote() }}</span> }
+          </div>
+          <div class="field">
             <label for="qr-piece">Pièce recherchée</label>
             <input id="qr-piece" class="input" name="description" [(ngModel)]="description" required minlength="3" maxlength="500"
                    placeholder="Ex : phare avant droit, boîte de vitesses…">
@@ -108,6 +117,8 @@ import { RequestSellersComponent, RequestSummary, rememberMyRequest } from './re
     .two .field { flex: 1; min-width: 0; }
     .actions { gap: 12px; align-items: center; flex-wrap: wrap; }
     .done { gap: 8px; }
+    .vin { gap: 8px; }
+    .vin .input { flex: 1; min-width: 0; text-transform: uppercase; }
     .thumb { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; }
     @media (max-width: 420px) { .cta { flex-wrap: wrap; } .go { width: 100%; text-align: center; } }
   `,
@@ -127,6 +138,9 @@ export class QuickRequestComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly created = signal<RequestSummary | null>(null);
   readonly uploading = signal(false);
+  readonly vinBusy = signal(false);
+  readonly vinNote = signal<string | null>(null);
+  vin = '';
   photoUrl: string | null = null;
 
   description = '';
@@ -156,9 +170,38 @@ export class QuickRequestComponent implements OnInit {
   reset(): void {
     this.description = '';
     this.photoUrl = null;
+    this.vin = '';
+    this.vinNote.set(null);
     this.created.set(null);
     this.sent.set(false);
     this.open.set(true);
+  }
+
+  readVin(): void {
+    this.vinBusy.set(true);
+    this.vinNote.set(null);
+    this.api.vinLookup(this.vin.trim()).subscribe({
+      next: (v) => {
+        this.vin = v.vin;
+        if (v.make) {
+          const known = this.makes.find((m) => m.toLowerCase() === v.make!.toLowerCase());
+          this.make = known ?? 'Autre';
+        }
+        if (v.model && !this.model.trim()) {
+          this.model = v.model;
+        }
+        if (v.year && !this.year) {
+          this.year = v.year;
+        }
+        const found = [v.make, v.model, v.year ? `${v.year} (année probable)` : null].filter(Boolean).join(' · ');
+        this.vinNote.set(found ? `✓ ${found} — vérifie et complète si besoin.` : 'VIN enregistré : les vendeurs le recevront avec ta demande.');
+        this.vinBusy.set(false);
+      },
+      error: (e) => {
+        this.vinNote.set(errorMessage(e));
+        this.vinBusy.set(false);
+      },
+    });
   }
 
   pickPhoto(event: Event): void {
@@ -184,6 +227,7 @@ export class QuickRequestComponent implements OnInit {
       description: this.description.trim(),
       city: this.city.trim() || undefined,
       photoUrl: this.photoUrl,
+      vin: this.vin.trim() || null,
     };
     const request$ = this.auth.isLoggedIn()
       ? this.api.createRequest(body)
