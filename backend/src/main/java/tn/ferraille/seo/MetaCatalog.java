@@ -40,6 +40,10 @@ public final class MetaCatalog {
      * @param photos le nombre de photos
      * @return {@code true} si l'annonce est publiable
      */
+    public static boolean realSeller(boolean admin, String email) {
+        return !admin && (email == null || !email.toLowerCase().endsWith("@demo.ferraille.tn"));
+    }
+
     public static boolean eligible(BigDecimal price, int photos) {
         return price != null && price.signum() > 0 && photos > 0;
     }
