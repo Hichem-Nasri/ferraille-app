@@ -35,3 +35,15 @@ jobs:
               from page_visits p where p.visitor in (select visitor from gv) and p.created_at >= now() - interval '14 days';" | sed 's/^/out: /'
             docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
               select 'device', device, count(distinct visitor) from page_visits where referrer ilike '%google%' and created_at >= now() - interval '14 days' group by 2;" | sed 's/^/out: /'
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              with gv as (select distinct visitor from page_visits where referrer ilike '%google%'
+                          and created_at >= date_trunc('day', now() at time zone 'Africa/Tunis') at time zone 'Africa/Tunis')
+              select 'auj', left(p.visitor,6), min(p.device), to_char(min(p.created_at) at time zone 'Africa/Tunis','HH24:MI'),
+                     round(extract(epoch from max(p.created_at) - min(p.created_at)) / 60), count(*),
+                     string_agg(split_part(p.path,'?',1), ' > ' order by p.created_at)
+              from page_visits p where p.visitor in (select visitor from gv)
+                and p.created_at >= date_trunc('day', now() at time zone 'Africa/Tunis') at time zone 'Africa/Tunis'
+              group by p.visitor order by min(p.created_at);" | sed 's/^/out: /'
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              select 'contacts_auj', channel, coalesce(source,'-'), count(*) from contact_events
+              where not is_test and created_at >= date_trunc('day', now() at time zone 'Africa/Tunis') at time zone 'Africa/Tunis' group by 2,3;" | sed 's/^/out: /'
