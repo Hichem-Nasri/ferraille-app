@@ -15,7 +15,7 @@ jobs:
           echo "pin present: $([ ${#PIN} -eq 6 ] && echo oui || echo non)"
           curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
             -d "{\"messaging_product\":\"whatsapp\",\"pin\":\"$PIN\"}" \
-            "https://graph.facebook.com/v21.0/$PHONE_ID/register" | jq -c '{register: (.success // false), error: (.error.message // null), code: (.error.code // null)}'
+            "https://graph.facebook.com/v21.0/$PHONE_ID/register" | jq -c '{register: (.success // false), error: .error.message, code: .error.code, sub: .error.error_subcode, details: .error.error_data, user: .error.error_user_msg}'
           curl -s -X POST -H "Authorization: Bearer $TOKEN" \
             "https://graph.facebook.com/v21.0/$WABA/subscribed_apps" | jq -c '{subscribe: (.success // false), error: (.error.message // null)}'
           sleep 5
