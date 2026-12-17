@@ -28,6 +28,11 @@ jobs:
               union all select 'comptes supprimes', count(*) from users where full_name = 'Compte supprimé'
               union all select 'annonces en ligne', count(*) from listings where status = 'ACTIVE'
               union all select 'annonces en ligne (vendeurs reels)', count(*) from listings l join users u on u.id = l.seller_id where l.status = 'ACTIVE' and coalesce(u.email,'') not like '%@demo.ferraille.tn'
+              union all select 'annonces publiees 24h', count(*) from listings where created_at >= now() - interval '1 day'
+              union all select 'annonces publiees 7 jours', count(*) from listings where created_at >= now() - interval '7 days'
+              union all select 'annonces publiees 14 jours', count(*) from listings where created_at >= now() - interval '14 days'
+              union all select 'vendeurs ayant publie 7 jours', count(distinct seller_id) from listings where created_at >= now() - interval '7 days'
+              union all select 'vendeurs inscrits 7 jours sans annonce', count(*) from users u where u.created_at >= now() - interval '7 days' and not exists (select 1 from listings l where l.seller_id = u.id)
               union all select 'vues totales', coalesce(sum(views),0) from listings
               union all select 'clics contact totaux', coalesce(sum(contact_clicks),0) from listings
               union all select 'demandes de pieces (total)', count(*) from part_requests
