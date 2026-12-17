@@ -1,0 +1,30 @@
+name: Annonces en ligne par vendeur
+
+on:
+  workflow_dispatch:
+
+jobs:
+  liste:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Annonces actives par vendeur
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script: |
+            cd /opt/ferraille
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              select u.id, u.full_name, u.role, (coalesce(u.email,'') like '%@demo.ferraille.tn') as demo,
+                     to_char(u.created_at at time zone 'Africa/Tunis','DD/MM') as inscrit,
+                     count(*) as actives, min(l.id) as premiere, max(l.id) as derniere,
+                     to_char(min(l.created_at) at time zone 'Africa/Tunis','DD/MM') as depuis
+              from listings l join users u on u.id = l.seller_id
+              where l.status = 'ACTIVE' group by u.id order by min(l.id);" | sed 's/^/out: /'
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
+              select l.id, left(l.title,45), l.price, l.city, u.id as vendeur, left(u.full_name,25)
+              from listings l join users u on u.id = l.seller_id
+              where l.status = 'ACTIVE' and l.id <= 60 order by l.id;" | sed 's/^/out: /'
