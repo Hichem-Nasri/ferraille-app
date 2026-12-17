@@ -535,9 +535,8 @@ public class SeoService {
                 continue;
             }
             VehicleFit first = l.getFits().isEmpty() ? null : l.getFits().get(0);
-            String vehicle = first == null ? "" : (first.getMake() + " " + (first.getModel() == null ? "" : first.getModel())).trim();
-            String title = l.getTitle().toLowerCase(java.util.Locale.ROOT).contains(vehicle.toLowerCase(java.util.Locale.ROOT))
-                    || vehicle.isEmpty() ? l.getTitle() : l.getTitle() + " " + vehicle;
+            String title = MetaCatalog.title(l.getTitle(), first == null ? null : first.getMake(),
+                    first == null ? null : first.getModel());
             csv.append(MetaCatalog.row(new MetaCatalog.Item(l.getId(), title, l.getDescription(), l.getPrice(),
                     publicUrl + listingPath(l) + "?src=fb-catalogue",
                     l.getPhotos().stream().map(this::absolute).toList(),

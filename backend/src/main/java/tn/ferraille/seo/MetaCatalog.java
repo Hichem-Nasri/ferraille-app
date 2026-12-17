@@ -65,6 +65,26 @@ public final class MetaCatalog {
                 csv(price), csv(item.link()), csv(item.images().get(0)), csv(extra), csv(brand), CATEGORY);
     }
 
+    /**
+     * Complète le titre d'une annonce avec la marque et le modèle quand ils n'y figurent pas déjà.
+     *
+     * @param title le titre saisi par le vendeur
+     * @param make  la marque, éventuellement absente
+     * @param model le modèle, éventuellement absent
+     * @return un titre du type « Démarreur BMW Série 3 »
+     */
+    public static String title(String title, String make, String model) {
+        String result = clean(title);
+        String lower = result.toLowerCase(java.util.Locale.ROOT);
+        for (String part : new String[] {make, model}) {
+            if (part != null && !part.isBlank() && !part.equals("..") && !lower.contains(part.toLowerCase(java.util.Locale.ROOT))) {
+                result = result + " " + clean(part);
+                lower = result.toLowerCase(java.util.Locale.ROOT);
+            }
+        }
+        return result;
+    }
+
     private static String clean(String s) {
         return s == null ? "" : s.replaceAll("\\s+", " ").trim();
     }
