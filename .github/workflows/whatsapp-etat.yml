@@ -1,0 +1,19 @@
+name: WhatsApp état
+on:
+  workflow_dispatch:
+jobs:
+  etat:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Numéro et modèles
+        env:
+          TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
+          PHONE_ID: ${{ vars.WHATSAPP_PHONE_ID }}
+        run: |
+          curl -s -H "Authorization: Bearer $TOKEN" "https://graph.facebook.com/v21.0/$PHONE_ID?fields=status,name_status,code_verification_status,platform_type,quality_rating,messaging_limit_tier,throughput,is_official_business_account,account_mode" | jq -c 'del(.id)'
+          WABA=$(curl -s -H "Authorization: Bearer $TOKEN" "https://graph.facebook.com/v21.0/$PHONE_ID?fields=whatsapp_business_account" | jq -r '.whatsapp_business_account.id // empty')
+          echo "waba trouvé: $([ -n "$WABA" ] && echo oui || echo non)"
+          if [ -z "$WABA" ]; then WABA=1757170165994846; fi
+          curl -s -H "Authorization: Bearer $TOKEN" "https://graph.facebook.com/v21.0/$WABA/message_templates?fields=name,status,category,language,rejected_reason,quality_score" | jq -c '.data[]? // .'
+          curl -s -H "Authorization: Bearer $TOKEN" "https://graph.facebook.com/v21.0/$WABA/subscribed_apps" | jq -c '[.data[]?.whatsapp_business_api_data.name] // .'
+          curl -s -H "Authorization: Bearer $TOKEN" "https://graph.facebook.com/v21.0/$WABA?fields=account_review_status,business_verification_status" | jq -c 'del(.id)'
