@@ -36,4 +36,14 @@ class MetaCatalogTest {
         assertThat(MetaCatalog.eligible(new BigDecimal("80"), 0)).isFalse();
         assertThat(MetaCatalog.eligible(BigDecimal.ZERO, 2)).isFalse();
     }
+
+    @Test
+    void laMarqueNEstPasRepeteeDansLeTitre() {
+        // Étant donné des titres qui contiennent déjà une partie du véhicule
+        // Quand on complète le titre
+        // Alors seul ce qui manque est ajouté
+        assertThat(MetaCatalog.title("Démarreur BMW", "BMW", "Série 3")).isEqualTo("Démarreur BMW Série 3");
+        assertThat(MetaCatalog.title("Turbo Clio", "Renault", "Clio")).isEqualTo("Turbo Clio Renault");
+        assertThat(MetaCatalog.title("Phare avant", null, null)).isEqualTo("Phare avant");
+    }
 }
