@@ -1,0 +1,23 @@
+name: WhatsApp activer
+on:
+  workflow_dispatch:
+jobs:
+  activer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enregistrer le numéro et abonner l'app
+        env:
+          TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
+          PIN: ${{ secrets.WHATSAPP_PIN }}
+          PHONE_ID: ${{ vars.WHATSAPP_PHONE_ID }}
+        run: |
+          WABA=1757170165994846
+          echo "pin present: $([ ${#PIN} -eq 6 ] && echo oui || echo non)"
+          curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+            -d "{\"messaging_product\":\"whatsapp\",\"pin\":\"$PIN\"}" \
+            "https://graph.facebook.com/v21.0/$PHONE_ID/register" | jq -c '{register: (.success // false), error: (.error.message // null), code: (.error.code // null)}'
+          curl -s -X POST -H "Authorization: Bearer $TOKEN" \
+            "https://graph.facebook.com/v21.0/$WABA/subscribed_apps" | jq -c '{subscribe: (.success // false), error: (.error.message // null)}'
+          sleep 5
+          curl -s -H "Authorization: Bearer $TOKEN" "https://graph.facebook.com/v21.0/$PHONE_ID?fields=status,platform_type,name_status" | jq -c 'del(.id)'
+          curl -s -H "Authorization: Bearer $TOKEN" "https://graph.facebook.com/v21.0/$WABA/subscribed_apps" | jq -c '[.data[]?.whatsapp_business_api_data.name]'
