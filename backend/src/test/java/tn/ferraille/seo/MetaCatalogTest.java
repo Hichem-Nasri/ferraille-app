@@ -21,7 +21,7 @@ class MetaCatalogTest {
 
         // Alors elle respecte le format attendu par Meta
         assertThat(ligne).startsWith("\"220\",\"Radio \"\"Medianav\"\" Clio 4\",")
-                .contains("\"in stock\",\"used\",\"300.000 TND\"")
+                .contains(",in stock,used,\"300.000 TND\",")
                 .contains("\"https://ferraille-tn.com/uploads/a.jpg\",\"https://ferraille-tn.com/uploads/b.jpg\"")
                 .contains("\"Renault\"").contains("Tunis").endsWith(",5613");
     }
