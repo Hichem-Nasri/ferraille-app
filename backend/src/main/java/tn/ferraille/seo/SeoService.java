@@ -522,6 +522,30 @@ public class SeoService {
         return xml.append("</urlset>\n").toString();
     }
 
+    /**
+     * Catalogue Meta des pièces en ligne ayant un prix et au moins une photo.
+     *
+     * @return le fichier CSV
+     */
+    @Transactional(readOnly = true)
+    public String metaCatalog() {
+        StringBuilder csv = new StringBuilder(MetaCatalog.HEADER).append('\n');
+        for (Listing l : listingRepository.findByStatusOrderByUpdatedAtDesc(ListingStatus.ACTIVE, PageRequest.of(0, 20000))) {
+            if (!MetaCatalog.eligible(l.getPrice(), l.getPhotos().size())) {
+                continue;
+            }
+            VehicleFit first = l.getFits().isEmpty() ? null : l.getFits().get(0);
+            String vehicle = first == null ? "" : (first.getMake() + " " + (first.getModel() == null ? "" : first.getModel())).trim();
+            String title = l.getTitle().toLowerCase(java.util.Locale.ROOT).contains(vehicle.toLowerCase(java.util.Locale.ROOT))
+                    || vehicle.isEmpty() ? l.getTitle() : l.getTitle() + " " + vehicle;
+            csv.append(MetaCatalog.row(new MetaCatalog.Item(l.getId(), title, l.getDescription(), l.getPrice(),
+                    publicUrl + listingPath(l) + "?src=fb-catalogue",
+                    l.getPhotos().stream().map(this::absolute).toList(),
+                    first == null ? null : first.getMake(), l.getCity()))).append('\n');
+        }
+        return csv.toString();
+    }
+
     public String robots() {
         return """
                 User-agent: *

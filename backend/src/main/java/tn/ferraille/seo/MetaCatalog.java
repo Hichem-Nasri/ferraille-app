@@ -1,0 +1,79 @@
+package tn.ferraille.seo;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+/**
+ * Lignes du catalogue de produits Meta (Facebook et Instagram) au format CSV.
+ */
+public final class MetaCatalog {
+
+    /** En-tête du fichier, dans l'ordre attendu des colonnes. */
+    public static final String HEADER =
+            "id,title,description,availability,condition,price,link,image_link,additional_image_link,brand,google_product_category";
+
+    private static final String CATEGORY = "5613";
+
+    /**
+     * Pièce à publier dans le catalogue.
+     *
+     * @param id          l'identifiant de l'annonce
+     * @param title       le titre
+     * @param description la description, éventuellement vide
+     * @param price       le prix en dinars
+     * @param link        l'adresse complète de l'annonce
+     * @param images      les adresses complètes des photos, la première étant la principale
+     * @param brand       la marque du véhicule, éventuellement absente
+     * @param city        la ville du vendeur, éventuellement absente
+     */
+    public record Item(long id, String title, String description, BigDecimal price, String link, List<String> images,
+                       String brand, String city) {
+    }
+
+    private MetaCatalog() {
+    }
+
+    /**
+     * Indique si une annonce peut entrer dans le catalogue : Meta exige un prix et une photo.
+     *
+     * @param price  le prix
+     * @param photos le nombre de photos
+     * @return {@code true} si l'annonce est publiable
+     */
+    public static boolean eligible(BigDecimal price, int photos) {
+        return price != null && price.signum() > 0 && photos > 0;
+    }
+
+    /**
+     * Construit la ligne CSV d'une pièce.
+     *
+     * @param item la pièce
+     * @return la ligne, sans retour à la ligne final
+     */
+    public static String row(Item item) {
+        String title = cut(clean(item.title()), 150);
+        String place = item.city() == null || item.city().isBlank() ? "" : " · " + clean(item.city());
+        String description = clean(item.description());
+        if (description.isEmpty()) {
+            description = title;
+        }
+        description = cut(description + place + " · Contactez le vendeur directement sur Ferraille", 5000);
+        String price = item.price().setScale(3, java.math.RoundingMode.HALF_UP).toPlainString() + " TND";
+        String extra = String.join(",", item.images().stream().skip(1).limit(9).toList());
+        String brand = item.brand() == null || item.brand().isBlank() ? "Ferraille" : clean(item.brand());
+        return String.join(",", csv(String.valueOf(item.id())), csv(title), csv(description), "in stock", "used",
+                csv(price), csv(item.link()), csv(item.images().get(0)), csv(extra), csv(brand), CATEGORY);
+    }
+
+    private static String clean(String s) {
+        return s == null ? "" : s.replaceAll("\\s+", " ").trim();
+    }
+
+    private static String cut(String s, int max) {
+        return s.length() > max ? s.substring(0, max - 1) + "…" : s;
+    }
+
+    private static String csv(String s) {
+        return "\"" + s.replace("\"", "\"\"") + "\"";
+    }
+}
