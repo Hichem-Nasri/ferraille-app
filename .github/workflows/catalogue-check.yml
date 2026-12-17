@@ -1,0 +1,15 @@
+name: Vérifier le catalogue Meta
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Compter les pièces du flux
+        run: |
+          curl -s https://ferraille-tn.com/catalogue-meta.csv -o c.csv
+          echo "pieces: $(($(wc -l < c.csv) - 1))"
+          echo "annonces 1 a 12: $(tail -n +2 c.csv | cut -d, -f1 | tr -d '"' | awk '$1<=12' | wc -l)"
+          echo "disque 301 present: $(grep -c 'disque-et-etrier-de-frein-avant' c.csv || true)"
