@@ -8,8 +8,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Compter les pièces du flux
-        run: |
-          curl -s https://ferraille-tn.com/catalogue-meta.csv -o c.csv
-          echo "pieces: $(($(wc -l < c.csv) - 1))"
-          echo "annonces 1 a 12: $(tail -n +2 c.csv | cut -d, -f1 | tr -d '"' | awk '$1<=12' | wc -l)"
-          echo "disque 301 present: $(grep -c 'disque-et-etrier-de-frein-avant' c.csv || true)"
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script: |
+            curl -sk --max-time 60 --resolve ferraille-tn.com:443:127.0.0.1 https://ferraille-tn.com/catalogue-meta.csv -o /tmp/c.csv
+            echo "res pieces: $(($(wc -l < /tmp/c.csv) - 1))"
+            echo "res admin: $(tail -n +2 /tmp/c.csv | cut -d, -f1 | tr -d '"' | awk '$1<=12' | wc -l)"
+            echo "res disque: $(grep -c 'disque-et-etrier-de-frein-avant' /tmp/c.csv || true)"
