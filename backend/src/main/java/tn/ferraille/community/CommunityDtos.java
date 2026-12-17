@@ -43,6 +43,10 @@ public final class CommunityDtos {
             return new RequestAuthor(u.getId(), u.getDisplayName(), u.getAvatarUrl(), u.getPhone(), u.getWhatsapp(),
                     u.getFacebookUrl());
         }
+
+        static RequestAuthor withoutContact(User u) {
+            return new RequestAuthor(u.getId(), u.getDisplayName(), u.getAvatarUrl(), null, null, null);
+        }
     }
 
     public record PartRequestView(Long id, String make, String model, Integer year, Category category,
@@ -50,7 +54,8 @@ public final class CommunityDtos {
                                   RequestAuthor author, boolean mine, String photoUrl, String vin) {
         static PartRequestView from(PartRequest r, Long viewerId) {
             return new PartRequestView(r.getId(), r.getMake(), r.getModel(), r.getYear(), r.getCategory(),
-                    r.getDescription(), r.getCity(), r.getStatus(), r.getCreatedAt(), RequestAuthor.from(r.getUser()),
+                    r.getDescription(), r.getCity(), r.getStatus(), r.getCreatedAt(),
+                    viewerId != null ? RequestAuthor.from(r.getUser()) : RequestAuthor.withoutContact(r.getUser()),
                     viewerId != null && viewerId.equals(r.getUser().getId()), r.getPhotoUrl(), r.getVin());
         }
     }

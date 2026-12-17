@@ -30,7 +30,7 @@
               "src/favicon.svg",
               "src/manifest.webmanifest",
               "src/push-sw.js",
-              "src/og-image.png",
+              "src/og-image-v2.png",
               "src/icon-192.png",
               "src/icon-512.png",
               "src/apple-touch-icon.png",
