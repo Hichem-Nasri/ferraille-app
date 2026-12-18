@@ -1,0 +1,37 @@
+name: Rechercher des pièces en ligne
+
+on:
+  workflow_dispatch:
+    inputs:
+      termes:
+        description: "Termes séparés par des virgules"
+        required: true
+
+jobs:
+  recherche:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Annonces actives correspondantes
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          TERMES: ${{ inputs.termes }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: TERMES
+          script: |
+            cd /opt/ferraille
+            printf '%s' "$TERMES" | tr ',' '\n' | while read -r t; do
+              t=$(printf '%s' "$t" | tr -cd '[:alnum:] .-' | sed 's/^ *//; s/ *$//')
+              [ -z "$t" ] && continue
+              echo "out: == $t"
+              docker compose exec -T db psql -U ferraille -d ferraille -A -t -F ' | ' -c "
+                select l.id, left(l.title,50), l.price, l.city, coalesce((select string_agg(f.make||' '||coalesce(f.model,''), ', ') from listing_fits f where f.listing_id = l.id),'')
+                from listings l where l.status = 'ACTIVE' and l.seller_id not in (4,5,6)
+                  and (l.title ilike '%$t%' or l.description ilike '%$t%'
+                       or exists (select 1 from listing_fits f where f.listing_id = l.id and (f.make||' '||coalesce(f.model,'')) ilike '%$t%'))
+                order by l.id desc limit 12;" | sed 's/^/out: /'
+            done
