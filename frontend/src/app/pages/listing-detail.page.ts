@@ -684,7 +684,7 @@ export class ListingDetailPage implements OnInit {
           category: `Pièces auto > ${meta.label}`,
           itemCondition: condition,
           ...(l.fits[0] ? { brand: { '@type': 'Brand', name: l.fits[0].make } } : {}),
-          ...(l.price !== null
+          ...(l.price != null && Number(l.price) > 0
             ? {
                 offers: {
             '@type': 'Offer',
