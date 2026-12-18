@@ -133,7 +133,7 @@ function missingCar(title: string, make?: string, model?: string): string {
             </div>
           }
           <div class="row price-row">
-            @if (l.price !== null) {
+            @if (l.price != null) {
               <span class="price big">{{ l.price | dinar }}</span>
               @if (l.negotiable) { <span class="muted">Prix négociable</span> }
             } @else {
@@ -365,7 +365,7 @@ function missingCar(title: string, make?: string, model?: string): string {
       } @else if (l.status === 'ACTIVE') {
         <div class="bottom-bar wide mobile-only">
           @if (waNumber(l)) {
-            <a class="btn contact whatsapp grow" [href]="whatsapp(l)" [attr.target]="inApp ? null : '_blank'" rel="noopener" (click)="track(l, 'whatsapp')">WhatsApp{{ l.price !== null ? ' · ' + (l.price | dinar) : '' }}</a>
+            <a class="btn contact whatsapp grow" [href]="whatsapp(l)" [attr.target]="inApp ? null : '_blank'" rel="noopener" (click)="track(l, 'whatsapp')">WhatsApp{{ l.price != null ? ' · ' + (l.price | dinar) : '' }}</a>
           }
           @if (l.seller.facebookUrl) {
             <a class="btn contact messenger icon-only" [href]="l.seller.facebookUrl" target="_blank" rel="noopener" (click)="track(l, 'messenger')" aria-label="Écrire sur Messenger"><fr-icon name="chat" [size]="20" /></a>
@@ -656,7 +656,7 @@ export class ListingDetailPage implements OnInit {
     const capName = name.charAt(0).toUpperCase() + name.slice(1);
     const place = (l.city || '').trim() || 'Tunisie';
     const rawDescription =
-      `${capName} d'occasion à ${place} : ${price}${l.negotiable && l.price !== null ? ', négociable' : ''}. ${l.condition === 'TRES_BON' || l.condition === 'BON' ? conditionLabel(l.condition) + ' état' : conditionLabel(l.condition)}. ` +
+      `${capName} d'occasion à ${place} : ${price}${l.negotiable && l.price != null ? ', négociable' : ''}. ${l.condition === 'TRES_BON' || l.condition === 'BON' ? conditionLabel(l.condition) + ' état' : conditionLabel(l.condition)}. ` +
       (vehicles ? `Compatible ${vehicles}. ` : '') +
       'Contacte le vendeur sur WhatsApp, sans commission.';
     const description = rawDescription.length <= 160 ? rawDescription : rawDescription.slice(0, 159).trim() + '…';
@@ -684,7 +684,7 @@ export class ListingDetailPage implements OnInit {
           category: `Pièces auto > ${meta.label}`,
           itemCondition: condition,
           ...(l.fits[0] ? { brand: { '@type': 'Brand', name: l.fits[0].make } } : {}),
-          ...(l.price !== null
+          ...(l.price != null && Number(l.price) > 0
             ? {
                 offers: {
             '@type': 'Offer',

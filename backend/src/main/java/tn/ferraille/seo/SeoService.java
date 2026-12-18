@@ -229,7 +229,7 @@ public class SeoService {
         Map<String, Object> seller = node(l.getSeller().getSellerType() == SellerType.PRO ? "Organization" : "Person");
         seller.put("name", l.getSeller().getDisplayName());
         offer.put("seller", seller);
-        if (l.getPrice() != null) {
+        if (l.getPrice() != null && l.getPrice().signum() > 0) {
             product.put("offers", offer);
         }
 
