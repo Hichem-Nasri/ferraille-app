@@ -265,7 +265,9 @@ export function parseListingText(raw: string): ParsedListing {
     result.category = part.category;
   }
   if (result.title && result.make) {
-    result.title = `${result.title} ${result.make}${result.model ? ' ' + result.model : ''}`;
+    const model = result.model ?? '';
+    const car = model.toLowerCase().startsWith(result.make.toLowerCase()) ? model : `${result.make}${model ? ' ' + model : ''}`;
+    result.title = `${result.title} ${car}`;
   }
   return result;
 }
