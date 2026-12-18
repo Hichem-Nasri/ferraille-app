@@ -1,0 +1,37 @@
+name: WhatsApp - créer le modèle nouveau_message
+
+on:
+  workflow_dispatch:
+
+jobs:
+  creer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Soumettre le modèle à Meta
+        env:
+          TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
+        run: |
+          cat > body.json <<'JSON'
+          {
+            "name": "nouveau_message",
+            "language": "ar",
+            "category": "UTILITY",
+            "components": [
+              {
+                "type": "BODY",
+                "text": "سلام {{1}}،\nوصلك ميساج جديد على حسابك في Ferraille بخصوص الإعلان:\n🔧 *{{2}}*\nشوف الميساج وجاوب الشاري 👇",
+                "example": { "body_text": [["Ahmed", "Phare avant Golf 7"]] }
+              },
+              { "type": "FOOTER", "text": "فريق Ferraille" },
+              {
+                "type": "BUTTONS",
+                "buttons": [
+                  { "type": "URL", "text": "شوف الميساج", "url": "https://ferraille-tn.com/n/{{1}}", "example": ["https://ferraille-tn.com/n/AbCdEf12GhIj34Kl"] }
+                ]
+              }
+            ]
+          }
+          JSON
+          curl -s -X POST "https://graph.facebook.com/v21.0/1757170165994846/message_templates" \
+            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data @body.json \
+            | jq '{id, status, category, error: .error.error_user_msg // .error.message}'
