@@ -1,0 +1,24 @@
+name: Titres et descriptions des annonces
+
+on:
+  workflow_dispatch:
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Annonces actives (titre, catégorie, véhicule, description)
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script: |
+            cd /opt/ferraille
+            docker compose exec -T db psql -U ferraille -d ferraille -A -t -F ' ¦ ' -c "
+              select l.id, l.title, l.category,
+                     coalesce((select string_agg(f.make||' '||coalesce(f.model,''), ', ') from listing_fits f where f.listing_id = l.id),''),
+                     regexp_replace(coalesce(l.description,''), '[\r\n]+', ' / ', 'g')
+              from listings l where l.status = 'ACTIVE' and l.seller_id not in (4,5,6) order by l.id;" | sed 's/^/ann: /'
