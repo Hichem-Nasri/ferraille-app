@@ -30,7 +30,7 @@ import { RequestSellersComponent, RequestSummary, rememberMyRequest } from './re
         <button type="button" class="row cta" (click)="start()">
           <span class="icon"><fr-icon name="search" [size]="22" /></span>
           <span class="stack grow">
-            <span class="title">Tu ne trouves pas ta pièce ?</span>
+            <span class="title">{{ headline }}</span>
             <span class="muted small">Dis-nous ce que tu cherches : les vendeurs te répondent sur WhatsApp. Gratuit, sans compte.</span>
           </span>
           <span class="btn btn-primary go">Demander</span>
@@ -125,6 +125,9 @@ import { RequestSellersComponent, RequestSummary, rememberMyRequest } from './re
 })
 export class QuickRequestComponent implements OnInit {
   @Input() autoOpen = false;
+  @Input() presetMake: string | null = null;
+  @Input() presetModel: string | null = null;
+  @Input() headline = 'Tu ne trouves pas ta pièce ?';
 
   readonly auth = inject(AuthService);
   private readonly api = inject(ApiService);
@@ -163,6 +166,9 @@ export class QuickRequestComponent implements OnInit {
       this.make = this.make || v.make;
       this.model = this.model || v.model || '';
       this.year = this.year ?? v.year ?? null;
+    } else if (this.presetMake && this.makes.includes(this.presetMake)) {
+      this.make = this.make || this.presetMake;
+      this.model = this.model || this.presetModel || '';
     }
     this.open.set(true);
   }
