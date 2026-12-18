@@ -21,6 +21,7 @@ import { buildShareCaption } from '../shared/share-caption';
 import { buildListingImage } from '../core/share-image';
 import { PartIconComponent } from '../shared/part-icon.component';
 import { PhotoDirective } from '../shared/photo.directive';
+import { QuickRequestComponent } from '../shared/quick-request.component';
 
 function guestToken(): string | null {
   try {
@@ -56,7 +57,7 @@ function missingCar(title: string, make?: string, model?: string): string {
 @Component({
   selector: 'fr-listing-detail-page',
   standalone: true,
-  imports: [PhotoDirective, FormsModule, RouterLink, DinarPipe, IconComponent, PartIconComponent, ShareComponent],
+  imports: [PhotoDirective, FormsModule, RouterLink, DinarPipe, IconComponent, PartIconComponent, ShareComponent, QuickRequestComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (error()) {
@@ -283,6 +284,11 @@ function missingCar(title: string, make?: string, model?: string): string {
               }
             }
           </section>
+        }
+
+        @if (!isOwner()) {
+          <fr-quick-request [presetMake]="l.fits[0]?.make ?? null" [presetModel]="l.fits[0]?.model ?? null"
+                            headline="Ce n’est pas la bonne pièce ? Demande-la aux vendeurs" />
         }
 
         @if (l.status === 'ACTIVE') {
