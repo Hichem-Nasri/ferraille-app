@@ -78,10 +78,13 @@ public class ChatService {
 
     private final JdbcTemplate jdbc;
     private final PushService push;
+    private final tn.ferraille.whatsapp.SellerNotifier sellerNotifier;
     private final CommunityService community;
     private final DispatchService dispatch;
 
-    public ChatService(JdbcTemplate jdbc, PushService push, CommunityService community, DispatchService dispatch) {
+    public ChatService(JdbcTemplate jdbc, PushService push, CommunityService community, DispatchService dispatch,
+                       tn.ferraille.whatsapp.SellerNotifier sellerNotifier) {
+        this.sellerNotifier = sellerNotifier;
         this.jdbc = jdbc;
         this.push = push;
         this.community = community;
@@ -144,6 +147,7 @@ public class ChatService {
         if (!test) {
             push.notifyUser(sellerId, "💬 Un client t'écrit", name + " : « " + preview(body) + " » (" + title + ")",
                     "/discussion/" + id + "?k=" + sellerToken);
+            sellerNotifier.notify(sellerId, title, "/discussion/" + id + "?k=" + sellerToken);
             push.notifyAdmins("💬 Nouvelle discussion", name + " → « " + title + " » : " + preview(body),
                     "/admin?tab=discussions");
         }
@@ -223,6 +227,8 @@ public class ChatService {
         if (BUYER.equals(author)) {
             push.notifyUser(((Number) row.get("seller_id")).longValue(), "💬 " + row.get("buyer_name"),
                     preview(body) + " (" + title + ")", "/discussion/" + id + "?k=" + row.get("seller_token"));
+            sellerNotifier.notify(((Number) row.get("seller_id")).longValue(), title,
+                    "/discussion/" + id + "?k=" + row.get("seller_token"));
         } else if (row.get("buyer_id") != null) {
             push.notifyUser(((Number) row.get("buyer_id")).longValue(), "💬 Réponse du vendeur",
                     preview(body) + " (" + title + ")", "/discussion/" + id + "?k=" + row.get("buyer_token"));

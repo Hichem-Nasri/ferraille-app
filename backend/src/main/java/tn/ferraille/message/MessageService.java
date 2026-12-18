@@ -54,8 +54,10 @@ public class MessageService {
 
     private final JdbcTemplate jdbc;
     private final PushService pushService;
+    private final tn.ferraille.whatsapp.SellerNotifier sellerNotifier;
 
-    public MessageService(JdbcTemplate jdbc, PushService pushService) {
+    public MessageService(JdbcTemplate jdbc, PushService pushService, tn.ferraille.whatsapp.SellerNotifier sellerNotifier) {
+        this.sellerNotifier = sellerNotifier;
         this.jdbc = jdbc;
         this.pushService = pushService;
     }
@@ -99,6 +101,9 @@ public class MessageService {
         } else {
             pushService.notifyUser(sellerId, "💬 Nouveau message",
                     request.name().trim() + " t'écrit à propos de « " + title + " ».", "/messages");
+        }
+        if (!test) {
+            sellerNotifier.notify(sellerId, title, "/messages");
         }
         if (!test) {
             pushService.notifyAdmins("📩 Acheteur à mettre en relation",
