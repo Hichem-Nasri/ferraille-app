@@ -29,7 +29,7 @@ jobs:
               [ -z "$t" ] && continue
               echo "out: == $t"
               docker compose exec -T db psql -U ferraille -d ferraille -A -t -F ' | ' -c "
-                select l.id, left(l.title,50), l.price, l.city, coalesce((select string_agg(f.make||' '||coalesce(f.model,''), ', ') from listing_fits f where f.listing_id = l.id),'')
+                select l.id, left(l.title,50), left(regexp_replace(coalesce(l.description,''),'\s+',' ','g'),160), l.price, l.city, coalesce((select string_agg(f.make||' '||coalesce(f.model,''), ', ') from listing_fits f where f.listing_id = l.id),'')
                 from listings l where l.status = 'ACTIVE' and l.seller_id not in (4,5,6)
                   and (l.title ilike '%$t%' or l.description ilike '%$t%'
                        or exists (select 1 from listing_fits f where f.listing_id = l.id and (f.make||' '||coalesce(f.model,'')) ilike '%$t%'))
