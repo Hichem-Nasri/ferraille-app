@@ -38,6 +38,7 @@ export const CITIES = [
 export const MAKES = [
   'Peugeot', 'Renault', 'Citroën', 'Volkswagen', 'Kia', 'Hyundai', 'Fiat', 'Toyota', 'Dacia',
   'Seat', 'Skoda', 'Ford', 'Opel', 'Nissan', 'Suzuki', 'Chery', 'Isuzu', 'Mitsubishi', 'Mercedes', 'BMW', 'Audi',
+  'Mazda', 'Chevrolet', 'Mahindra', 'SsangYong', 'MG', 'Geely', 'Haval',
 ];
 
 export function categoryMeta(value: Category): CategoryMeta {

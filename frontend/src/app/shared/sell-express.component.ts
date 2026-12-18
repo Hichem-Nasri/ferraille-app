@@ -283,8 +283,9 @@ export class SellExpressComponent implements OnInit, OnDestroy {
   onText(): void {
     const p = parseListingText(this.text);
     this.title = p.title || this.text.trim();
-    if (p.make) {
+    if (p.make && p.make !== this.make) {
       this.make = p.make;
+      this.model = '';
       this.onMake();
     }
     if (p.model) {

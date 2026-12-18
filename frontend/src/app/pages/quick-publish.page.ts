@@ -252,8 +252,9 @@ export class QuickPublishPage implements OnInit {
 
   applyPaste(): void {
     const p = parseListingText(this.pasteText);
-    if (p.make) {
+    if (p.make && p.make !== this.make) {
       this.make = p.make;
+      this.model = '';
       this.onMake();
     }
     if (p.model) {
