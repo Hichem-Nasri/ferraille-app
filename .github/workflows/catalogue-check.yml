@@ -20,3 +20,5 @@ jobs:
             echo "res pieces: $(($(wc -l < /tmp/c.csv) - 1))"
             echo "res admin: $(tail -n +2 /tmp/c.csv | cut -d, -f1 | tr -d '"' | awk '$1<=12' | wc -l)"
             echo "res disque: $(grep -c 'disque-et-etrier-de-frein-avant' /tmp/c.csv || true)"
+            echo "res perso: $(tail -n +2 /tmp/c.csv | cut -d, -f1 | tr -d '"' | grep -c -x -E '1|5|6|7|8|9|10|11|12|19|20' || true)"
+            echo "res clk: $(grep -c -i 'clk' /tmp/c.csv || true)"
