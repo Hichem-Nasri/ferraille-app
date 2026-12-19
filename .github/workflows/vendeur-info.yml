@@ -36,3 +36,6 @@ jobs:
                where (u.full_name ilike '%$N%' or u.shop_name ilike '%$N%') and l.status = 'ACTIVE' order by l.id;"
             Q "select d.seller_id, d.request_id, d.answer, to_char(d.answered_at at time zone 'Africa/Tunis','DD/MM HH24:MI') from request_dispatches d join users u on u.id = d.seller_id
                where (u.full_name ilike '%$N%' or u.shop_name ilike '%$N%') and d.answer = 'YES' order by d.answered_at;"
+            Q "select d.seller_id, to_char(d.sent_at at time zone 'Africa/Tunis','DD/MM') jour, count(*) envoyes, count(*) filter (where d.answer is not null) repondus
+               from request_dispatches d join users u on u.id = d.seller_id
+               where (u.full_name ilike '%$N%' or u.shop_name ilike '%$N%') and d.sent_at > now() - interval '7 days' group by 1,2 order by 2;"
