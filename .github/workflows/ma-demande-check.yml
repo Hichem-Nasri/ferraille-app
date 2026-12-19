@@ -1,0 +1,24 @@
+name: Vérifier les pages Ma demande
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Jetons et page
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script: |
+            cd /opt/ferraille
+            docker compose exec -T db psql -U ferraille -d ferraille -A -t -c "select 'demandes avec lien: ' || count(*) filter (where buyer_token is not null) || ' / ' || count(*) from part_requests;" | sed 's/^/res /'
+            T=$(docker compose exec -T db psql -U ferraille -d ferraille -A -t -c "select buyer_token from part_requests where status = 'OPEN' order by id desc limit 1;" | tr -d '\r')
+            echo "res api ok: $(curl -sk --resolve ferraille-tn.com:443:127.0.0.1 -o /tmp/m.json -w '%{http_code}' https://ferraille-tn.com/api/ma-demande/$T) offres=$(jq '.offers|length' /tmp/m.json 2>/dev/null)"
+            echo "res api inconnu: $(curl -sk --resolve ferraille-tn.com:443:127.0.0.1 -o /dev/null -w '%{http_code}' https://ferraille-tn.com/api/ma-demande/AbCdEfGhIjKlMnOpQrStUvWx)"
+            echo "res page: $(curl -sk --resolve ferraille-tn.com:443:127.0.0.1 -o /dev/null -w '%{http_code}' https://ferraille-tn.com/ma-demande/$T)"
