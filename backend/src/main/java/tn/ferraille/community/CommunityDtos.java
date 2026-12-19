@@ -51,12 +51,17 @@ public final class CommunityDtos {
 
     public record PartRequestView(Long id, String make, String model, Integer year, Category category,
                                   String description, String city, PartRequest.Status status, Instant createdAt,
-                                  RequestAuthor author, boolean mine, String photoUrl, String vin) {
+                                  RequestAuthor author, boolean mine, String photoUrl, String vin, String followToken) {
         static PartRequestView from(PartRequest r, Long viewerId) {
             return new PartRequestView(r.getId(), r.getMake(), r.getModel(), r.getYear(), r.getCategory(),
                     r.getDescription(), r.getCity(), r.getStatus(), r.getCreatedAt(),
                     viewerId != null ? RequestAuthor.from(r.getUser()) : RequestAuthor.withoutContact(r.getUser()),
-                    viewerId != null && viewerId.equals(r.getUser().getId()), r.getPhotoUrl(), r.getVin());
+                    viewerId != null && viewerId.equals(r.getUser().getId()), r.getPhotoUrl(), r.getVin(), null);
+        }
+
+        PartRequestView withFollowToken(String token) {
+            return new PartRequestView(id, make, model, year, category, description, city, status, createdAt,
+                    author, mine, photoUrl, vin, token);
         }
     }
 

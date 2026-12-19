@@ -36,13 +36,13 @@ final class WhatsAppTexts {
      * @param sellerName   le nom du vendeur
      * @param piece        la pièce demandée
      * @param price        le prix proposé, ou {@code null}
-     * @param sellerNumber le numéro WhatsApp du vendeur au format international
+     * @param followUrl    l'adresse de la page « Ma demande » de l'acheteur
      * @return le texte à envoyer
      */
-    static String buyerMatch(String sellerName, String piece, java.math.BigDecimal price, String sellerNumber) {
+    static String buyerMatch(String sellerName, String piece, java.math.BigDecimal price, String followUrl) {
         return "✅ " + sellerName + " عندو القطعة اللي طلبتها (" + piece + ")"
                 + (price != null ? " بـ " + price.stripTrailingZeros().toPlainString() + " DT" : "")
-                + ".\nكلّمو مباشرة: https://wa.me/" + sellerNumber + SIGNATURE;
+                + ".\nشوف شكون عندو وكلّمو من صفحة الطلب متاعك: " + followUrl + SIGNATURE;
     }
 
     /**

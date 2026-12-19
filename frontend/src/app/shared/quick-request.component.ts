@@ -8,6 +8,7 @@ import { MAKES } from '../core/labels';
 import { MetaPixelService } from '../core/meta-pixel.service';
 import { IconComponent } from './icon.component';
 import { RequestSellersComponent, RequestSummary, rememberMyRequest } from './request-sellers.component';
+import { rememberFollowedRequest } from '../core/my-requests';
 
 @Component({
   selector: 'fr-quick-request',
@@ -19,6 +20,13 @@ import { RequestSellersComponent, RequestSummary, rememberMyRequest } from './re
       @if (sent()) {
         <div class="stack done">
           <span class="title">✅ Demande envoyée</span>
+          @if (followToken(); as t) {
+            <a class="follow" [routerLink]="['/ma-demande', t]">
+              <span class="rtl strong">📌 طلبك وصل للبيّاعة. ارجع هنا تشوف شكون عندو القطعة</span>
+              <span class="small">Suis ta demande ici : les vendeurs qui ont ta pièce s'afficheront sur cette page. Garde-la sur ton téléphone.</span>
+              <span class="btn btn-primary">Suivre ma demande →</span>
+            </a>
+          }
           <span class="muted">On l'a transmise aux vendeurs. Pour aller plus vite, écris-leur toi-même :</span>
           @if (created(); as c) { <fr-request-sellers [request]="c" /> }
           <div class="row actions">
@@ -117,6 +125,8 @@ import { RequestSellersComponent, RequestSummary, rememberMyRequest } from './re
     .two .field { flex: 1; min-width: 0; }
     .actions { gap: 12px; align-items: center; flex-wrap: wrap; }
     .done { gap: 8px; }
+    .follow { display: flex; flex-direction: column; gap: 6px; background: #eef6e6; border: 2px solid #c6f36b; border-radius: 16px; padding: 14px; text-decoration: none; color: inherit; }
+    .follow .rtl { direction: rtl; text-align: right; }
     .vin { gap: 8px; }
     .vin .input { flex: 1; min-width: 0; text-transform: uppercase; }
     .thumb { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; }
@@ -137,6 +147,7 @@ export class QuickRequestComponent implements OnInit {
   readonly makes = MAKES;
   readonly open = signal(false);
   readonly sent = signal(false);
+  readonly followToken = signal<string | null>(null);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
   readonly created = signal<RequestSummary | null>(null);
@@ -241,6 +252,10 @@ export class QuickRequestComponent implements OnInit {
     request$.subscribe({
       next: (r) => {
         rememberMyRequest(r.id);
+        if (r.followToken) {
+          rememberFollowedRequest(r.followToken, `${r.description} · ${r.make} ${r.model}`);
+          this.followToken.set(r.followToken);
+        }
         this.pixel.lead(r.make);
         this.created.set({ id: r.id, make: r.make, model: r.model, year: r.year, description: r.description });
         this.saving.set(false);

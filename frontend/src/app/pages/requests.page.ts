@@ -16,6 +16,7 @@ import { IconComponent } from '../shared/icon.component';
 import { PushPromptComponent } from '../shared/push-prompt.component';
 import { QuickRequestComponent } from '../shared/quick-request.component';
 import { RequestSellersComponent, myRequestIds, rememberMyRequest } from '../shared/request-sellers.component';
+import { followedRequests } from '../core/my-requests';
 
 type Tab = 'all' | 'forme' | 'mine';
 
@@ -33,6 +34,16 @@ type Tab = 'all' | 'forme' | 'mine';
         </div>
         <button type="button" class="btn btn-lime" (click)="openForm()"><fr-icon name="plus" [size]="18" [stroke]="2.6" />{{ 'Je cherche une pièce' | t }}</button>
       </div>
+
+      @if (followed.length) {
+        <a class="card card-pad row between mine-banner" [routerLink]="followed.length === 1 ? ['/ma-demande', followed[0].token] : ['/mes-demandes']">
+          <span class="stack">
+            <span class="strong">📌 {{ followed.length === 1 ? 'Ma demande' : 'Mes demandes (' + followed.length + ')' }}</span>
+            <span class="muted small">{{ followed.length === 1 ? followed[0].title : 'Vois quels vendeurs ont ta pièce' }}</span>
+          </span>
+          <span class="link">Voir →</span>
+        </a>
+      }
 
       @if (quickOpen()) {
         <fr-quick-request [autoOpen]="true" />
@@ -176,6 +187,7 @@ type Tab = 'all' | 'forme' | 'mine';
     <fr-bottom-nav />
   `,
   styles: `
+    .mine-banner { text-decoration: none; color: inherit; border: 2px solid #c6f36b; background: #f4fbe9; gap: 12px; margin-bottom: 12px; }
     .head { gap: 16px; flex-wrap: wrap; align-items: flex-end; }
     .h1 { font-size: 26px; margin: 0; }
     .form { gap: 12px; }
@@ -224,6 +236,7 @@ export class RequestsPage implements OnInit {
   readonly openOffers = signal<number | null>(null);
   readonly offers = signal<RequestOffer[]>([]);
   private readonly mineIds = new Set(myRequestIds());
+  readonly followed = followedRequests();
   private prefillPiece = '';
   private prefillCat: Category | null = null;
 

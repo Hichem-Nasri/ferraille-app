@@ -121,7 +121,11 @@ public class CommunityService {
         r.setCity(notBlank(body.city()) ? body.city().trim() : user.getCity());
         r.setPhotoUrl(uploadedPhoto(body.photoUrl()));
         r.setVin(tn.ferraille.vin.VinDecoder.normalize(body.vin()));
-        return PartRequestView.from(requestRepository.save(r), userId);
+        PartRequest saved = requestRepository.saveAndFlush(r);
+        String token = tn.ferraille.dispatch.BuyerFollow.newToken();
+        em.createNativeQuery("update part_requests set buyer_token = :token where id = :id")
+                .setParameter("token", token).setParameter("id", saved.getId()).executeUpdate();
+        return PartRequestView.from(saved, userId).withFollowToken(token);
     }
 
     /**

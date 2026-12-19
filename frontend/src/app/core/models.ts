@@ -294,6 +294,34 @@ export interface PartRequest {
   mine: boolean;
   photoUrl?: string | null;
   vin?: string | null;
+  followToken?: string | null;
+}
+
+export interface RequestOffer {
+  sellerId: number;
+  sellerName: string;
+  city?: string | null;
+  verified: boolean;
+  whatsapp?: string | null;
+  phone?: string | null;
+  price?: number | null;
+  note?: string | null;
+  answeredAt?: string | null;
+}
+
+export interface MyRequest {
+  id: number;
+  make: string;
+  model: string;
+  year?: number | null;
+  description: string;
+  city?: string | null;
+  photoUrl?: string | null;
+  status: 'OPEN' | 'CLOSED';
+  createdAt: string;
+  sent: number;
+  answered: number;
+  offers: RequestOffer[];
 }
 
 export interface PartRequestCreate {

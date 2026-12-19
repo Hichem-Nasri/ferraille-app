@@ -380,13 +380,20 @@ public class DispatchService {
             String body = who + " a ta pièce" + (price != null ? " (" + price.stripTrailingZeros().toPlainString() + " DT)" : "")
                     + " : " + (piece.length() > 90 ? piece.substring(0, 89) + "…" : piece) + ". Contacte-le vite !";
             if (r.get("user_id") != null) {
-                push.notifyUser(((Number) r.get("user_id")).longValue(), "✅ Un vendeur a ta pièce", body, "/demandes");
+                push.notifyUser(((Number) r.get("user_id")).longValue(), "✅ Un vendeur a ta pièce",
+                        body.replace("Contacte-le vite !", "Vois qui l'a et contacte-le depuis Ferraille."), followPath(requestId));
             }
             push.notifyAdmins("✅ Réponse vendeur : oui", body, "/admin");
             whatsAppBuyer(requestId, who, piece, price, (String) s.get("seller_number"));
         } catch (RuntimeException e) {
             org.slf4j.LoggerFactory.getLogger(DispatchService.class).warn("ACHETEUR demande {} : {}", requestId, e.getMessage());
         }
+    }
+
+    private String followPath(Long requestId) {
+        List<String> tokens = jdbc.queryForList(
+                "select buyer_token from part_requests where id = ? and buyer_token is not null", String.class, requestId);
+        return tokens.isEmpty() ? "/demandes" : "/ma-demande/" + tokens.get(0);
     }
 
     private void whatsAppBuyer(Long requestId, String sellerName, String piece, BigDecimal price, String sellerNumber) {
@@ -403,7 +410,7 @@ public class DispatchService {
         if (open == null || open == 0) {
             return;
         }
-        String text = WhatsAppTexts.buyerMatch(sellerName, piece, price, seller);
+        String text = WhatsAppTexts.buyerMatch(sellerName, piece, price, publicUrl + followPath(requestId));
         if (whatsApp.sendText(to, text).sent()) {
             jdbc.update("insert into whatsapp_messages (wa_id, direction, body) values (?, 'OUT', ?)", to, text);
         }

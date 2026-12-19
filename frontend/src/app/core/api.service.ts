@@ -41,6 +41,7 @@ import {
   WalletTransaction,
   FollowUpView,
   VinInfo,
+  MyRequest,
 } from './models';
 
 export interface ProfileUpdate {
@@ -360,6 +361,18 @@ export class ApiService {
 
   adminArchive(listingId: number): Observable<void> {
     return this.http.post<void>(`/api/admin/listings/${listingId}/archive`, {});
+  }
+
+  myRequest(token: string): Observable<MyRequest> {
+    return this.http.get<MyRequest>(`/api/ma-demande/${encodeURIComponent(token)}`);
+  }
+
+  myRequestContact(token: string, sellerId: number, channel: 'whatsapp' | 'appel'): Observable<void> {
+    return this.keepalivePost(`/api/ma-demande/${encodeURIComponent(token)}/contact/${sellerId}?channel=${channel}`);
+  }
+
+  closeMyRequest(token: string): Observable<{ closed: boolean }> {
+    return this.http.post<{ closed: boolean }>(`/api/ma-demande/${encodeURIComponent(token)}/fermer`, {});
   }
 
   recordContact(id: number, channel: 'whatsapp' | 'appel' | 'messenger' = 'whatsapp'): Observable<void> {
