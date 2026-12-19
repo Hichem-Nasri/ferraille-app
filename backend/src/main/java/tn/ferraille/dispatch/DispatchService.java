@@ -87,6 +87,28 @@ public class DispatchService {
         return t;
     });
 
+    static final int MIN_TARGETED = 8;
+    static final int MAX_WHATSAPP_PER_DAY = 2;
+
+    private static final String SELLERS_SQL = """
+            select u.id from users u
+            where u.role <> 'ADMIN' and u.id <> ?
+              and not u.requests_paused
+              and coalesce(u.email, '') not like '%%@demo.ferraille.tn'
+              and u.full_name <> 'Compte supprimé'
+              and (coalesce(u.whatsapp, '') <> '' or coalesce(u.phone, '') <> '')
+              and (%s)
+            order by
+              case when lower(coalesce(u.makes, '')) like ? then 0
+                   when exists (select 1 from listings l join listing_fits f on f.listing_id = l.id
+                                where l.seller_id = u.id and l.status = 'ACTIVE' and lower(f.make) = ?) then 1
+                   else 2 end,
+              (select count(*) from request_dispatches x
+               where x.seller_id = u.id and x.answer in ('YES', 'NO')
+                 and x.answered_at > now() - interval '60 days') desc,
+              (select count(*) from listings l where l.seller_id = u.id and l.status = 'ACTIVE') desc
+            limit ?""";
+
     public DispatchService(JdbcTemplate jdbc, @Value("${ferraille.public-url:}") String publicUrl,
                            tn.ferraille.push.PushService push, tn.ferraille.whatsapp.WhatsAppClient whatsApp,
                            @Value("${ferraille.whatsapp.template:nouvelle_demande}") String whatsAppTemplate) {
@@ -98,6 +120,14 @@ public class DispatchService {
     }
 
     @Transactional
+    /**
+     * Envoie une demande aux vendeurs les plus susceptibles d'avoir la pièce : ceux qui travaillent sur la marque
+     * ou en ont des annonces. Les autres casses ne sont ajoutées que s'il y a moins de {@link #MIN_TARGETED}
+     * vendeurs ciblés. Les vendeurs qui ont mis les demandes en pause sont exclus.
+     *
+     * @param requestId la demande
+     * @return le nombre de nouveaux vendeurs prévenus
+     */
     public int dispatch(Long requestId) {
         List<Map<String, Object>> rows = jdbc.queryForList(
                 "select user_id, make from part_requests where id = ?", requestId);
@@ -106,29 +136,22 @@ public class DispatchService {
         }
         Long requesterId = ((Number) rows.get(0).get("user_id")).longValue();
         String make = ((String) rows.get(0).get("make")).toLowerCase(Locale.ROOT).trim();
-        List<Long> sellers = jdbc.queryForList("""
-                select u.id from users u
-                where u.role <> 'ADMIN' and u.id <> ?
-                  and coalesce(u.email, '') not like '%@demo.ferraille.tn'
-                  and u.full_name <> 'Compte supprimé'
-                  and (coalesce(u.whatsapp, '') <> '' or coalesce(u.phone, '') <> '')
-                  and (
+        List<Long> sellers = new java.util.ArrayList<>(jdbc.queryForList(SELLERS_SQL.formatted("""
                     lower(coalesce(u.makes, '')) like ?
                     or exists (select 1 from listings l join listing_fits f on f.listing_id = l.id
-                               where l.seller_id = u.id and l.status = 'ACTIVE' and lower(f.make) = ?)
-                    or u.seller_type = 'PRO'
-                  )
-                order by
-                  case when lower(coalesce(u.makes, '')) like ? then 0
-                       when exists (select 1 from listings l join listing_fits f on f.listing_id = l.id
-                                    where l.seller_id = u.id and l.status = 'ACTIVE' and lower(f.make) = ?) then 1
-                       else 2 end,
-                  (select count(*) from request_dispatches x
-                   where x.seller_id = u.id and x.answer in ('YES', 'NO')
-                     and x.answered_at > now() - interval '60 days') desc,
-                  (select count(*) from listings l where l.seller_id = u.id and l.status = 'ACTIVE') desc
-                limit ?""",
-                Long.class, requesterId, "%" + make + "%", make, "%" + make + "%", make, MAX_SELLERS);
+                               where l.seller_id = u.id and l.status = 'ACTIVE' and lower(f.make) = ?)"""),
+                Long.class, requesterId, "%" + make + "%", make, "%" + make + "%", make, MAX_SELLERS));
+        if (sellers.size() < MIN_TARGETED) {
+            for (Long id : jdbc.queryForList(SELLERS_SQL.formatted("u.seller_type = 'PRO'"),
+                    Long.class, requesterId, "%" + make + "%", make, MAX_SELLERS)) {
+                if (sellers.size() >= MAX_SELLERS) {
+                    break;
+                }
+                if (!sellers.contains(id)) {
+                    sellers.add(id);
+                }
+            }
+        }
         Long before = jdbc.queryForObject("select count(*) from request_dispatches where request_id = ?", Long.class, requestId);
         int created = 0;
         List<Long> fresh = new java.util.ArrayList<>();
@@ -245,7 +268,8 @@ public class DispatchService {
                     from request_dispatches d
                     join users u on u.id = d.seller_id
                     join part_requests r on r.id = d.request_id
-                    where d.request_id = ? and d.wa_sent_at is null and d.answer is null and r.status = 'OPEN'""",
+                    where d.request_id = ? and d.wa_sent_at is null and d.answer is null and r.status = 'OPEN'
+                      and not u.requests_paused""",
                     requestId);
             for (Map<String, Object> row : rows) {
                 Long sellerId = ((Number) row.get("seller_id")).longValue();
@@ -261,8 +285,8 @@ public class DispatchService {
                 Integer today = jdbc.queryForObject("""
                         select count(*) from request_dispatches
                         where seller_id = ? and wa_sent_at > now() - interval '24 hours'""", Integer.class, sellerId);
-                if (today != null && today >= 6) {
-                    jdbc.update("update request_dispatches set wa_error = 'limite de 6 WhatsApp par jour atteinte' where id = ?", dispatchId);
+                if (today != null && today >= MAX_WHATSAPP_PER_DAY) {
+                    jdbc.update("update request_dispatches set wa_error = 'limite de 2 WhatsApp par jour atteinte' where id = ?", dispatchId);
                     continue;
                 }
                 Object year = row.get("year");

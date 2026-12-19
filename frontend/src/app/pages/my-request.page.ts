@@ -55,7 +55,7 @@ import { IconComponent } from '../shared/icon.component';
                   @if (o.note) { <span class="note">« {{ o.note }} »</span> }
                   <div class="row gap8 actions">
                     @if (o.whatsapp || o.phone) {
-                      <a class="btn contact whatsapp grow" [href]="waLink(o, r)" [attr.target]="inApp ? null : '_blank'" rel="noopener"
+                      <a class="btn wa grow" [href]="waLink(o, r)" [attr.target]="inApp ? null : '_blank'" rel="noopener"
                          (click)="contacted(o, 'whatsapp')">WhatsApp</a>
                     }
                     @if (o.phone || o.whatsapp) {
@@ -101,6 +101,7 @@ import { IconComponent } from '../shared/icon.component';
     .offer .price { font-weight: 900; font-size: 1.15rem; }
     .offer .note { font-style: italic; }
     .actions .grow { flex: 1; text-align: center; }
+    .wa { background: #25a35a; color: #fff; border: none; font-weight: 800; }
     .wait { background: #fffbe8; }
     .center { text-align: center; }
   `],
