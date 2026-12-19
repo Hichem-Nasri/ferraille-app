@@ -66,4 +66,12 @@ final class AssistantTexts {
     static String cancelled() {
         return "تمّ الإلغاء 👍 كي تحتاج قطعة ابعثلنا من جديد." + SIGNATURE;
     }
+
+    static String requestsPaused() {
+        return "تمّ 👍 ما عادش نبعثولك طلبات الشراية. كي تحب ترجع تقبلهم ابعث «start»." + SIGNATURE;
+    }
+
+    static String requestsResumed() {
+        return "مرحبا بيك من جديد 👍 باش توصلك طلبات الشراية اللي تهمّك." + SIGNATURE;
+    }
 }
