@@ -1,0 +1,27 @@
+{
+  "id": 244,
+  "slug": "cache-collecteur-echapement-vw-polo-5-6-7-22031016-tunis",
+  "title": "cache collecteur echapement vw polo 5.6.7 22031016 tunis",
+  "description": "cache collecteur echapement vw polo 5.6.7 22031016 tunis",
+  "price": 45.000,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/2fd6114b-fd48-42ff-a592-1708f0558f9f.jpg",
+    "/uploads/2026-12/eb407ec5-0625-46ea-a8d1-c2295bb4f63e.jpg",
+    "/uploads/2026-12/800155b9-e97f-489f-bdbc-c4fa1922d0a8.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Volkswagen",
+      "model": "Polo"
+    }
+  ],
+  "createdAt": "2026-12-18T22:11:45.207166Z",
+  "sellerId": 334,
+  "sellerName": "daoud",
+  "sellerType": "PRO"
+}

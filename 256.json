@@ -1,0 +1,25 @@
+{
+  "id": 256,
+  "slug": "boite-de-vitesses-ford-fiesta",
+  "title": "Boîte de vitesses Ford Fiesta",
+  "description": "Boite de vitesse ford fiesta model 2010",
+  "price": 400.000,
+  "negotiable": true,
+  "category": "TRANSMISSION",
+  "condition": "BON",
+  "city": "El mourouj",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/5f74680d-8a6c-4417-b1b2-962a34443dff.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Ford",
+      "model": "Fiesta"
+    }
+  ],
+  "createdAt": "2026-12-19T09:30:36.450372Z",
+  "sellerId": 348,
+  "sellerName": "Hsin najem",
+  "sellerType": "PRO"
+}

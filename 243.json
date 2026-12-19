@@ -1,0 +1,30 @@
+{
+  "id": 243,
+  "slug": "socle-filtre-a-air-peugeot-104-205-phase-1",
+  "title": "Socle filtre à air Peugeot 104 / 205 phase 1",
+  "description": "a vendre socle filtre a air peugeot 104 205 phase 1 22031016 tunis",
+  "price": 45.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/b768dc5c-2947-45f1-b533-a2ad4ec55219.jpg",
+    "/uploads/2026-12/bd26b62a-acd4-4868-b7c8-8c2a23a5b003.jpg",
+    "/uploads/2026-12/a2aaeb35-e5f3-4ff7-b883-d8e8fc604264.jpg",
+    "/uploads/2026-12/dcfbe962-f4b2-45ae-83f7-302478185a94.jpg",
+    "/uploads/2026-12/8fdc42d4-61d0-4d8a-9307-e5119a516081.jpg",
+    "/uploads/2026-12/62c3a2e9-94b4-4b6d-9132-d38d5c2c73c9.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Peugeot",
+      "model": "205"
+    }
+  ],
+  "createdAt": "2026-12-18T22:10:16.572797Z",
+  "sellerId": 334,
+  "sellerName": "daoud",
+  "sellerType": "PRO"
+}

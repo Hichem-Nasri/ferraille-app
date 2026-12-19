@@ -1,0 +1,28 @@
+{
+  "id": 258,
+  "slug": "bloc-moteur-renault",
+  "title": "Bloc moteur Renault",
+  "description": "X2silent-bloc support train arrière SASIC 4001428 Renault 9 -11 et super 5 Neufs importés de France",
+  "price": null,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "sfax",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/4043a390-6653-4f00-9e78-6b14d99ff481.jpg",
+    "/uploads/2026-12/c96c6b9b-bedb-4ed0-844a-7034f3e35fb9.jpg",
+    "/uploads/2026-12/7d87d415-0dc0-418c-98c1-8cea16b56cab.jpg",
+    "/uploads/2026-12/1d42a499-0117-48de-a0a1-d2606162f475.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Renault",
+      "model": "9-11-super5"
+    }
+  ],
+  "createdAt": "2026-12-19T10:03:04.713812Z",
+  "sellerId": 350,
+  "sellerName": "lamine",
+  "sellerType": "PARTICULIER"
+}

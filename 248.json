@@ -1,0 +1,25 @@
+{
+  "id": 248,
+  "slug": "tous-pieces-marque-fiat-iveco-ford-attrage-kia-hyondai",
+  "title": "Tous pièces marque fiat Iveco ford attrage kia hyondai",
+  "description": "Tous pièces marque fiat Iveco ford attrage kia hyondai",
+  "price": null,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/af27ac67-425c-473e-b0fb-1a65393aacb8.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Fiat",
+      "model": "Doblo"
+    }
+  ],
+  "createdAt": "2026-12-18T23:02:16.256947Z",
+  "sellerId": 336,
+  "sellerName": "Fourti jihene",
+  "sellerType": "PRO"
+}

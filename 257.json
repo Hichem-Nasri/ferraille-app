@@ -1,0 +1,27 @@
+{
+  "id": 257,
+  "slug": "compresseur-de-climatisation-ford-fiesta",
+  "title": "Compresseur de climatisation Ford Fiesta",
+  "description": "compresseur ford fiesta model 2010",
+  "price": 500.000,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "El mourouj",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/d7215562-f715-4344-b984-794aed155c70.jpg",
+    "/uploads/2026-12/2cb5cd39-3249-4ef0-9f32-7d171704041a.jpg",
+    "/uploads/2026-12/5feaec4f-1a85-443a-bf84-52db3f416850.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Ford",
+      "model": "Fiesta"
+    }
+  ],
+  "createdAt": "2026-12-19T09:32:25.300393Z",
+  "sellerId": 348,
+  "sellerName": "Hsin najem",
+  "sellerType": "PRO"
+}

@@ -1,0 +1,25 @@
+{
+  "id": 247,
+  "slug": "moteur",
+  "title": "Moteur",
+  "description": "Moteur behi barcha",
+  "price": null,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "Sfax",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/7d38ade3-2cf5-43c9-b84f-01faf8f00854.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Citroën",
+      "model": "Exara picasso"
+    }
+  ],
+  "createdAt": "2026-12-18T22:21:24.598044Z",
+  "sellerId": 335,
+  "sellerName": "لينة بوزيد",
+  "sellerType": "PARTICULIER"
+}

@@ -1,0 +1,28 @@
+{
+  "id": 239,
+  "slug": "feu-arriere-mercedes-classe-e",
+  "title": "Feu arrière Mercedes Classe E",
+  "description": "Feu Arrière rouge Gauche d'origine Mercedes-Benz Classe E 220 CDI, modèle 2010, avec une légère réparation au niveau de la partie rouge",
+  "price": 650.000,
+  "negotiable": true,
+  "category": "ECLAIRAGE",
+  "condition": "BON",
+  "city": "Ben Arous",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/49238ab0-9d74-40c4-aa6c-06c73788a3f5.jpg",
+    "/uploads/2026-12/ae1929d4-740a-40b7-bd3a-0dd417584992.jpg",
+    "/uploads/2026-12/9a313ac0-5caa-4362-9a44-63c25707e54b.jpg",
+    "/uploads/2026-12/81b59445-5365-4875-98af-4e20bf6389e7.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Mercedes",
+      "model": "Classe E"
+    }
+  ],
+  "createdAt": "2026-12-18T20:29:57.134598Z",
+  "sellerId": 331,
+  "sellerName": "Mohamed Allani",
+  "sellerType": "PARTICULIER"
+}

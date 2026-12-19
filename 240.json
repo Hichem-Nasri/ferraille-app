@@ -1,0 +1,28 @@
+{
+  "id": 240,
+  "slug": "bmw-e90",
+  "title": "bmw e90",
+  "description": "bmw e90",
+  "price": null,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "gassrin",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/f8377680-a50a-4a0e-9658-428093372657.jpg",
+    "/uploads/2026-12/7a99fa2a-8786-4447-af7b-408b682a7dfe.jpg",
+    "/uploads/2026-12/7612d735-2630-4733-82dc-db497a3b2318.jpg",
+    "/uploads/2026-12/443c6842-793b-4ef6-981b-9589338a0afa.jpg"
+  ],
+  "fits": [
+    {
+      "make": "BMW",
+      "model": "e90"
+    }
+  ],
+  "createdAt": "2026-12-18T21:09:12.241132Z",
+  "sellerId": 332,
+  "sellerName": "baki",
+  "sellerType": "PRO"
+}

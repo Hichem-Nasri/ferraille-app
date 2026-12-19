@@ -1,0 +1,28 @@
+{
+  "id": 238,
+  "slug": "renault-clio-1-2",
+  "title": "Renault clio 1.2",
+  "description": "Renault clio 1.2",
+  "price": null,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/62865981-504c-44ad-bc19-9a3eb9f4d876.jpg",
+    "/uploads/2026-12/30f91a32-e9b9-470a-b85b-2669522acf1a.jpg",
+    "/uploads/2026-12/a4da8a04-76a3-4667-8afa-5b008dd6e290.jpg",
+    "/uploads/2026-12/a7e433b1-443b-4a2b-97dc-1bde9f208c30.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Renault",
+      "model": "Clio"
+    }
+  ],
+  "createdAt": "2026-12-17T21:41:55.357186Z",
+  "sellerId": 325,
+  "sellerName": "Bilel",
+  "sellerType": "PARTICULIER"
+}

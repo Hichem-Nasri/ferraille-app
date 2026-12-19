@@ -1,0 +1,25 @@
+{
+  "id": 260,
+  "slug": "pompe-a-essence",
+  "title": "Pompe à essence",
+  "description": "Pompe à essence marque vika",
+  "price": 120.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Tunis bardo",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/a37576ae-cdba-4dff-b4c8-d3616f5b20b0.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Volkswagen",
+      "model": "Golf"
+    }
+  ],
+  "createdAt": "2026-12-19T10:32:19.878343Z",
+  "sellerId": 351,
+  "sellerName": "Tarek",
+  "sellerType": "PARTICULIER"
+}

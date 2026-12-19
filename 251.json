@@ -1,0 +1,26 @@
+{
+  "id": 251,
+  "slug": "carte-d-origine-megane-3",
+  "title": "Carte d'origine Mégane 3",
+  "description": "Carte d'origine Mégane 3",
+  "price": 450.000,
+  "negotiable": true,
+  "category": "ELECTRICITE",
+  "condition": "BON",
+  "city": "Nabeul - Menzel -temime",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/643eeec9-2f4f-4c15-8299-bf487bafa5bd.jpg",
+    "/uploads/2026-12/59799964-59ef-4228-afb2-05409fe670d9.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Renault",
+      "model": "Mégane"
+    }
+  ],
+  "createdAt": "2026-12-19T06:07:17.756682Z",
+  "sellerId": 341,
+  "sellerName": "hatem.attia.1973@gmail.com",
+  "sellerType": "PARTICULIER"
+}

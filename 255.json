@@ -1,0 +1,32 @@
+{
+  "id": 255,
+  "slug": "accessoire-tableau-megane-2",
+  "title": "Accessoire tableau Mégane 2",
+  "description": "Accessoire tableau Mégane 2",
+  "price": null,
+  "negotiable": true,
+  "category": "INTERIEUR",
+  "condition": "BON",
+  "city": "Mourouj 6 ben arous",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/ca3ab7d3-2c04-4d2a-ba71-93a666d4aded.jpg",
+    "/uploads/2026-12/2e933563-30c1-40e3-b3a7-c1e488d9cfb4.jpg",
+    "/uploads/2026-12/203f2e59-dfe7-4965-8f27-cb189664c4a7.jpg",
+    "/uploads/2026-12/be036d93-1681-4dea-a4cc-8417fd8fd0ee.jpg",
+    "/uploads/2026-12/d99cd8cc-b78e-4642-ab5d-5b2d9a979b07.jpg",
+    "/uploads/2026-12/66469cd0-21f8-4235-b566-5f2bcaf8ef96.jpg",
+    "/uploads/2026-12/0369e099-9c23-4b13-947c-5d42a1c9fe04.jpg",
+    "/uploads/2026-12/ceb0e715-e16b-4cdd-a294-5d4d59049757.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Renault",
+      "model": "Mégane"
+    }
+  ],
+  "createdAt": "2026-12-19T08:50:15.805124Z",
+  "sellerId": 347,
+  "sellerName": "yassine chaouch",
+  "sellerType": "PRO"
+}

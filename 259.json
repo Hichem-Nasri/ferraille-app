@@ -1,0 +1,25 @@
+{
+  "id": 259,
+  "slug": "retroviseur-volkswagen-golf",
+  "title": "Rétroviseur Volkswagen Golf",
+  "description": "Rétroviseur golf 4 origine",
+  "price": 100.000,
+  "negotiable": true,
+  "category": "CARROSSERIE",
+  "condition": "BON",
+  "city": "Tunis bardo",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/b28594d2-2195-4392-9751-51abd0bfdd66.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Volkswagen",
+      "model": "Golf"
+    }
+  ],
+  "createdAt": "2026-12-19T10:30:45.145967Z",
+  "sellerId": 351,
+  "sellerName": "Tarek",
+  "sellerType": "PARTICULIER"
+}

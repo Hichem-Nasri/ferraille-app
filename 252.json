@@ -1,0 +1,25 @@
+{
+  "id": 252,
+  "slug": "cardan",
+  "title": "Cardan",
+  "description": "2 cardan/tiges vitesse/Levier de vitesse (1.3)",
+  "price": 550.000,
+  "negotiable": true,
+  "category": "TRANSMISSION",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/5423341c-2b9c-4612-898f-6341892fb32d.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Citroën",
+      "model": "Nemo"
+    }
+  ],
+  "createdAt": "2026-12-19T06:17:28.496262Z",
+  "sellerId": 342,
+  "sellerName": "Mahdi",
+  "sellerType": "PARTICULIER"
+}

@@ -1,0 +1,27 @@
+{
+  "id": 254,
+  "slug": "phare-volkswagen-golf",
+  "title": "Phare Volkswagen Golf",
+  "description": "Phare avant droite golf 7",
+  "price": null,
+  "negotiable": true,
+  "category": "ECLAIRAGE",
+  "condition": "BON",
+  "city": "Bizerte",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/b18465c2-b216-450d-b671-8e8f3d19acce.jpg",
+    "/uploads/2026-12/8f6ddc93-e3d5-4420-adbd-1ffaa1ab14e1.jpg",
+    "/uploads/2026-12/3ef0e268-7e16-4695-ace5-bed85bbc6fbe.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Volkswagen",
+      "model": "Golf"
+    }
+  ],
+  "createdAt": "2026-12-19T08:08:44.368133Z",
+  "sellerId": 346,
+  "sellerName": "Abassi Med",
+  "sellerType": "PARTICULIER"
+}

@@ -1,0 +1,25 @@
+{
+  "id": 250,
+  "slug": "boite-de-vitesses-renault-clio",
+  "title": "Boîte de vitesses Renault Clio",
+  "description": "Boîte clio campus d'origine",
+  "price": 300.000,
+  "negotiable": true,
+  "category": "TRANSMISSION",
+  "condition": "BON",
+  "city": "Ariana",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/89ad54fa-4354-428c-ad47-ca2704ec7d9d.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Renault",
+      "model": "Clio"
+    }
+  ],
+  "createdAt": "2026-12-19T06:03:25.427027Z",
+  "sellerId": 340,
+  "sellerName": "namouchi nizar",
+  "sellerType": "PRO"
+}

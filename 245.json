@@ -1,0 +1,30 @@
+{
+  "id": 245,
+  "slug": "cache-culasse-vw-audi-1-9-tdi",
+  "title": "Cache culasse VW / Audi 1.9 TDI",
+  "description": "cache culasse moteur vw audi 1.9tdi",
+  "price": 100.000,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/dde7188a-8cff-4cb4-b6c5-02f05832c9d9.jpg",
+    "/uploads/2026-12/7bc3d492-4217-4690-90c8-5add3da488b4.jpg",
+    "/uploads/2026-12/7c5c71d2-7998-466a-a6b0-87721372314d.jpg",
+    "/uploads/2026-12/b0048566-9e35-4f2e-9879-f06d9d8bde3b.jpg",
+    "/uploads/2026-12/ffd7ddb3-a5e8-4293-8824-1ed36b4adc68.jpg",
+    "/uploads/2026-12/c69326a4-6bda-4a6f-bccc-3a47407f5198.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Volkswagen",
+      "model": "Polo"
+    }
+  ],
+  "createdAt": "2026-12-18T22:12:45.205487Z",
+  "sellerId": 334,
+  "sellerName": "daoud",
+  "sellerType": "PRO"
+}

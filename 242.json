@@ -1,0 +1,28 @@
+{
+  "id": 242,
+  "slug": "plafonnier-bmw-e36",
+  "title": "Plafonnier BMW E36",
+  "description": "a vendre plafonier bmw e36",
+  "price": 45.000,
+  "negotiable": true,
+  "category": "INTERIEUR",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/c2afe145-145b-4c69-89b0-22ac31206505.jpg",
+    "/uploads/2026-12/88492313-f130-4dfd-b299-227b1a95c468.jpg",
+    "/uploads/2026-12/cf4d5d63-339d-40b1-8ade-f6261112494d.jpg",
+    "/uploads/2026-12/b978c4f0-a1bb-4a3c-a253-b96d24110175.jpg"
+  ],
+  "fits": [
+    {
+      "make": "BMW",
+      "model": "Série 3"
+    }
+  ],
+  "createdAt": "2026-12-18T22:09:29.966083Z",
+  "sellerId": 334,
+  "sellerName": "daoud",
+  "sellerType": "PRO"
+}

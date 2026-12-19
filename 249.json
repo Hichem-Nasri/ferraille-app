@@ -1,0 +1,32 @@
+{
+  "id": 249,
+  "slug": "bobine-d-allumage-peugeot",
+  "title": "Bobine d'allumage Peugeot",
+  "description": "rampe injections + bobine allumage Peugeot Citroën",
+  "price": 240.000,
+  "negotiable": true,
+  "category": "ELECTRICITE",
+  "condition": "BON",
+  "city": "Tunis lamarsa",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/d8fd2704-6463-4e79-9216-43e9bfdf4dc2.jpg",
+    "/uploads/2026-12/39d6e80c-e89f-470b-abe4-db13d6a0f598.jpg",
+    "/uploads/2026-12/6bacbda7-15fc-47d8-abdc-89d3c455b9ee.jpg",
+    "/uploads/2026-12/bc83c76c-f3f4-42b9-801e-3502dc623d90.jpg",
+    "/uploads/2026-12/07ed0100-cb91-4a75-a714-063816cd6e29.jpg",
+    "/uploads/2026-12/07bfeb1e-c6e6-49f7-9ada-21ad80f004ef.jpg",
+    "/uploads/2026-12/efb04f3b-a882-4246-9bfb-8cf32964276a.jpg",
+    "/uploads/2026-12/d0af6e48-dcf5-4a39-83fb-4fa0196e26ee.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Peugeot",
+      "model": "207"
+    }
+  ],
+  "createdAt": "2026-12-18T23:03:24.345213Z",
+  "sellerId": 337,
+  "sellerName": "ayoub",
+  "sellerType": "PRO"
+}

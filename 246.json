@@ -1,0 +1,27 @@
+{
+  "id": 246,
+  "slug": "cache-pompe-a-essence-bmw-e36",
+  "title": "Cache pompe à essence BMW E36",
+  "description": "cache pompe essence bmw e36 22031016",
+  "price": 20.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/ad0c2a5a-b95f-4ea5-801c-adbc23a19830.jpg",
+    "/uploads/2026-12/d70b846a-6e74-45a5-ad62-2c617cc72086.jpg",
+    "/uploads/2026-12/72662277-9a54-45b0-b968-40d71131bbc7.jpg"
+  ],
+  "fits": [
+    {
+      "make": "BMW",
+      "model": "Série 3"
+    }
+  ],
+  "createdAt": "2026-12-18T22:13:33.694116Z",
+  "sellerId": 334,
+  "sellerName": "daoud",
+  "sellerType": "PRO"
+}

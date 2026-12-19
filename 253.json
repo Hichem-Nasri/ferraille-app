@@ -1,0 +1,25 @@
+{
+  "id": 253,
+  "slug": "piece-clio-2-classique-bombe",
+  "title": "Piece clio 2 classique bombé",
+  "description": "Piece clio 2 classique bombé",
+  "price": 10.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "بن قردان",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/6d161fdf-7927-4d12-9a33-12654c879c75.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Renault",
+      "model": "Clio"
+    }
+  ],
+  "createdAt": "2026-12-19T07:33:45.976034Z",
+  "sellerId": 345,
+  "sellerName": "Ferraille clio 2 bombé classique",
+  "sellerType": "PARTICULIER"
+}

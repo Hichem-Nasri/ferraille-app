@@ -1,0 +1,29 @@
+{
+  "id": 237,
+  "slug": "colonne-de-direction-electrique-nissan-qashqai",
+  "title": "Colonne de direction électrique nissan Qashqai",
+  "description": "Colonne de direction électrique nissan Qashqai",
+  "price": 800.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/fa432252-f129-4546-afce-66b367e2c0ea.jpg",
+    "/uploads/2026-12/bc533850-33a5-41fd-a543-c58088aa0aee.jpg",
+    "/uploads/2026-12/bcb97028-7c0b-4656-b54d-a7a93c6bbb4b.jpg",
+    "/uploads/2026-12/d5cbe42e-e7a1-4fb0-aa5d-98a665c2af64.jpg",
+    "/uploads/2026-12/fc1d8623-642d-4db6-8208-9b1a4cfa66c0.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Nissan",
+      "model": "Qashqai"
+    }
+  ],
+  "createdAt": "2026-12-17T21:41:05.498133Z",
+  "sellerId": 324,
+  "sellerName": "Dali",
+  "sellerType": "PRO"
+}

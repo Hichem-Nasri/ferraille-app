@@ -1,0 +1,29 @@
+{
+  "id": 241,
+  "slug": "carter-moteur-essence-vw-polo-5-6-7",
+  "title": "Carter moteur essence VW Polo 5/6/7",
+  "description": "a vendre carter moteur essence vw polo 5.6.7 22031016 tunis",
+  "price": 70.000,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/13e223fe-76be-453c-acb6-fd496385c16c.jpg",
+    "/uploads/2026-12/da65bde5-09ec-4c03-8902-9ac69e711cad.jpg",
+    "/uploads/2026-12/5a473857-f025-43ec-b33f-f807a1747d8a.jpg",
+    "/uploads/2026-12/3ae851b4-7128-49ca-8df6-307565a79c5f.jpg",
+    "/uploads/2026-12/98e9440a-fc95-467e-91ee-58da2f21a5a5.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Volkswagen",
+      "model": "Polo"
+    }
+  ],
+  "createdAt": "2026-12-18T22:08:42.893316Z",
+  "sellerId": 334,
+  "sellerName": "daoud",
+  "sellerType": "PRO"
+}
