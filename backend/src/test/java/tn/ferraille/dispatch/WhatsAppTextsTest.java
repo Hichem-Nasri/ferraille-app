@@ -41,15 +41,17 @@ class WhatsAppTextsTest {
     }
 
     @Test
-    void lAcheteurVenuParWhatsAppRecoitLeNumeroDuVendeur() {
+    void lAcheteurVenuParWhatsAppEstRenvoyeVersSaPageFerraille() {
         // Étant donné un vendeur qui a la pièce à 80 dinars
         java.math.BigDecimal prix = new java.math.BigDecimal("80.000");
 
         // Quand on prépare le message pour l'acheteur
-        String texte = WhatsAppTexts.buyerMatch("Casse Akrem", "Clio 3 · phare", prix, "21625655567");
+        String texte = WhatsAppTexts.buyerMatch("Casse Akrem", "Clio 3 · phare", prix,
+                "https://ferraille-tn.com/ma-demande/AbCdEfGhIjKlMnOpQrStUvWx");
 
-        // Alors il contient le prix et le lien direct vers le vendeur
-        assertThat(texte).contains("Casse Akrem").contains("80 DT").contains("https://wa.me/21625655567")
+        // Alors il contient le prix et le lien vers sa page de demande, pas le numéro du vendeur
+        assertThat(texte).contains("Casse Akrem").contains("80 DT")
+                .contains("https://ferraille-tn.com/ma-demande/").doesNotContain("wa.me")
                 .endsWith("فريق Ferraille");
     }
 }

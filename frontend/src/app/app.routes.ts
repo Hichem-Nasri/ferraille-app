@@ -18,6 +18,8 @@ export const routes: Routes = [
   { path: 'diagnostic/:slug', loadComponent: () => import('./pages/diagnostic.page').then((m) => m.DiagnosticPage) },
   { path: 'publier/:token', data: { title: 'Publier une pièce', noindex: true }, loadComponent: () => import('./pages/quick-publish.page').then((m) => m.QuickPublishPage) },
   { path: 'suivi/:token', data: { title: 'Tu as trouvé ta pièce ?', noindex: true }, loadComponent: () => import('./pages/follow-up.page').then((m) => m.FollowUpPage) },
+  { path: 'ma-demande/:token', data: { title: 'Ma demande', noindex: true }, loadComponent: () => import('./pages/my-request.page').then((m) => m.MyRequestPage) },
+  { path: 'mes-demandes', data: { title: 'Mes demandes', noindex: true }, loadComponent: () => import('./pages/my-requests.page').then((m) => m.MyRequestsPage) },
   { path: 'n/:code', data: { title: 'Nouveau message', noindex: true }, loadComponent: () => import('./pages/short-link.page').then((m) => m.ShortLinkPage) },
   { path: 'r/:token', data: { title: 'Un client cherche une pièce', noindex: true }, loadComponent: () => import('./pages/dispatch-answer.page').then((m) => m.DispatchAnswerPage) },
   { path: 'casses', loadComponent: () => import('./pages/casses.page').then((m) => m.CassesPage) },
