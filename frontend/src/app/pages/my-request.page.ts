@@ -22,7 +22,8 @@ import { IconComponent } from '../shared/icon.component';
           <span class="muted">Ce lien de suivi n'existe pas ou a été mal copié.</span>
           <a routerLink="/demandes" class="btn btn-primary">Faire une demande</a>
         </div>
-      } @else if (request(); as r) {
+      } @else {
+      @if (request(); as r) {
         <div class="stack gap16">
           <div class="card card-pad stack gap8 head">
             <span class="kicker">📌 Ma demande</span>
@@ -85,6 +86,7 @@ import { IconComponent } from '../shared/icon.component';
         </div>
       } @else {
         <div class="empty">Chargement de ta demande…</div>
+      }
       }
     </div>
   `,

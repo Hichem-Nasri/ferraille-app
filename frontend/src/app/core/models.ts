@@ -297,18 +297,6 @@ export interface PartRequest {
   followToken?: string | null;
 }
 
-export interface RequestOffer {
-  sellerId: number;
-  sellerName: string;
-  city?: string | null;
-  verified: boolean;
-  whatsapp?: string | null;
-  phone?: string | null;
-  price?: number | null;
-  note?: string | null;
-  answeredAt?: string | null;
-}
-
 export interface MyRequest {
   id: number;
   make: string;
