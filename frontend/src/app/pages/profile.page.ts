@@ -45,7 +45,8 @@ import { PushPromptComponent } from '../shared/push-prompt.component';
         <a class="chip" routerLink="/mes-annonces"><fr-icon name="list" [size]="16" />Mes annonces</a>
         <a class="chip" routerLink="/alertes"><fr-icon name="bell" [size]="16" />Mes alertes
           @if (notif.counts().newListings) { <span class="count">{{ notif.counts().newListings }}</span> }</a>
-        <a class="chip" routerLink="/demandes"><fr-icon name="search" [size]="16" />Demandes
+        <a class="chip" routerLink="/mes-demandes"><fr-icon name="search" [size]="16" />Mes demandes</a>
+        <a class="chip" routerLink="/demandes"><fr-icon name="list" [size]="16" />Demandes
           @if (notif.counts().matchingRequests) { <span class="count">{{ notif.counts().matchingRequests }}</span> }</a>
         <a class="chip" routerLink="/vendre/lot"><fr-icon name="plus" [size]="16" />Publication express</a>
         @if (userId()) { <a class="chip" [routerLink]="['/casse', userId()]"><fr-icon name="home" [size]="16" />Ma vitrine</a> }

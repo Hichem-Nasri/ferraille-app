@@ -84,8 +84,15 @@ public class CommunityService {
 
     @Transactional(readOnly = true)
     public PageResponse<PartRequestView> myRequests(Long userId) {
+        java.util.Map<Long, String> tokens = new java.util.HashMap<>();
+        for (Object row : em.createNativeQuery(
+                        "select id, buyer_token from part_requests where user_id = :id and buyer_token is not null")
+                .setParameter("id", userId).getResultList()) {
+            Object[] cols = (Object[]) row;
+            tokens.put(((Number) cols[0]).longValue(), (String) cols[1]);
+        }
         return PageResponse.of(requestRepository.findByUserIdOrderByCreatedAtDesc(userId, PageRequest.of(0, 50)),
-                r -> PartRequestView.from(r, userId));
+                r -> PartRequestView.from(r, userId).withFollowToken(tokens.get(r.getId())));
     }
 
     static String uploadedPhoto(String url) {
