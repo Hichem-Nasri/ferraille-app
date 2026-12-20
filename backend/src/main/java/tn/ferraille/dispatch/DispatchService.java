@@ -274,7 +274,8 @@ public class DispatchService {
                     join users u on u.id = d.seller_id
                     join part_requests r on r.id = d.request_id
                     where d.request_id = ? and d.wa_sent_at is null and d.answer is null and r.status = 'OPEN'
-                      and not u.requests_paused""",
+                      and not u.requests_paused
+                      and exists (select 1 from request_dispatches y where y.seller_id = u.id and y.answer = 'YES')""",
                     requestId);
             for (Map<String, Object> row : rows) {
                 Long sellerId = ((Number) row.get("seller_id")).longValue();
