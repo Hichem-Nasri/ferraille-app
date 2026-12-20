@@ -90,14 +90,19 @@ public class DispatchService {
     static final int MIN_TARGETED = 8;
     static final int MAX_WHATSAPP_PER_DAY = 2;
 
+    static final int MIN_LISTINGS_PARTICULIER = 3;
+
     private static final String SELLERS_SQL = """
             select u.id from users u
             where u.role <> 'ADMIN' and u.id <> ?
               and not u.requests_paused
-              and coalesce(u.email, '') not like '%%@demo.ferraille.tn'
+              and coalesce(u.email, '') not like '%%%%@demo.ferraille.tn'
               and u.full_name <> 'Compte supprimé'
               and (coalesce(u.whatsapp, '') <> '' or coalesce(u.phone, '') <> '')
-              and (%s)
+              and (u.seller_type = 'PRO'
+                   or (select count(*) from listings l where l.seller_id = u.id and l.status = 'ACTIVE') >= %d
+                   or exists (select 1 from request_dispatches y where y.seller_id = u.id and y.answer = 'YES'))
+              and (%%s)
             order by
               case when lower(coalesce(u.makes, '')) like ? then 0
                    when exists (select 1 from listings l join listing_fits f on f.listing_id = l.id
@@ -107,7 +112,7 @@ public class DispatchService {
                where x.seller_id = u.id and x.answer in ('YES', 'NO')
                  and x.answered_at > now() - interval '60 days') desc,
               (select count(*) from listings l where l.seller_id = u.id and l.status = 'ACTIVE') desc
-            limit ?""";
+            limit ?""".formatted(MIN_LISTINGS_PARTICULIER);
 
     public DispatchService(JdbcTemplate jdbc, @Value("${ferraille.public-url:}") String publicUrl,
                            tn.ferraille.push.PushService push, tn.ferraille.whatsapp.WhatsAppClient whatsApp,
@@ -269,7 +274,8 @@ public class DispatchService {
                     join users u on u.id = d.seller_id
                     join part_requests r on r.id = d.request_id
                     where d.request_id = ? and d.wa_sent_at is null and d.answer is null and r.status = 'OPEN'
-                      and not u.requests_paused""",
+                      and not u.requests_paused
+                      and exists (select 1 from request_dispatches y where y.seller_id = u.id and y.answer = 'YES')""",
                     requestId);
             for (Map<String, Object> row : rows) {
                 Long sellerId = ((Number) row.get("seller_id")).longValue();
