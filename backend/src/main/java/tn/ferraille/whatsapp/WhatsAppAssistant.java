@@ -36,6 +36,8 @@ public class WhatsAppAssistant {
     private static final long ADD_PHOTOS_SECONDS = 15 * 60;
     private static final Pattern CANCEL = Pattern.compile("(?i)^\\s*(stop|annuler|الغاء|إلغاء|لا)\\s*$");
     private static final Pattern PAUSE = Pattern.compile("(?i)^\\s*(stop|arr[eê]t|pause|بركة|يزي|ما عادش|توقف|وقّف|وقف)\\s*[.!]*\\s*$");
+    private static final Pattern PAUSE_PHRASE = Pattern.compile(
+            "(?i)(ما ?تبعث|متبعث|لا ?تبعث|من غير ما ?تبعث|ما عادش ?تبعث|ما ?تبعثليش|ما ?تبعثولي|ma ?tab3ath|ma ?tba3ath|ne m'envoyez plus|n'envoyez plus|arr[eê]tez)");
     private static final Pattern RESUME = Pattern.compile("(?i)^\\s*(start|reprendre|ابدا|ابدأ|رجّع|رجع)\\s*[.!]*\\s*$");
 
     private record Contact(Long id, String city, boolean seller) {
@@ -92,7 +94,7 @@ public class WhatsAppAssistant {
         }
         String kind = session == null ? null : session.path("kind").asText();
         if (session == null && contact != null && contact.seller()) {
-            if (PAUSE.matcher(text).matches()) {
+            if (wantsPause(text)) {
                 jdbc.update("update users set requests_paused = true where id = ?", contact.id());
                 return AssistantTexts.requestsPaused();
             }
@@ -343,5 +345,16 @@ public class WhatsAppAssistant {
 
     private static String cut(String s, int max) {
         return s.length() > max ? s.substring(0, max) : s;
+    }
+
+    /**
+     * Indique si un vendeur demande à ne plus recevoir de demandes : un mot seul comme « stop », ou une phrase
+     * comme « من غير ما تبعث ».
+     *
+     * @param text le message du vendeur
+     * @return vrai si le vendeur veut mettre les demandes en pause
+     */
+    static boolean wantsPause(String text) {
+        return text != null && (PAUSE.matcher(text).matches() || PAUSE_PHRASE.matcher(text).find());
     }
 }
