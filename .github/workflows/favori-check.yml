@@ -1,0 +1,40 @@
+name: Vérifier les notifications de favori
+
+on:
+  workflow_dispatch:
+    inputs:
+      nom:
+        description: "Nom (ou partie du nom) du vendeur"
+        required: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Canaux sans données personnelles
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          NOM: ${{ inputs.nom }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: NOM
+          script: |
+            cd /opt/ferraille
+            N=$(printf '%s' "$NOM" | tr -cd '[:alnum:] _-')
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "$1" | sed 's/^/out: /'; }
+            Q "select 'user', u.id, u.full_name, u.role,
+                      coalesce(nullif(u.email,''), u.notify_email) is not null a_email,
+                      coalesce(u.email_opt_out,false) desinscrit,
+                      u.phone is not null a_tel,
+                      (select count(*) from push_subscriptions p where p.user_id = u.id) push,
+                      (select count(*) from email_log e where e.user_id = u.id and e.sent_at > now() - interval '24 hours') emails_24h,
+                      (select count(*) from email_log e where e.user_id = u.id and e.url = '/mes-annonces' and e.sent_at > now() - interval '24 hours') emails_favori_24h
+               from users u where u.full_name ilike '%$N%' order by u.id;"
+            Q "select 'fav', f.listing_id, left(l.title,40), left(f.client_key,6), to_char(f.created_at at time zone 'Africa/Tunis','DD/MM HH24:MI:SS')
+               from listing_favorites f join listings l on l.id = f.listing_id join users u on u.id = l.seller_id
+               where u.full_name ilike '%$N%' and f.created_at > now() - interval '2 days' order by f.created_at;"
+            docker compose logs --since 3h backend 2>&1 | grep -E "EMAIL|PUSH" | grep -v -E "@|\+216" | tail -8 | sed 's/^/out: log /'
