@@ -989,7 +989,7 @@ export class ListingDetailPage implements OnInit {
         this.messageBusy.set(false);
         this.chats.rememberBuyer({ name, phone });
         this.chats.remember({ id: r.id, k: r.token, listingId: l.id, title: l.title, at: Date.now() });
-        this.pixel.contact('discussion');
+        this.pixel.contact('discussion', l);
         this.followUps.remember({ listingId: l.id, title: l.title, seller: l.seller.displayName, channel: 'discussion' });
         void this.router.navigate(['/discussion', r.id], { queryParams: { k: r.token } });
       },
@@ -1002,7 +1002,7 @@ export class ListingDetailPage implements OnInit {
 
   track(l: ListingDetail, channel: 'whatsapp' | 'appel' | 'messenger'): void {
     this.api.recordContact(l.id, channel).subscribe({ error: () => undefined });
-    this.pixel.contact(channel);
+    this.pixel.contact(channel, l);
     this.followUps.remember({ listingId: l.id, title: l.title, seller: l.seller.displayName, channel });
     setTimeout(() => this.relay.set(true), 1200);
     if (this.auth.isLoggedIn()) {
