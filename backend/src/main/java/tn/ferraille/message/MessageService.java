@@ -103,7 +103,7 @@ public class MessageService {
                     request.name().trim() + " t'écrit à propos de « " + title + " ».", "/messages");
         }
         if (!test) {
-            sellerNotifier.notify(sellerId, title, "/messages");
+            sellerNotifier.notify(sellerId, tn.ferraille.whatsapp.SellerNotifier.FROM_BUYER, title, request.body(), "/messages");
         }
         if (!test) {
             pushService.notifyAdmins("📩 Acheteur à mettre en relation",

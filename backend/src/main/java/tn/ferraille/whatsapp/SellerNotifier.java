@@ -14,12 +14,15 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * Prévient un vendeur sur WhatsApp quand un acheteur lui écrit sur le site, avec un lien court vers la conversation.
+ * Transfère sur WhatsApp les messages écrits sur le site : le vendeur quand un acheteur lui écrit, l'acheteur quand
+ * le vendeur répond. Le message contient le texte reçu et un lien court vers la conversation.
  */
 @Service
 public class SellerNotifier {
 
-    public static final String TEMPLATE = "nouveau_message";
+    public static final String TEMPLATE = "message_recu";
+    public static final String FROM_BUYER = "شاري";
+    public static final String FROM_SELLER = "البيّاع";
     public static final int MAX_PER_DAY = 5;
 
     private static final Logger log = LoggerFactory.getLogger(SellerNotifier.class);
@@ -35,43 +38,70 @@ public class SellerNotifier {
     }
 
     /**
-     * Programme l'envoi du WhatsApp au vendeur après la validation de la transaction. Un seul envoi par
-     * conversation et par jour, et au plus {@link #MAX_PER_DAY} par vendeur et par jour. Ne lève jamais d'exception.
+     * Programme l'envoi du WhatsApp à un utilisateur inscrit après la validation de la transaction. Un seul envoi par
+     * conversation et par jour, et au plus {@link #MAX_PER_DAY} par destinataire et par jour. Ne lève jamais d'exception.
      *
-     * @param sellerId le vendeur
-     * @param subject  le titre de l'annonce concernée
-     * @param url      le chemin de la conversation sur le site
+     * @param userId  le destinataire
+     * @param from    qui a écrit : {@link #FROM_BUYER} ou {@link #FROM_SELLER}
+     * @param subject le titre de l'annonce concernée
+     * @param text    le message reçu
+     * @param url     le chemin de la conversation sur le site
      */
-    public void notify(Long sellerId, String subject, String url) {
-        if (sellerId == null || url == null || !client.enabled()) {
+    public void notify(Long userId, String from, String subject, String text, String url) {
+        if (userId == null || url == null || !client.enabled()) {
             return;
         }
         try {
             List<Map<String, Object>> rows = jdbc.queryForList("""
-                    select full_name, role, coalesce(nullif(whatsapp, ''), phone) as number from users where id = ?""", sellerId);
+                    select role, coalesce(nullif(whatsapp, ''), phone) as number from users where id = ?""", userId);
             if (rows.isEmpty() || "ADMIN".equals(rows.get(0).get("role"))) {
                 return;
             }
             String number = WhatsAppClient.normalize((String) rows.get(0).get("number"));
-            if (number == null) {
-                return;
-            }
-            Integer same = jdbc.queryForObject("""
-                    select count(*) from seller_notifications where seller_id = ? and url = ?
-                      and created_at > now() - interval '24 hours'""", Integer.class, sellerId, url);
-            Integer today = jdbc.queryForObject("""
-                    select count(*) from seller_notifications where seller_id = ?
-                      and created_at > now() - interval '24 hours'""", Integer.class, sellerId);
-            if (!allowed(same == null ? 0 : same, today == null ? 0 : today)) {
-                return;
-            }
-            String code = newCode();
-            jdbc.update("insert into seller_notifications (code, seller_id, url) values (?, ?, ?)", code, sellerId, url);
-            String name = firstName((String) rows.get(0).get("full_name"));
-            afterCommit(() -> queue.execute(() -> send(code, number, name, subject(subject))));
+            schedule(userId, number, from, subject, text, url);
         } catch (RuntimeException e) {
-            log.warn("WHATSAPP notification vendeur {} impossible : {}", sellerId, e.getMessage());
+            log.warn("WHATSAPP notification utilisateur {} impossible : {}", userId, e.getMessage());
         }
+    }
+
+    /**
+     * Programme l'envoi du WhatsApp à un acheteur sans compte, connu par le numéro laissé dans la discussion.
+     *
+     * @param phone   le numéro de l'acheteur
+     * @param from    qui a écrit
+     * @param subject le titre de l'annonce concernée
+     * @param text    le message reçu
+     * @param url     le chemin de la conversation sur le site
+     */
+    public void notifyPhone(String phone, String from, String subject, String text, String url) {
+        if (url == null || !client.enabled()) {
+            return;
+        }
+        try {
+            schedule(null, WhatsAppClient.normalize(phone), from, subject, text, url);
+        } catch (RuntimeException e) {
+            log.warn("WHATSAPP notification acheteur impossible : {}", e.getMessage());
+        }
+    }
+
+    private void schedule(Long userId, String number, String from, String subject, String text, String url) {
+        if (number == null) {
+            return;
+        }
+        Integer same = jdbc.queryForObject("""
+                select count(*) from seller_notifications where phone = ? and url = ?
+                  and created_at > now() - interval '24 hours'""", Integer.class, number, url);
+        Integer today = jdbc.queryForObject("""
+                select count(*) from seller_notifications where phone = ?
+                  and created_at > now() - interval '24 hours'""", Integer.class, number);
+        if (!allowed(same == null ? 0 : same, today == null ? 0 : today)) {
+            return;
+        }
+        String code = newCode();
+        jdbc.update("insert into seller_notifications (code, seller_id, phone, url) values (?, ?, ?, ?)",
+                code, userId, number, url);
+        List<String> params = List.of(from, subject(subject), excerpt(text));
+        afterCommit(() -> queue.execute(() -> send(code, number, params)));
     }
 
     /**
@@ -113,9 +143,18 @@ public class SellerNotifier {
         return clean.length() > 60 ? clean.substring(0, 59).trim() + "…" : clean;
     }
 
-    static String firstName(String fullName) {
-        String name = fullName == null ? "" : fullName.trim().split("\\s+")[0];
-        return name.isEmpty() ? "ami" : name;
+    /**
+     * Prépare le message reçu pour WhatsApp : une seule ligne, 120 caractères au plus.
+     *
+     * @param text le message écrit sur le site
+     * @return le message nettoyé
+     */
+    public static String excerpt(String text) {
+        String clean = text == null ? "" : text.replaceAll("[\\s*_~`]+", " ").trim();
+        if (clean.isEmpty()) {
+            return "…";
+        }
+        return clean.length() > 120 ? clean.substring(0, 119).trim() + "…" : clean;
     }
 
     static String newCode() {
@@ -124,9 +163,9 @@ public class SellerNotifier {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
-    private void send(String code, String number, String name, String subject) {
+    private void send(String code, String number, List<String> params) {
         try {
-            WhatsAppClient.Result result = client.sendTemplate(number, TEMPLATE, List.of(name, subject), code);
+            WhatsAppClient.Result result = client.sendTemplate(number, TEMPLATE, params, code);
             if (result.sent()) {
                 jdbc.update("update seller_notifications set wa_sent_at = now() where code = ?", code);
             } else {
