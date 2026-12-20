@@ -3,16 +3,17 @@ import { RouterLink } from '@angular/router';
 import { ApiService, errorMessage } from '../core/api.service';
 import { DinarPipe } from '../core/dinar.pipe';
 import { categoryMeta } from '../core/labels';
-import { ListingStatus, ListingSummary } from '../core/models';
+import { ListingDetail, ListingStatus, ListingSummary } from '../core/models';
 import { BottomNavComponent } from '../shared/bottom-nav.component';
 import { IconComponent } from '../shared/icon.component';
 import { PartIconComponent } from '../shared/part-icon.component';
 import { PhotoDirective } from '../shared/photo.directive';
+import { ShareImageSheetComponent } from '../shared/share-image-sheet.component';
 
 @Component({
   selector: 'fr-my-listings-page',
   standalone: true,
-  imports: [PhotoDirective, RouterLink, DinarPipe, IconComponent, PartIconComponent, BottomNavComponent],
+  imports: [PhotoDirective, RouterLink, DinarPipe, IconComponent, PartIconComponent, BottomNavComponent, ShareImageSheetComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -37,6 +38,9 @@ import { PhotoDirective } from '../shared/photo.directive';
                 <span class="muted small">{{ l.price | dinar }} · {{ statusLabel(l.status) }} · {{ l.views }} vues · {{ l.contactClicks }} contact{{ l.contactClicks > 1 ? 's' : '' }}</span>
               </a>
               @if (l.status === 'ACTIVE') {
+                <button type="button" class="icon-btn share-btn" (click)="openShare(l)" [attr.aria-label]="'Partager ' + l.title">
+                  <fr-icon name="share" [size]="18" />
+                </button>
                 <button type="button" class="btn btn-ghost sold-btn" (click)="asking.set(l.id)">Vendu</button>
                 <button type="button" class="icon-btn" (click)="archive(l)" [attr.aria-label]="'Retirer ' + l.title">
                   <fr-icon name="close" [size]="18" />
@@ -55,11 +59,19 @@ import { PhotoDirective } from '../shared/photo.directive';
             }
           }
         </div>
+        @if (hasActive()) {
+          <div class="tip">📣 Partage tes pièces sur ton <b>statut WhatsApp</b> et dans les <b>groupes Facebook</b> avec le bouton <fr-icon name="share" [size]="14" /> : les annonces partagées reçoivent plus de contacts.</div>
+        }
       }
     </div>
+    @if (sharing(); as d) {
+      <fr-share-image-sheet [listing]="d" source="image-mes-annonces" (closed)="sharing.set(null)" />
+    }
     <fr-bottom-nav />
   `,
   styles: `
+    .share-btn { color: var(--green); flex-shrink: 0; }
+    .tip { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: var(--green-soft); font-size: 13px; line-height: 1.45; }
     .sold-btn { height: 36px; padding: 0 12px; font-size: 13px; flex-shrink: 0; }
     .ask { padding: 12px 14px; background: var(--green-soft); display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid var(--line-soft); }
     .ask-actions { gap: 8px; flex-wrap: wrap; }
@@ -105,6 +117,18 @@ export class MyListingsPage implements OnInit {
   }
 
   readonly asking = signal<number | null>(null);
+  readonly sharing = signal<ListingDetail | null>(null);
+
+  hasActive(): boolean {
+    return this.listings().some((l) => l.status === 'ACTIVE');
+  }
+
+  openShare(l: ListingSummary): void {
+    this.api.listing(l.id).subscribe({
+      next: (d) => this.sharing.set(d),
+      error: (e) => this.error.set(errorMessage(e)),
+    });
+  }
 
   sold(l: ListingSummary, viaFerraille: boolean): void {
     this.api.markSold(l.id, viaFerraille).subscribe({
