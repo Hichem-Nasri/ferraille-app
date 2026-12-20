@@ -17,6 +17,7 @@ import { ListingDetail } from '../core/models';
 import { slugify } from '../core/slug';
 import { IconComponent } from '../shared/icon.component';
 import { ShareComponent } from '../shared/share.component';
+import { ShareImageSheetComponent } from '../shared/share-image-sheet.component';
 import { buildShareCaption } from '../shared/share-caption';
 import { buildListingImage } from '../core/share-image';
 import { PartIconComponent } from '../shared/part-icon.component';
@@ -57,7 +58,7 @@ function missingCar(title: string, make?: string, model?: string): string {
 @Component({
   selector: 'fr-listing-detail-page',
   standalone: true,
-  imports: [PhotoDirective, FormsModule, RouterLink, DinarPipe, IconComponent, PartIconComponent, ShareComponent, QuickRequestComponent],
+  imports: [PhotoDirective, FormsModule, RouterLink, DinarPipe, IconComponent, PartIconComponent, ShareComponent, QuickRequestComponent, ShareImageSheetComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (error()) {
@@ -107,6 +108,17 @@ function missingCar(title: string, make?: string, model?: string): string {
             }
           </div>
         }
+        @if (justPublished() && isOwner() && l.status === 'ACTIVE') {
+          <section class="card card-pad stack gap8 published">
+            <span class="strong">🎉 Ta pièce est en ligne !</span>
+            <span class="small">Mets-la sur ton <b>statut WhatsApp</b> et dans les <b>groupes Facebook</b> : les clients te contactent directement.</span>
+            <button type="button" class="btn btn-primary" (click)="sharing.set(true)"><fr-icon name="share" [size]="18" />Partager ma pièce</button>
+          </section>
+        }
+        @if (sharing()) {
+          <fr-share-image-sheet [listing]="l" source="image-publication" (closed)="sharing.set(false)" />
+        }
+
         <div class="stack gap8">
           <div class="row tags">
             <span class="chip chip-dark small-chip">{{ condition() }}</span>
@@ -385,6 +397,7 @@ function missingCar(title: string, make?: string, model?: string): string {
     }
   `,
   styles: `
+    .published { background: var(--green-soft); border: 1.5px solid var(--green); }
     .services { gap: 6px; flex-wrap: wrap; margin: 6px 0; }
     .phone-box { padding: 12px 14px; }
     .phone-box.inapp { background: #fff8e6; border: 1px solid #f1d58a; }
@@ -805,6 +818,8 @@ export class ListingDetailPage implements OnInit {
   }
 
   readonly imageBusy = signal(false);
+  readonly sharing = signal(false);
+  readonly justPublished = signal(typeof location !== 'undefined' && new URLSearchParams(location.search).has('publiee'));
   readonly imageUrl = signal<string | null>(null);
   private imageBlob: Blob | null = null;
 

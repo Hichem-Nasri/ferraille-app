@@ -73,7 +73,12 @@ export async function buildListingImage(l: ListingDetail, shortUrl: string): Pro
     const scale = Math.max(W / img.width, photoH / img.height);
     const w = img.width * scale;
     const h = img.height * scale;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, W, photoH);
+    ctx.clip();
     ctx.drawImage(img, (W - w) / 2, (photoH - h) / 2, w, h);
+    ctx.restore();
   } else {
     ctx.fillStyle = '#134a3a';
     ctx.fillRect(0, 0, W, photoH);
@@ -136,7 +141,7 @@ export async function buildListingImage(l: ListingDetail, shortUrl: string): Pro
   ctx.fillStyle = FOREST;
   ctx.textAlign = 'left';
   ctx.font = `600 30px ${font}`;
-  ctx.fillText('Contact direct WhatsApp · gratuit', pad, bandY + 48);
+  ctx.fillText('Contact direct WhatsApp · بلاش وسيط', pad, bandY + 48);
   ctx.font = `800 50px ${font}`;
   ctx.fillText(shortUrl, pad, bandY + 102);
 
