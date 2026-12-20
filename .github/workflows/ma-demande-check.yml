@@ -18,6 +18,7 @@ jobs:
           script: |
             cd /opt/ferraille
             docker compose exec -T db psql -U ferraille -d ferraille -A -t -c "select 'demandes avec lien: ' || count(*) filter (where buyer_token is not null) || ' / ' || count(*) from part_requests;" | sed 's/^/res /'
+            docker compose exec -T db psql -U ferraille -d ferraille -A -F " | " -c "select 'suivi', d.request_id, count(*) filter (where d.answer = 'YES') oui, count(*) filter (where d.buyer_clicked_at is not null) contacts_acheteur, string_agg(distinct d.buyer_channel, ',') canaux, (select count(*) from page_visits v where v.path like '/ma-demande/%' and v.created_at > now() - interval '3 days') vues_page from request_dispatches d where d.request_id >= 91 group by d.request_id order by d.request_id;" | sed "s/^/res /"
             T=$(docker compose exec -T db psql -U ferraille -d ferraille -A -t -c "select buyer_token from part_requests where status = 'OPEN' order by id desc limit 1;" | tr -d '\r')
             echo "res api ok: $(curl -sk --resolve ferraille-tn.com:443:127.0.0.1 -o /tmp/m.json -w '%{http_code}' https://ferraille-tn.com/api/ma-demande/$T) offres=$(jq '.offers|length' /tmp/m.json 2>/dev/null)"
             echo "res api inconnu: $(curl -sk --resolve ferraille-tn.com:443:127.0.0.1 -o /dev/null -w '%{http_code}' https://ferraille-tn.com/api/ma-demande/AbCdEfGhIjKlMnOpQrStUvWx)"
