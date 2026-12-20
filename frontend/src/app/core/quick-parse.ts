@@ -60,7 +60,7 @@ export const PART_PRESETS: PartPreset[] = [
   { label: 'Feux de jour', category: 'ECLAIRAGE', keys: ['feux de jour', 'feu de jour'] },
   { label: 'Clignotant', category: 'ECLAIRAGE', keys: ['clignotant'] },
   { label: 'Feu arrière', category: 'ECLAIRAGE', keys: ['feu arriere', 'feu arrière', 'feux arriere', 'feux arrière', 'feu de stop', 'stop', 'ستوب'] },
-  { label: 'Phare', category: 'ECLAIRAGE', keys: ['phare', 'optique', 'فنار', 'فنارة', 'fnar'] },
+  { label: 'Phare', category: 'ECLAIRAGE', keys: ['phare', 'feux avant', 'feu avant', 'optique', 'فنار', 'فنارة', 'fnar'] },
   { label: 'Plafonnier', category: 'INTERIEUR', keys: ['plafonnier', 'plafonier', 'plaffonier'] },
   { label: 'Pare-soleil', category: 'INTERIEUR', keys: ['pare soleil', 'pare-soleil'] },
   { label: 'Airbag', category: 'INTERIEUR', keys: ['airbag'] },

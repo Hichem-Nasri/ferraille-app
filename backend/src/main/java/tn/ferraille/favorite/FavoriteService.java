@@ -10,7 +10,7 @@ import tn.ferraille.push.PushService;
 
 /**
  * Favoris des visiteurs, identifiés par une clé anonyme propre à leur navigateur.
- * Le vendeur est prévenu quand une de ses pièces est ajoutée en favori.
+ * Le vendeur est prévenu au plus une fois par jour et par pièce quand elle est ajoutée en favori.
  */
 @Service
 public class FavoriteService {
@@ -50,6 +50,13 @@ public class FavoriteService {
         if (inserted > 0) {
             jdbc.update("update listings set favorites_count = favorites_count + 1 where id = ?", listingId);
             Long sellerId = ((Number) rows.get(0).get("seller_id")).longValue();
+            int first = jdbc.update("""
+                    update listings set favorite_notified_at = now()
+                    where id = ? and (favorite_notified_at is null or favorite_notified_at < now() - interval '24 hours')""",
+                    listingId);
+            if (first == 0) {
+                return count(listingId);
+            }
             pushService.notifyUser(sellerId, "❤️ Ta pièce plaît !",
                     "Quelqu'un a ajouté « " + rows.get(0).get("title") + " » à ses favoris.", "/mes-annonces");
         }
