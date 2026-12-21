@@ -466,6 +466,7 @@ function missingCar(title: string, make?: string, model?: string): string {
     .dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 4px; background: rgba(14, 59, 46, 0.3); cursor: pointer; }
     .dots button.on { width: 20px; background: var(--forest); }
     .sheet { margin-top: -24px; position: relative; background: var(--ground); border-radius: 28px 28px 0 0; padding-top: 22px; }
+    .sheet.page { max-height: none; }
     .gap8 { gap: 8px; }
     .tags { gap: 6px; }
     .small-chip { height: 28px; font-size: 12px; cursor: default; }
