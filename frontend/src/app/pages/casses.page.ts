@@ -119,11 +119,12 @@ export class CassesPage implements OnInit {
   load(): void {
     const city = this.city();
     this.heading.set(city ? `Casses auto à ${city}` : 'Casses auto en Tunisie');
-    this.seo.set({
-      title: city ? `Casse auto ${city} : pièces d'occasion | ${SITE_NAME}` : `Casse auto Tunisie : pièces d'occasion pas cher | ${SITE_NAME}`,
-      description: city
+    const description = city
         ? `Casses auto à ${city} et pièces d'occasion disponibles près de chez toi. Moteurs, boîtes de vitesses, phares, carrosserie. Appelle la casse directement sur WhatsApp, sans commission.`
-        : `Trouve une casse auto près de chez toi : Tunis, Sfax, Sousse, Bizerte… Moteurs, boîtes de vitesses, phares, carrosserie. Appelle la casse directement sur WhatsApp, sans commission.`,
+        : `Trouve une casse auto près de chez toi : Tunis, Sfax, Sousse, Bizerte… Moteurs, boîtes de vitesses, phares, carrosserie. Appelle la casse directement sur WhatsApp, sans commission.`;
+    this.seo.set({
+      title: city ? `Casse auto ${city} : pièces d'occasion | ${SITE_NAME}` : `Casse auto Tunisie : pièces d'occasion | ${SITE_NAME}`,
+      description,
       path: city ? `/casses/${slugify(city)}` : '/casses',
     });
     this.loading.set(true);
@@ -131,6 +132,16 @@ export class CassesPage implements OnInit {
       next: (list) => {
         this.casses.set(list);
         this.loading.set(false);
+        if (list.length > 0) {
+          const pieces = list.reduce((sum, c) => sum + (c.listingsCount ?? 0), 0);
+          const count = `${list.length} casse${list.length > 1 ? 's' : ''}`;
+          const parts = pieces > 0 ? `, ${pieces} pièce${pieces > 1 ? 's' : ''} d'occasion` : '';
+          this.seo.set({
+            title: `Casse auto ${city ?? 'Tunisie'} : ${count}${parts} | ${SITE_NAME}`,
+            description,
+            path: city ? `/casses/${slugify(city)}` : '/casses',
+          });
+        }
       },
       error: (e) => {
         this.error.set(errorMessage(e));
