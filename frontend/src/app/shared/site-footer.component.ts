@@ -52,7 +52,7 @@ const HIDDEN = ['/admin', '/discussion', '/publier', '/r/', '/n/'];
     }
   `,
   styles: `
-    .footer { background: var(--forest, #0e3b2e); color: #dfe9e4; padding: 28px 20px calc(110px + env(safe-area-inset-bottom)); margin-top: -80px; }
+    .footer { background: var(--forest, #0e3b2e); color: #dfe9e4; padding: 28px 20px calc(110px + env(safe-area-inset-bottom)); }
     .inner { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
     .brand { display: flex; flex-direction: column; gap: 6px; }
     .name { font-weight: 900; font-size: 22px; color: #fff; }
@@ -65,7 +65,7 @@ const HIDDEN = ['/admin', '/discussion', '/publier', '/r/', '/n/'];
     .bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid rgba(255,255,255,.15); padding-top: 14px; font-size: 13px; }
     .lang { background: transparent; border: 1px solid rgba(255,255,255,.3); color: #fff; border-radius: 999px; padding: 6px 14px; font-weight: 700; cursor: pointer; }
     @media (min-width: 900px) {
-      .footer { padding-bottom: 32px; margin-top: -100px; }
+      .footer { padding-bottom: 32px; }
       .cols { grid-template-columns: repeat(3, 1fr); }
     }
   `,
