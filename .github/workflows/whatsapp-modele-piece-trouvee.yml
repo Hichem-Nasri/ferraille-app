@@ -1,0 +1,37 @@
+name: WhatsApp - créer le modèle piece_trouvee
+
+on:
+  workflow_dispatch:
+
+jobs:
+  creer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Soumettre le modèle à Meta
+        env:
+          TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
+        run: |
+          cat > body.json <<'JSON'
+          {
+            "name": "piece_trouvee",
+            "language": "ar",
+            "category": "UTILITY",
+            "components": [
+              {
+                "type": "BODY",
+                "text": "✅ لقينالك القطعة! {{1}} عندو «{{2}}».\nشوف شكون عندها وكلّمو مباشرة 👇",
+                "example": { "body_text": [["Casse El Ouardia", "Amortisseur arrière Peugeot 206"]] }
+              },
+              { "type": "FOOTER", "text": "فريق Ferraille" },
+              {
+                "type": "BUTTONS",
+                "buttons": [
+                  { "type": "URL", "text": "نشوف شكون عندها", "url": "https://ferraille-tn.com/ma-demande/{{1}}", "example": ["https://ferraille-tn.com/ma-demande/AbCdEfGhIjKlMnOpQrStUvWx"] }
+                ]
+              }
+            ]
+          }
+          JSON
+          curl -s -X POST "https://graph.facebook.com/v21.0/1757170165994846/message_templates" \
+            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data @body.json \
+            | jq '{id, status, category, error: .error.error_user_msg // .error.message}'

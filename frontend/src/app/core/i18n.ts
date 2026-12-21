@@ -95,6 +95,19 @@ const AR: Record<string, string> = {
   'Prix à discuter': 'السوم بالتفاهم',
   'Particulier': 'خاص',
   'Casse / professionnel': 'كسّار / محترف',
+  'La plateforme des pièces auto d’occasion et des casses en Tunisie. Contact direct avec le vendeur, sans commission.': 'منصّة قطايع الكراهب المستعملة في تونس. تكلّم البيّاع مباشرة، بلاش عمولة.',
+  'Navigation': 'تصفّح',
+  'Chercher une pièce': 'لوّج على قطعة',
+  'Demander une pièce': 'اطلب قطعة',
+  'Les casses': 'البيّاعة',
+  'Aide': 'مساعدة',
+  'Centre d’aide': 'مركز المساعدة',
+  'Nous contacter': 'اتصل بينا',
+  'Informations légales': 'معلومات قانونية',
+  'Conditions d’utilisation': 'شروط الاستعمال',
+  'Confidentialité': 'الخصوصية',
+  'Cookies': 'الكوكيز',
+  'Supprimer mes données': 'فسّخ معطياتي',
 };
 
 @Injectable({ providedIn: 'root' })

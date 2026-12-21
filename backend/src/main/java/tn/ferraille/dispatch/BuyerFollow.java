@@ -23,9 +23,12 @@ public class BuyerFollow {
     private final JdbcTemplate jdbc;
     private final DispatchService dispatch;
 
-    public BuyerFollow(JdbcTemplate jdbc, DispatchService dispatch) {
+    private final tn.ferraille.match.RequestMatchService matches;
+
+    public BuyerFollow(JdbcTemplate jdbc, DispatchService dispatch, tn.ferraille.match.RequestMatchService matches) {
         this.jdbc = jdbc;
         this.dispatch = dispatch;
+        this.matches = matches;
     }
 
     /**
@@ -43,10 +46,12 @@ public class BuyerFollow {
      * @param sent        le nombre de vendeurs prévenus
      * @param answered    le nombre de vendeurs qui ont répondu
      * @param offers      les vendeurs qui ont la pièce
+     * @param listings    les pièces publiées sur le site qui correspondent à la demande
      */
     public record MyRequest(Long id, String make, String model, Integer year, String description, String city,
                             String photoUrl, String status, Instant createdAt, int sent, int answered,
-                            List<DispatchService.Offer> offers) {
+                            List<DispatchService.Offer> offers,
+                            List<tn.ferraille.match.RequestMatchService.MatchedListing> listings) {
     }
 
     /**
@@ -91,7 +96,7 @@ public class BuyerFollow {
                 r.get("year") == null ? null : ((Number) r.get("year")).intValue(), (String) r.get("description"),
                 (String) r.get("city"), (String) r.get("photo_url"), (String) r.get("status"),
                 ((java.sql.Timestamp) r.get("created_at")).toInstant(), ((Number) r.get("sent")).intValue(),
-                ((Number) r.get("answered")).intValue(), dispatch.offers(id));
+                ((Number) r.get("answered")).intValue(), dispatch.offers(id), matches.forRequest(id));
     }
 
     /**

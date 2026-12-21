@@ -21,6 +21,18 @@ import { ListingCardComponent } from '../shared/listing-card.component';
 import { PartIconComponent } from '../shared/part-icon.component';
 import { QuickRequestComponent } from '../shared/quick-request.component';
 
+const VIN = /^[A-HJ-NPR-Z0-9]{17}$/;
+
+function canonicalMake(raw: string | null | undefined): string | null {
+  if (!raw) {
+    return null;
+  }
+  const clean = raw.toLowerCase().replace(/[^a-z]/g, '');
+  const alias: Record<string, string> = { mercedesbenz: 'Mercedes', vw: 'Volkswagen', landrover: 'Land Rover', alfaromeo: 'Alfa Romeo' };
+  const wanted = alias[clean] ?? raw;
+  return MAKES.find((m) => m.toLowerCase().replace(/[^a-z]/g, '') === wanted.toLowerCase().replace(/[^a-z]/g, '')) ?? null;
+}
+
 @Component({
   selector: 'fr-home-page',
   standalone: true,
@@ -65,6 +77,8 @@ import { QuickRequestComponent } from '../shared/quick-request.component';
         </button>
       </form>
 
+      @if (vinNote()) { <div class="vin-note" role="status">{{ vinNote() }}</div> }
+
       <div class="card card-pad row">
         <div class="garage-icon"><fr-icon name="car" [size]="22" /></div>
         <div class="stack grow">
@@ -79,6 +93,14 @@ import { QuickRequestComponent } from '../shared/quick-request.component';
 
       @if (garageOpen()) {
         <form class="card card-pad garage-form" (ngSubmit)="saveGarage()">
+          <div class="field">
+            <label for="garage-vin">Numéro de châssis (VIN), facultatif</label>
+            <div class="row vin-row">
+              <input id="garage-vin" class="input" name="vin" [(ngModel)]="draftVin" maxlength="25" autocapitalize="characters"
+                     placeholder="17 caractères, case E de la carte grise">
+              <button type="button" class="btn btn-ghost" [disabled]="vinBusy() || !draftVin.trim()" (click)="readDraftVin()">{{ vinBusy() ? '…' : 'Lire' }}</button>
+            </div>
+          </div>
           <div class="grid-2">
             <div class="field">
               <label for="make">Marque</label>
@@ -178,6 +200,9 @@ import { QuickRequestComponent } from '../shared/quick-request.component';
               <a class="btn btn-ghost" routerLink="/" [queryParams]="{ marque: brandSlug(), modele: modelSlug() }">Voir toutes les pièces {{ brandLabel() }}</a>
             }
           </div>
+          <fr-quick-request [presetMake]="brand()?.make ?? null" [presetModel]="model()?.model ?? null"
+                            headline="Pas encore en ligne ? Demande-la aux vendeurs"
+                            subtitle="Les casses qui l'ont te répondent, et on te prévient dès qu'elle est publiée. Gratuit, sans compte." />
         } @else {
           <div class="listing-grid">
             @for (l of listings(); track l.id) { <fr-listing-card [listing]="l" /> }
@@ -229,6 +254,9 @@ import { QuickRequestComponent } from '../shared/quick-request.component';
     <fr-bottom-nav />
   `,
   styles: `
+    .vin-note { margin-top: 10px; padding: 10px 14px; border-radius: 14px; background: var(--green-soft); font-size: 14px; font-weight: 600; }
+    .vin-row { gap: 8px; }
+    .vin-row .input { flex: 1; text-transform: uppercase; }
     .brand { gap: 10px; }
     .logo { width: 38px; height: 38px; border-radius: 12px; background: var(--forest); color: var(--lime); display: flex; align-items: center; justify-content: center; }
     .tagline { margin: 2px 0 0; font-family: var(--font); font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
@@ -307,7 +335,7 @@ export class HomePage implements OnInit {
   readonly alertMessage = signal<string | null>(null);
   private readonly queryText = signal('');
   readonly placeholder = computed(() =>
-    this.i18n.lang() === 'ar' ? this.i18n.t('Phare 208, jante 16″, démarreur…') : 'Phare 208, démarreur, réf. OEM 9678…',
+    this.i18n.lang() === 'ar' ? this.i18n.t('Phare 208, jante 16″, démarreur…') : 'Pièce, réf. OEM ou n° de châssis',
   );
   readonly alertLabel = computed(() => {
     const meta = CATEGORIES.find((c) => c.value === this.category());
@@ -492,7 +520,62 @@ export class HomePage implements OnInit {
     });
   }
 
+  readonly vinBusy = signal(false);
+  readonly vinNote = signal<string | null>(null);
+  draftVin = '';
+
+  readDraftVin(): void {
+    const vin = this.draftVin.replace(/[\s-]/g, '').toUpperCase();
+    this.vinBusy.set(true);
+    this.api.vinLookup(vin).subscribe({
+      next: (info) => {
+        this.vinBusy.set(false);
+        const make = canonicalMake(info.make);
+        if (make) {
+          this.draftMake = make;
+        }
+        this.draftModel = info.model ?? this.draftModel;
+        this.draftYear = info.year ?? this.draftYear;
+        this.vinNote.set(make ? null : 'Marque non reconnue : choisis-la dans la liste.');
+      },
+      error: () => {
+        this.vinBusy.set(false);
+        this.vinNote.set('Numéro de châssis invalide : vérifie les 17 caractères (case E de la carte grise).');
+      },
+    });
+  }
+
+  private searchVin(vin: string): void {
+    this.vinBusy.set(true);
+    this.vinNote.set('🔎 Lecture du numéro de châssis…');
+    this.api.vinLookup(vin).subscribe({
+      next: (info) => {
+        this.vinBusy.set(false);
+        const make = canonicalMake(info.make);
+        if (!make) {
+          this.draftVin = vin;
+          this.garageOpen.set(true);
+          this.vinNote.set('Numéro de châssis lu, mais la marque n\'est pas reconnue : choisis ta voiture.');
+          return;
+        }
+        this.query = '';
+        this.garage.set({ make, model: info.model ?? undefined, year: info.year ?? undefined, vin });
+        this.vinNote.set(`🚗 Châssis reconnu : ${[make, info.model, info.year].filter(Boolean).join(' · ')}. Voici les pièces pour ta voiture.`);
+        this.search();
+      },
+      error: () => {
+        this.vinBusy.set(false);
+        this.vinNote.set('Numéro de châssis invalide : vérifie les 17 caractères (case E de la carte grise).');
+      },
+    });
+  }
+
   search(): void {
+    const compact = this.query.replace(/[\s-]/g, '').toUpperCase();
+    if (VIN.test(compact) && /\d.*\d.*\d/.test(compact)) {
+      this.searchVin(compact);
+      return;
+    }
     this.queryText.set(this.query);
     this.searches.next({ filter: this.filter(0), append: false });
   }
@@ -530,7 +613,12 @@ export class HomePage implements OnInit {
   }
 
   saveGarage(): void {
-    this.garage.set({ make: this.draftMake, model: this.draftModel.trim() || undefined, year: this.draftYear ?? undefined });
+    this.garage.set({
+      make: this.draftMake,
+      model: this.draftModel.trim() || undefined,
+      year: this.draftYear ?? undefined,
+      vin: VIN.test(this.draftVin.trim().toUpperCase()) ? this.draftVin.trim().toUpperCase() : undefined,
+    });
     this.garageOpen.set(false);
     this.search();
   }

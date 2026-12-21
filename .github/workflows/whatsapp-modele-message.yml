@@ -1,4 +1,4 @@
-name: WhatsApp - créer le modèle nouveau_message
+name: WhatsApp - créer le modèle message_recu
 
 on:
   workflow_dispatch:
@@ -13,20 +13,20 @@ jobs:
         run: |
           cat > body.json <<'JSON'
           {
-            "name": "nouveau_message",
+            "name": "message_recu",
             "language": "ar",
             "category": "UTILITY",
             "components": [
               {
                 "type": "BODY",
-                "text": "سلام {{1}}،\nوصلك ميساج جديد على حسابك في Ferraille بخصوص الإعلان:\n🔧 *{{2}}*\nشوف الميساج وجاوب الشاري 👇",
-                "example": { "body_text": [["Ahmed", "Phare avant Golf 7"]] }
+                "text": "💬 عندك ميساج جديد على Ferraille من {{1}} على «{{2}}» :\n«{{3}}»\nجاوبو باش ما يمشيش لغيرك 👇",
+                "example": { "body_text": [["شاري", "Phare Golf 7", "Mazel disponible ? Akher prix ?"]] }
               },
               { "type": "FOOTER", "text": "فريق Ferraille" },
               {
                 "type": "BUTTONS",
                 "buttons": [
-                  { "type": "URL", "text": "شوف الميساج", "url": "https://ferraille-tn.com/n/{{1}}", "example": ["https://ferraille-tn.com/n/AbCdEf12GhIj34Kl"] }
+                  { "type": "URL", "text": "نجاوب", "url": "https://ferraille-tn.com/n/{{1}}", "example": ["https://ferraille-tn.com/n/AbCdEf12GhIj34Kl"] }
                 ]
               }
             ]

@@ -32,10 +32,14 @@ import tn.ferraille.upload.UploadController;
 public class WhatsAppAssistant {
 
     private static final Logger log = LoggerFactory.getLogger(WhatsAppAssistant.class);
+
+    private final boolean conversations;
     private static final long SESSION_SECONDS = 2 * 3600;
     private static final long ADD_PHOTOS_SECONDS = 15 * 60;
     private static final Pattern CANCEL = Pattern.compile("(?i)^\\s*(stop|annuler|الغاء|إلغاء|لا)\\s*$");
     private static final Pattern PAUSE = Pattern.compile("(?i)^\\s*(stop|arr[eê]t|pause|بركة|يزي|ما عادش|توقف|وقّف|وقف)\\s*[.!]*\\s*$");
+    private static final Pattern PAUSE_PHRASE = Pattern.compile(
+            "(?i)(ما ?تبعث|متبعث|لا ?تبعث|من غير ما ?تبعث|ما عادش ?تبعث|ما ?تبعثليش|ما ?تبعثولي|ma ?tab3ath|ma ?tba3ath|ne m'envoyez plus|n'envoyez plus|arr[eê]tez)");
     private static final Pattern RESUME = Pattern.compile("(?i)^\\s*(start|reprendre|ابدا|ابدأ|رجّع|رجع)\\s*[.!]*\\s*$");
 
     private record Contact(Long id, String city, boolean seller) {
@@ -56,8 +60,10 @@ public class WhatsAppAssistant {
     public WhatsAppAssistant(JdbcTemplate jdbc, ObjectMapper mapper, WhatsAppClient client, UploadController uploads,
                              ListingService listings, CommunityService community, DispatchService dispatch,
                              QuickPublishController publishLinks,
-                             @Value("${ferraille.public-url:https://ferraille-tn.com}") String publicUrl) {
+                             @Value("${ferraille.public-url:https://ferraille-tn.com}") String publicUrl,
+                             @Value("${ferraille.whatsapp.assistant:false}") boolean conversations) {
         this.jdbc = jdbc;
+        this.conversations = conversations;
         this.mapper = mapper;
         this.client = client;
         this.uploads = uploads;
@@ -69,7 +75,8 @@ public class WhatsAppAssistant {
     }
 
     /**
-     * Traite un message reçu et prépare la réponse automatique éventuelle.
+     * Traite un message reçu et prépare la réponse automatique éventuelle. Hors « stop » et « start », le robot
+     * ne répond que si {@code ferraille.whatsapp.assistant} est activé : sinon l'administrateur répond lui-même.
      *
      * @param from    le numéro de l'expéditeur
      * @param name    le nom de son profil WhatsApp, éventuellement absent
@@ -81,7 +88,7 @@ public class WhatsAppAssistant {
         ObjectNode session = session(from);
         Contact contact = contact(from);
         if ("image".equals(type)) {
-            return image(from, contact, session, message.path("image"));
+            return conversations ? image(from, contact, session, message.path("image")) : null;
         }
         if (!"text".equals(type)) {
             return null;
@@ -92,7 +99,7 @@ public class WhatsAppAssistant {
         }
         String kind = session == null ? null : session.path("kind").asText();
         if (session == null && contact != null && contact.seller()) {
-            if (PAUSE.matcher(text).matches()) {
+            if (wantsPause(text)) {
                 jdbc.update("update users set requests_paused = true where id = ?", contact.id());
                 return AssistantTexts.requestsPaused();
             }
@@ -100,6 +107,9 @@ public class WhatsAppAssistant {
                 jdbc.update("update users set requests_paused = false where id = ?", contact.id());
                 return AssistantTexts.requestsResumed();
             }
+        }
+        if (!conversations) {
+            return null;
         }
         if (session != null && CANCEL.matcher(text).matches() && ("BUY".equals(kind) || "SELL_PENDING".equals(kind))) {
             end(from);
@@ -343,5 +353,16 @@ public class WhatsAppAssistant {
 
     private static String cut(String s, int max) {
         return s.length() > max ? s.substring(0, max) : s;
+    }
+
+    /**
+     * Indique si un vendeur demande à ne plus recevoir de demandes : un mot seul comme « stop », ou une phrase
+     * comme « من غير ما تبعث ».
+     *
+     * @param text le message du vendeur
+     * @return vrai si le vendeur veut mettre les demandes en pause
+     */
+    static boolean wantsPause(String text) {
+        return text != null && (PAUSE.matcher(text).matches() || PAUSE_PHRASE.matcher(text).find());
     }
 }

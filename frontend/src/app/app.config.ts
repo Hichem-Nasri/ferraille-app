@@ -8,7 +8,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(
       routes,
-      withComponentInputBinding(), withInMemoryScrolling({ scrollPositionRestoration: 'top' }),
+      withComponentInputBinding(), withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' }),
       withNavigationErrorHandler(reloadOnStaleChunk),
     ),
     provideHttpClient(withInterceptors([authInterceptor])),

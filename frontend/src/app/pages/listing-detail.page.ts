@@ -13,10 +13,11 @@ import { GarageService } from '../core/garage.service';
 import { categoryMeta, conditionLabel } from '../core/labels';
 import { SITE_NAME, SeoService } from '../core/seo.service';
 import { displayPhone, inAppBrowser, phoneLink, whatsappAppLink, whatsappLink } from '../core/contact';
-import { ListingDetail } from '../core/models';
+import { ListingDetail, SellerProfile } from '../core/models';
 import { slugify } from '../core/slug';
 import { IconComponent } from '../shared/icon.component';
 import { ShareComponent } from '../shared/share.component';
+import { ShareImageSheetComponent } from '../shared/share-image-sheet.component';
 import { buildShareCaption } from '../shared/share-caption';
 import { buildListingImage } from '../core/share-image';
 import { PartIconComponent } from '../shared/part-icon.component';
@@ -57,7 +58,7 @@ function missingCar(title: string, make?: string, model?: string): string {
 @Component({
   selector: 'fr-listing-detail-page',
   standalone: true,
-  imports: [PhotoDirective, FormsModule, RouterLink, DinarPipe, IconComponent, PartIconComponent, ShareComponent, QuickRequestComponent],
+  imports: [PhotoDirective, FormsModule, RouterLink, DinarPipe, IconComponent, PartIconComponent, ShareComponent, QuickRequestComponent, ShareImageSheetComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (error()) {
@@ -107,6 +108,17 @@ function missingCar(title: string, make?: string, model?: string): string {
             }
           </div>
         }
+        @if (justPublished() && isOwner() && l.status === 'ACTIVE') {
+          <section class="card card-pad stack gap8 published">
+            <span class="strong">🎉 Ta pièce est en ligne !</span>
+            <span class="small">Mets-la sur ton <b>statut WhatsApp</b> et dans les <b>groupes Facebook</b> : les clients te contactent directement.</span>
+            <button type="button" class="btn btn-primary" (click)="sharing.set(true)"><fr-icon name="share" [size]="18" />Partager ma pièce</button>
+          </section>
+        }
+        @if (sharing()) {
+          <fr-share-image-sheet [listing]="l" source="image-publication" (closed)="sharing.set(false)" />
+        }
+
         <div class="stack gap8">
           <div class="row tags">
             <span class="chip chip-dark small-chip">{{ condition() }}</span>
@@ -185,6 +197,16 @@ function missingCar(title: string, make?: string, model?: string): string {
             <span class="muted small">
               {{ l.seller.sellerType === 'PRO' ? 'Casse / professionnel' : 'Particulier' }} · {{ l.seller.listingsCount }} annonce{{ l.seller.listingsCount > 1 ? 's' : '' }} · {{ l.city }}
             </span>
+            @if (sellerProfile(); as p) {
+              @if (p.verified || p.fastResponder || p.salesViaFerraille || p.rating) {
+                <span class="row trust">
+                  @if (p.verified) { <span class="badge ok">✓ Vérifiée</span> }
+                  @if (p.fastResponder) { <span class="badge ok">⚡ Répond vite</span> }
+                  @if (p.salesViaFerraille) { <span class="badge ok">🤝 {{ p.salesViaFerraille }} vente{{ p.salesViaFerraille > 1 ? 's' : '' }} via Ferraille</span> }
+                  @if (p.rating) { <span class="badge">★ {{ p.rating }} ({{ p.reviewsCount }})</span> }
+                </span>
+              }
+            }
           </div>
           <span class="see-shop">Voir tout<fr-icon name="chevron-right" [size]="16" /></span>
         </a>
@@ -385,6 +407,7 @@ function missingCar(title: string, make?: string, model?: string): string {
     }
   `,
   styles: `
+    .published { background: var(--green-soft); border: 1.5px solid var(--green); }
     .services { gap: 6px; flex-wrap: wrap; margin: 6px 0; }
     .phone-box { padding: 12px 14px; }
     .phone-box.inapp { background: #fff8e6; border: 1px solid #f1d58a; }
@@ -404,6 +427,7 @@ function missingCar(title: string, make?: string, model?: string): string {
     .preview { width: 100%; max-height: 64vh; object-fit: contain; border-radius: 12px; }
     .sheet-actions { gap: 8px; flex-wrap: wrap; }
     .seller-card { color: var(--ink); font-weight: 400; }
+    .trust { gap: 4px; flex-wrap: wrap; margin-top: 4px; }
     .see-shop { color: var(--green); font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
     .review-nudge { gap: 12px; border-color: var(--green); background: var(--green-soft); flex-wrap: wrap; }
     .admin-tools { gap: 8px; flex-wrap: wrap; }
@@ -442,6 +466,7 @@ function missingCar(title: string, make?: string, model?: string): string {
     .dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 4px; background: rgba(14, 59, 46, 0.3); cursor: pointer; }
     .dots button.on { width: 20px; background: var(--forest); }
     .sheet { margin-top: -24px; position: relative; background: var(--ground); border-radius: 28px 28px 0 0; padding-top: 22px; }
+    .sheet.page { max-height: none; }
     .gap8 { gap: 8px; }
     .tags { gap: 6px; }
     .small-chip { height: 28px; font-size: 12px; cursor: default; }
@@ -509,6 +534,7 @@ export class ListingDetailPage implements OnInit {
   private readonly chats = inject(ChatService);
 
   readonly listing = signal<ListingDetail | null>(null);
+  readonly sellerProfile = signal<SellerProfile | null>(null);
   readonly error = signal<string | null>(null);
   readonly photoIndex = signal(0);
   readonly managing = signal(false);
@@ -630,6 +656,7 @@ export class ListingDetailPage implements OnInit {
       next: (l) => {
         this.photoIndex.set(0);
         this.listing.set(l);
+        this.api.seller(l.seller.id).subscribe({ next: (p) => this.sellerProfile.set(p), error: () => undefined });
         this.pixel.viewContent(l.id, l.title, l.price);
         this.savedChat.set(this.chats.savedFor(l.id));
         if (this.slug !== l.slug) {
@@ -805,6 +832,8 @@ export class ListingDetailPage implements OnInit {
   }
 
   readonly imageBusy = signal(false);
+  readonly sharing = signal(false);
+  readonly justPublished = signal(typeof location !== 'undefined' && new URLSearchParams(location.search).has('publiee'));
   readonly imageUrl = signal<string | null>(null);
   private imageBlob: Blob | null = null;
 
@@ -989,7 +1018,7 @@ export class ListingDetailPage implements OnInit {
         this.messageBusy.set(false);
         this.chats.rememberBuyer({ name, phone });
         this.chats.remember({ id: r.id, k: r.token, listingId: l.id, title: l.title, at: Date.now() });
-        this.pixel.contact('discussion');
+        this.pixel.contact('discussion', l);
         this.followUps.remember({ listingId: l.id, title: l.title, seller: l.seller.displayName, channel: 'discussion' });
         void this.router.navigate(['/discussion', r.id], { queryParams: { k: r.token } });
       },
@@ -1002,7 +1031,7 @@ export class ListingDetailPage implements OnInit {
 
   track(l: ListingDetail, channel: 'whatsapp' | 'appel' | 'messenger'): void {
     this.api.recordContact(l.id, channel).subscribe({ error: () => undefined });
-    this.pixel.contact(channel);
+    this.pixel.contact(channel, l);
     this.followUps.remember({ listingId: l.id, title: l.title, seller: l.seller.displayName, channel });
     setTimeout(() => this.relay.set(true), 1200);
     if (this.auth.isLoggedIn()) {

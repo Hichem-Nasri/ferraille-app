@@ -44,8 +44,18 @@ export class MetaPixelService {
     });
   }
 
-  contact(channel: string): void {
-    this.send('track', 'Contact', { content_category: channel });
+  contact(channel: string, listing?: { id: number; title: string; price: number | null }): void {
+    this.send('track', 'Contact', {
+      content_category: channel,
+      ...(listing
+        ? {
+            content_ids: [String(listing.id)],
+            content_name: listing.title,
+            content_type: 'product',
+            ...(listing.price ? { value: listing.price, currency: 'TND' } : {}),
+          }
+        : {}),
+    });
   }
 
   registration(): void {

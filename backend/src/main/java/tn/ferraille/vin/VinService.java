@@ -63,7 +63,10 @@ public class VinService {
             JsonNode r = nhtsa.get().uri("/vehicles/DecodeVinValues/{vin}?format=json", d.vin())
                     .retrieve().body(JsonNode.class);
             JsonNode row = r == null ? null : r.path("Results").path(0);
-            if (row != null && !row.isMissingNode()) {
+            String nYear = row == null ? null : text(row, "ModelYear");
+            boolean otherCycle = nYear != null && nYear.matches("(19|20)\\d{2}") && year != null
+                    && Math.abs(Integer.parseInt(nYear) - year) >= 25;
+            if (row != null && !row.isMissingNode() && !otherCycle) {
                 String nMake = text(row, "Make");
                 String nModel = text(row, "Model");
                 if (make == null && nMake != null) {
@@ -73,7 +76,6 @@ public class VinService {
                         || make.startsWith(capitalize(nMake)))) {
                     model = nModel;
                 }
-                String nYear = text(row, "ModelYear");
                 if (nYear != null && nYear.matches("(19|20)\\d{2}")) {
                     year = Integer.valueOf(nYear);
                 }
