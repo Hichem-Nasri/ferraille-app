@@ -39,7 +39,7 @@ import { rememberFollowedRequest } from '../core/my-requests';
           <span class="icon"><fr-icon name="search" [size]="22" /></span>
           <span class="stack grow">
             <span class="title">{{ headline }}</span>
-            <span class="muted small">Dis-nous ce que tu cherches : les vendeurs te répondent sur WhatsApp. Gratuit, sans compte.</span>
+            <span class="muted small">{{ subtitle }}</span>
           </span>
           <span class="btn btn-primary go">Demander</span>
         </button>
@@ -138,6 +138,7 @@ export class QuickRequestComponent implements OnInit {
   @Input() presetMake: string | null = null;
   @Input() presetModel: string | null = null;
   @Input() headline = 'Tu ne trouves pas ta pièce ?';
+  @Input() subtitle = 'Dis-nous ce que tu cherches : les vendeurs te répondent, et on te prévient dès que la pièce est publiée. Gratuit, sans compte.';
 
   readonly auth = inject(AuthService);
   private readonly api = inject(ApiService);

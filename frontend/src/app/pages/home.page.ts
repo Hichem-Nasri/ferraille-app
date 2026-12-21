@@ -178,6 +178,9 @@ import { QuickRequestComponent } from '../shared/quick-request.component';
               <a class="btn btn-ghost" routerLink="/" [queryParams]="{ marque: brandSlug(), modele: modelSlug() }">Voir toutes les pièces {{ brandLabel() }}</a>
             }
           </div>
+          <fr-quick-request [presetMake]="brand()?.make ?? null" [presetModel]="model()?.model ?? null"
+                            headline="Pas encore en ligne ? Demande-la aux vendeurs"
+                            subtitle="Les casses qui l'ont te répondent, et on te prévient dès qu'elle est publiée. Gratuit, sans compte." />
         } @else {
           <div class="listing-grid">
             @for (l of listings(); track l.id) { <fr-listing-card [listing]="l" /> }

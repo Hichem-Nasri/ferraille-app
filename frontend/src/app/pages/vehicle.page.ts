@@ -1,3 +1,4 @@
+import { QuickRequestComponent } from '../shared/quick-request.component';
 import { ChangeDetectionStrategy, Component, Input, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiService, errorMessage } from '../core/api.service';
@@ -11,7 +12,7 @@ import { ShareComponent } from '../shared/share.component';
 @Component({
   selector: 'fr-vehicle-page',
   standalone: true,
-  imports: [RouterLink, ListingCardComponent, BottomNavComponent, ShareComponent],
+  imports: [RouterLink, ListingCardComponent, BottomNavComponent, ShareComponent, QuickRequestComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page wide">
@@ -36,6 +37,10 @@ import { ShareComponent } from '../shared/share.component';
           </div>
         }
 
+        <fr-quick-request [presetMake]="e.make" [presetModel]="e.model ?? null"
+                          [headline]="'Tu cherches une pièce pour ta ' + label() + ' ?'"
+                          subtitle="Demande-la aux casses : ceux qui l'ont te répondent, et on te prévient dès qu'elle est publiée. Gratuit." />
+
         @if (listings().length === 0 && !loading()) {
           <div class="empty card">Aucune pièce en ligne pour le moment.</div>
         } @else {
@@ -48,12 +53,8 @@ import { ShareComponent } from '../shared/share.component';
         }
 
         <section class="card card-pad stack helper">
-          <span class="strong">Tu ne trouves pas la pièce pour ta {{ label() }} ?</span>
-          <span class="muted small">Publie une demande : les vendeurs qui ont des pièces {{ e.make }} la voient et te contactent sur WhatsApp.</span>
-          <div class="row actions">
-            <a class="btn btn-primary" routerLink="/demandes">Publier une demande</a>
-            <button type="button" class="btn btn-ghost" (click)="alert(e)" [disabled]="alertBusy()">Créer une alerte {{ label() }}</button>
-          </div>
+          <span class="strong">Suivre les nouvelles pièces {{ label() }}</span>
+          <button type="button" class="btn btn-ghost" (click)="alert(e)" [disabled]="alertBusy()">Créer une alerte {{ label() }}</button>
           @if (alertMessage()) { <span class="small ok">{{ alertMessage() }}</span> }
         </section>
 

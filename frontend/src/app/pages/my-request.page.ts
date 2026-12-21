@@ -1,3 +1,4 @@
+import { PhotoDirective } from '../shared/photo.directive';
 import { ChangeDetectionStrategy, Component, Input, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -12,7 +13,7 @@ import { IconComponent } from '../shared/icon.component';
 @Component({
   selector: 'fr-my-request-page',
   standalone: true,
-  imports: [DatePipe, RouterLink, DinarPipe, IconComponent],
+  imports: [DatePipe, RouterLink, DinarPipe, IconComponent, PhotoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page narrow">
@@ -68,8 +69,25 @@ import { IconComponent } from '../shared/icon.component';
           } @else if (r.status === 'OPEN') {
             <div class="card card-pad stack gap8 wait rtl">
               <span class="h3">⏳ مازال حد ما قال «عندي»</span>
-              <span>البيّاعة وصلهم طلبك على الواتساب. ارجع لهذي الصفحة بعد شوية، تتبدّل وحدها.</span>
-              <span class="fr muted small">Les vendeurs ont reçu ta demande sur WhatsApp. Reviens sur cette page un peu plus tard, elle se met à jour toute seule.</span>
+              <span>البيّاعة وصلهم طلبك. ارجع لهذي الصفحة بعد شوية، تتبدّل وحدها.</span>
+              <span class="fr muted small">Les vendeurs ont reçu ta demande. Reviens sur cette page un peu plus tard, elle se met à jour toute seule. Dès qu'une pièce correspondante est publiée sur le site, elle s'affiche aussi ici.</span>
+            </div>
+          }
+
+          @if (r.listings?.length) {
+            <div class="stack gap8">
+              <span class="h3 rtl">🔔 قطايع تنجّم تنفعك، منشورة على Ferraille</span>
+              <span class="muted small">Pièces publiées sur le site qui correspondent à ta demande.</span>
+              @for (m of r.listings; track m.id) {
+                <a class="card row gap8 match" [routerLink]="['/piece', m.id, m.slug]">
+                  @if (m.photo) { <img [frPhoto]="m.photo" variant="t" alt="" class="mthumb"> }
+                  <span class="stack grow">
+                    <span class="strong">{{ m.title }}</span>
+                    <span class="muted small">{{ m.city || 'Tunisie' }}</span>
+                  </span>
+                  <span class="price">{{ m.price | dinar }}</span>
+                </a>
+              }
             </div>
           }
 
@@ -91,6 +109,8 @@ import { IconComponent } from '../shared/icon.component';
     </div>
   `,
   styles: [`
+    .match { padding: 10px; align-items: center; color: var(--ink); font-weight: 400; }
+    .mthumb { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
     .head .kicker { font-weight: 800; color: var(--green, #0e7a55); }
     .rtl { direction: rtl; text-align: right; }
     .progress { background: #eef6e6; border-radius: 14px; padding: 12px 14px; font-weight: 700; }
