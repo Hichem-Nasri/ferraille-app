@@ -178,6 +178,7 @@ export class QuickRequestComponent implements OnInit {
       this.make = this.make || v.make;
       this.model = this.model || v.model || '';
       this.year = this.year ?? v.year ?? null;
+      this.vin = this.vin || v.vin || '';
     } else if (this.presetMake && this.makes.includes(this.presetMake)) {
       this.make = this.make || this.presetMake;
       this.model = this.model || this.presetModel || '';
