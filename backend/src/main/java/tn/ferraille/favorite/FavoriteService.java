@@ -57,7 +57,7 @@ public class FavoriteService {
             if (first == 0) {
                 return count(listingId);
             }
-            pushService.notifyUser(sellerId, "❤️ Ta pièce plaît !",
+            pushService.notifyDevices(sellerId, "❤️ Ta pièce plaît !",
                     "Quelqu'un a ajouté « " + rows.get(0).get("title") + " » à ses favoris.", "/mes-annonces");
         }
         return count(listingId);
