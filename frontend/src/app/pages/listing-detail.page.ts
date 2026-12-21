@@ -673,7 +673,7 @@ export class ListingDetailPage implements OnInit {
   private updateSeo(l: ListingDetail): void {
     const meta = categoryMeta(l.category);
     const path = `/piece/${l.id}/${l.slug}`;
-    const price = l.price === null ? 'Prix à discuter' : `${Number(l.price).toLocaleString('fr-FR', { maximumFractionDigits: 3 })} DT`;
+    const price = l.price == null || !(Number(l.price) > 0) ? 'Prix à discuter' : `${Number(l.price).toLocaleString('fr-FR', { maximumFractionDigits: 3 })} DT`;
     const vehicles = l.fits
       .slice(0, 3)
       .map((f) => `${f.make} ${f.model}`)
@@ -843,7 +843,7 @@ export class ListingDetailPage implements OnInit {
   }
 
   shareText(l: ListingDetail): string {
-    const price = l.price === null ? 'prix à discuter' : `${Math.round(l.price)} DT`;
+    const price = l.price == null || !(Number(l.price) > 0) ? 'prix à discuter' : `${Math.round(l.price)} DT`;
     return `${l.title} — ${price}, ${l.city}. Dispo sur Ferraille 🔧`;
   }
 

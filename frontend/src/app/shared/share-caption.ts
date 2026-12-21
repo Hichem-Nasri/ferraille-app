@@ -40,7 +40,7 @@ function hashtag(word: string): string {
 }
 
 function price(l: ListingDetail): string {
-  if (l.price === null) {
+  if (l.price == null || !(Number(l.price) > 0)) {
     return '💰 السوم بالتفاهم';
   }
   return `💰 ${Math.round(l.price)} DT${l.negotiable ? ' (فيه تفاهم)' : ''}`;
