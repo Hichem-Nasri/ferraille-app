@@ -35,6 +35,7 @@ import { ShareComponent } from '../shared/share.component';
               <span class="row tags">
                 @if (s.verified) { <span class="badge ok">✓ {{ 'Casse vérifiée' | t }}</span> }
                 @if (s.fastResponder) { <span class="badge ok">⚡ {{ 'Répond vite' | t }}</span> }
+                @if (s.salesViaFerraille) { <span class="badge ok">🤝 {{ s.salesViaFerraille }} vente{{ s.salesViaFerraille > 1 ? 's' : '' }} via Ferraille</span> }
                 @if (s.rating) { <span class="badge">★ {{ s.rating }} · {{ s.reviewsCount }} {{ 'avis' | t }}</span> }
               </span>
             </div>

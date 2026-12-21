@@ -13,7 +13,7 @@ import { GarageService } from '../core/garage.service';
 import { categoryMeta, conditionLabel } from '../core/labels';
 import { SITE_NAME, SeoService } from '../core/seo.service';
 import { displayPhone, inAppBrowser, phoneLink, whatsappAppLink, whatsappLink } from '../core/contact';
-import { ListingDetail } from '../core/models';
+import { ListingDetail, SellerProfile } from '../core/models';
 import { slugify } from '../core/slug';
 import { IconComponent } from '../shared/icon.component';
 import { ShareComponent } from '../shared/share.component';
@@ -197,6 +197,16 @@ function missingCar(title: string, make?: string, model?: string): string {
             <span class="muted small">
               {{ l.seller.sellerType === 'PRO' ? 'Casse / professionnel' : 'Particulier' }} · {{ l.seller.listingsCount }} annonce{{ l.seller.listingsCount > 1 ? 's' : '' }} · {{ l.city }}
             </span>
+            @if (sellerProfile(); as p) {
+              @if (p.verified || p.fastResponder || p.salesViaFerraille || p.rating) {
+                <span class="row trust">
+                  @if (p.verified) { <span class="badge ok">✓ Vérifiée</span> }
+                  @if (p.fastResponder) { <span class="badge ok">⚡ Répond vite</span> }
+                  @if (p.salesViaFerraille) { <span class="badge ok">🤝 {{ p.salesViaFerraille }} vente{{ p.salesViaFerraille > 1 ? 's' : '' }} via Ferraille</span> }
+                  @if (p.rating) { <span class="badge">★ {{ p.rating }} ({{ p.reviewsCount }})</span> }
+                </span>
+              }
+            }
           </div>
           <span class="see-shop">Voir tout<fr-icon name="chevron-right" [size]="16" /></span>
         </a>
@@ -417,6 +427,7 @@ function missingCar(title: string, make?: string, model?: string): string {
     .preview { width: 100%; max-height: 64vh; object-fit: contain; border-radius: 12px; }
     .sheet-actions { gap: 8px; flex-wrap: wrap; }
     .seller-card { color: var(--ink); font-weight: 400; }
+    .trust { gap: 4px; flex-wrap: wrap; margin-top: 4px; }
     .see-shop { color: var(--green); font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
     .review-nudge { gap: 12px; border-color: var(--green); background: var(--green-soft); flex-wrap: wrap; }
     .admin-tools { gap: 8px; flex-wrap: wrap; }
@@ -522,6 +533,7 @@ export class ListingDetailPage implements OnInit {
   private readonly chats = inject(ChatService);
 
   readonly listing = signal<ListingDetail | null>(null);
+  readonly sellerProfile = signal<SellerProfile | null>(null);
   readonly error = signal<string | null>(null);
   readonly photoIndex = signal(0);
   readonly managing = signal(false);
@@ -643,6 +655,7 @@ export class ListingDetailPage implements OnInit {
       next: (l) => {
         this.photoIndex.set(0);
         this.listing.set(l);
+        this.api.seller(l.seller.id).subscribe({ next: (p) => this.sellerProfile.set(p), error: () => undefined });
         this.pixel.viewContent(l.id, l.title, l.price);
         this.savedChat.set(this.chats.savedFor(l.id));
         if (this.slug !== l.slug) {

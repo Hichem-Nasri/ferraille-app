@@ -368,6 +368,7 @@ export interface SellerProfile {
   rating: number | null;
   reviewsCount: number;
   fastResponder?: boolean;
+  salesViaFerraille?: number;
 }
 
 export interface CasseCard {
