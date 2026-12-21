@@ -89,6 +89,7 @@ public class DispatchService {
 
     static final int MIN_TARGETED = 8;
     static final int MAX_WHATSAPP_PER_DAY = 2;
+    static final String BUYER_TEMPLATE = "piece_trouvee";
 
     static final int MIN_LISTINGS_PARTICULIER = 3;
 
@@ -438,12 +439,51 @@ public class DispatchService {
                 select count(*) from whatsapp_messages
                 where wa_id = ? and direction = 'IN' and created_at > now() - interval '23 hours'""", Integer.class, to);
         if (open == null || open == 0) {
+            whatsAppBuyerTemplate(requestId, to, sellerName, piece);
             return;
         }
         String text = WhatsAppTexts.buyerMatch(sellerName, piece, price, publicUrl + followPath(requestId));
         if (whatsApp.sendText(to, text).sent()) {
             jdbc.update("insert into whatsapp_messages (wa_id, direction, body) values (?, 'OUT', ?)", to, text);
         }
+    }
+
+    /**
+     * Prévient l'acheteur hors de la fenêtre de 24 heures de WhatsApp avec le modèle validé {@link #BUYER_TEMPLATE},
+     * au plus une fois par demande et par jour.
+     */
+    private void whatsAppBuyerTemplate(Long requestId, String to, String sellerName, String piece) {
+        List<String> tokens = jdbc.queryForList("""
+                update part_requests set buyer_wa_at = now()
+                where id = ? and buyer_token is not null and (buyer_wa_at is null or buyer_wa_at < now() - interval '24 hours')
+                returning buyer_token""", String.class, requestId);
+        if (tokens.isEmpty()) {
+            return;
+        }
+        tn.ferraille.whatsapp.WhatsAppClient.Result result = whatsApp.sendTemplate(to, BUYER_TEMPLATE,
+                List.of(templateText(sellerName, 40), templateText(piece, 70)), tokens.get(0));
+        if (result.sent()) {
+            jdbc.update("insert into whatsapp_messages (wa_id, direction, body) values (?, 'OUT', ?)", to,
+                    "[" + BUYER_TEMPLATE + "] " + piece);
+        } else {
+            jdbc.update("update part_requests set buyer_wa_at = null where id = ?", requestId);
+            org.slf4j.LoggerFactory.getLogger(DispatchService.class).warn("ACHETEUR modèle demande {} : {}", requestId, result.error());
+        }
+    }
+
+    /**
+     * Prépare un texte pour une variable de modèle WhatsApp : une seule ligne, sans mise en forme, raccourci.
+     *
+     * @param text le texte d'origine
+     * @param max  la longueur maximale
+     * @return le texte nettoyé
+     */
+    static String templateText(String text, int max) {
+        String clean = text == null ? "" : text.replaceAll("[\\s*_~`]+", " ").trim();
+        if (clean.isEmpty()) {
+            return "…";
+        }
+        return clean.length() > max ? clean.substring(0, max - 1).trim() + "…" : clean;
     }
 
     /**
