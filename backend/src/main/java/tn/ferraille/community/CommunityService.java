@@ -204,7 +204,17 @@ public class CommunityService {
         return new SellerProfile(u.getId(), u.getDisplayName(), u.getSellerType(), u.isVerified(), u.getCity(),
                 u.getAddress(), u.getOpeningHours(), u.getBio(), u.getAvatarUrl(), u.getPhone(), u.getWhatsapp(),
                 u.getFacebookUrl(), u.getCreatedAt(), count, round(reviewRepository.averageRating(id)),
-                reviewRepository.countBySellerId(id), fastResponder(id));
+                reviewRepository.countBySellerId(id), fastResponder(id), salesViaFerraille(id));
+    }
+
+    private long salesViaFerraille(Long sellerId) {
+        Number n = (Number) em.createNativeQuery("""
+                select (select count(*) from listings where seller_id = ?1 and sold_via_ferraille)
+                     + (select count(*) from conversations where seller_id = ?1 and status = 'SOLD' and not is_test)
+                     + (select count(*) from contact_feedback where seller_id = ?1 and answer = 'BOUGHT')""")
+                .setParameter(1, sellerId)
+                .getSingleResult();
+        return n == null ? 0 : n.longValue();
     }
 
     private boolean fastResponder(Long sellerId) {

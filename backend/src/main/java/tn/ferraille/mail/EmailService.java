@@ -175,6 +175,98 @@ public class EmailService {
     }
 
     /**
+     * Envoie à chaque vendeur avec email et au moins une pièce en ligne le bilan de sa semaine : vues de ses
+     * pièces, contacts reçus et demandes de clients pour ses marques. Un seul bilan par vendeur tous les 6 jours.
+     *
+     * @return le nombre de vendeurs à qui le bilan est envoyé
+     */
+    public int sendWeeklyReports() {
+        if (!enabled) {
+            return 0;
+        }
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                with mine as (
+                    select u.id, coalesce(nullif(u.email, ''), u.notify_email) as mail, u.full_name
+                    from users u
+                    where u.role <> 'ADMIN' and not u.email_opt_out
+                      and exists (select 1 from listings l where l.seller_id = u.id and l.status = 'ACTIVE')
+                      and not exists (select 1 from email_log e where e.user_id = u.id and e.url = '/bilan-semaine'
+                                      and e.sent_at > now() - interval '6 days'))
+                select m.id, m.mail, m.full_name,
+                       (select count(*) from listings l where l.seller_id = m.id and l.status = 'ACTIVE') as pieces,
+                       (select count(*) from page_visits v
+                         where v.created_at > now() - interval '7 days' and v.path like '/piece/%'
+                           and split_part(v.path, '/', 3) in (select l.id::text from listings l where l.seller_id = m.id)) as views,
+                       (select count(*) from contact_events c join listings l on l.id = c.listing_id
+                         where l.seller_id = m.id and not c.is_test and c.created_at > now() - interval '7 days') as contacts,
+                       (select count(*) from part_requests r
+                         where r.created_at > now() - interval '7 days'
+                           and lower(r.make) in (select lower(f.make) from listing_fits f join listings l on l.id = f.listing_id
+                                                 where l.seller_id = m.id and l.status = 'ACTIVE')) as requests
+                from mine m""");
+        int sent = 0;
+        for (Map<String, Object> row : rows) {
+            String mail = (String) row.get("mail");
+            if (!EmailRules.deliverable(mail)) {
+                continue;
+            }
+            Long userId = ((Number) row.get("id")).longValue();
+            WeeklyReport report = new WeeklyReport(((Number) row.get("pieces")).intValue(), ((Number) row.get("views")).intValue(),
+                    ((Number) row.get("contacts")).intValue(), ((Number) row.get("requests")).intValue());
+            jdbc.update("insert into email_log (user_id, url) values (?, '/bilan-semaine')", userId);
+            String name = row.get("full_name") == null ? "" : String.valueOf(row.get("full_name")).trim().split(" ")[0];
+            String unsubscribe = unsubscribeLink(userId);
+            EmailContent.Email email = EmailContent.build(name, report.title(), report.body(), link("/mes-annonces"), unsubscribe);
+            String to = mail.trim();
+            queue.execute(() -> {
+                send(to, email, unsubscribe);
+                try {
+                    Thread.sleep(400);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            });
+            sent++;
+        }
+        return sent;
+    }
+
+    /**
+     * Chiffres de la semaine d'un vendeur et textes du bilan envoyé par email.
+     *
+     * @param pieces   pièces en ligne
+     * @param views    vues de ses pièces sur 7 jours
+     * @param contacts contacts reçus sur 7 jours
+     * @param requests demandes de clients pour ses marques sur 7 jours
+     */
+    public record WeeklyReport(int pieces, int views, int contacts, int requests) {
+
+        /**
+         * @return le sujet de l'email
+         */
+        public String title() {
+            return "📊 Ta semaine sur Ferraille : " + views + " vue" + (views > 1 ? "s" : "") + ", "
+                    + contacts + " contact" + (contacts > 1 ? "s" : "");
+        }
+
+        /**
+         * @return le texte de l'email
+         */
+        public String body() {
+            StringBuilder b = new StringBuilder();
+            b.append(pieces > 1 ? "Tes " + pieces + " pièces en ligne ont été vues " : "Ta pièce en ligne a été vue ")
+                    .append(views).append(" fois cette semaine");
+            b.append(contacts > 0 ? " et " + contacts + (contacts > 1 ? " clients t'ont contacté." : " client t'a contacté.") : ".");
+            if (requests > 0) {
+                b.append(" ").append(requests).append(requests > 1 ? " clients ont cherché" : " client a cherché")
+                        .append(" des pièces pour tes marques : chaque nouvelle pièce publiée a des chances de trouver preneur.");
+            }
+            b.append(" Publie tes autres pièces et partage-les sur ton statut WhatsApp pour recevoir plus de clients.");
+            return b.toString();
+        }
+    }
+
+    /**
      * Désinscrit un utilisateur des emails si la signature du lien est valide.
      *
      * @param userId    identifiant de l'utilisateur

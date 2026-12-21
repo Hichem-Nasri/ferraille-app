@@ -4,6 +4,7 @@ export interface GarageVehicle {
   make: string;
   model?: string;
   year?: number;
+  vin?: string;
 }
 
 const KEY = 'ferraille.garage';
