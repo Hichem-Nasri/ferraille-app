@@ -8,12 +8,13 @@ import { MetaPixelService } from './core/meta-pixel.service';
 import { FollowUpComponent } from './shared/follow-up.component';
 import { SITE_NAME, SeoService } from './core/seo.service';
 import { TopNavComponent } from './shared/top-nav.component';
+import { SiteFooterComponent } from './shared/site-footer.component';
 
 @Component({
   selector: 'fr-root',
   standalone: true,
-  imports: [RouterOutlet, TopNavComponent, FollowUpComponent],
-  template: `<div class="app-shell"><fr-top-nav /><router-outlet /><fr-follow-up /></div>`,
+  imports: [RouterOutlet, TopNavComponent, FollowUpComponent, SiteFooterComponent],
+  template: `<div class="app-shell"><fr-top-nav /><router-outlet /><fr-site-footer /><fr-follow-up /></div>`,
 })
 export class AppComponent {
   private readonly router = inject(Router);
