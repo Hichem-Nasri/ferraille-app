@@ -439,10 +439,15 @@ public class SeoService {
                         null, null, null, v.make(), v.model(), null, null, null, null, null, null)),
                 PageRequest.of(0, 48, org.springframework.data.domain.Sort.by("createdAt").descending())).getContent();
         String label = v.label();
+        List<PriceRanges.Range> ranges = PriceRanges.of(listings.stream()
+                .<Map.Entry<Category, java.math.BigDecimal>>map(l -> new java.util.AbstractMap.SimpleEntry<>(l.getCategory(), l.getPrice()))
+                .toList());
+        java.math.BigDecimal lowest = PriceRanges.lowest(ranges);
         String title = "Pièces " + label + " d'occasion en Tunisie | " + SITE_NAME;
         String description = truncate("Pièces détachées " + label + " d'occasion à vendre en Tunisie : " + listings.size()
-                + " annonce" + (listings.size() > 1 ? "s" : "") + " de casses et de particuliers (moteur, carrosserie, "
-                + "optique, électronique…). Contact direct sur WhatsApp.", 300);
+                + " annonce" + (listings.size() > 1 ? "s" : "") + " de casses et de particuliers"
+                + (lowest != null ? ", à partir de " + lowest.stripTrailingZeros().toPlainString() + " DT" : "")
+                + " (moteur, carrosserie, optique, électronique…). Contact direct sur WhatsApp.", 300);
         List<Map.Entry<String, String>> crumbs = new ArrayList<>();
         crumbs.add(Map.entry("Accueil", "/"));
         crumbs.add(Map.entry(v.make(), "/pieces-auto/" + v.makeSlug()));
@@ -452,6 +457,15 @@ public class SeoService {
         StringBuilder body = new StringBuilder(breadcrumbHtml(crumbs))
                 .append("<h1>Pièces ").append(esc(label)).append(" d'occasion en Tunisie</h1>")
                 .append(listings.isEmpty() ? "<p>Aucune pièce pour le moment.</p>" : listingList(listings));
+        if (!ranges.isEmpty()) {
+            body.append("<section><h2>Prix des pièces ").append(esc(label)).append(" d'occasion</h2><ul>");
+            for (PriceRanges.Range r : ranges) {
+                body.append("<li>").append(esc(r.category().label())).append(" ").append(esc(label)).append(" d'occasion : ")
+                        .append(PriceRanges.text(r)).append(" (").append(r.count()).append(" annonce")
+                        .append(r.count() > 1 ? "s" : "").append(")</li>");
+            }
+            body.append("</ul></section>");
+        }
         List<tn.ferraille.community.VehicleIndex.VehicleEntry> related = all.stream()
                 .filter(x -> x.makeSlug().equals(v.makeSlug()) && x.modelSlug() != null && !x.path().equals(v.path()))
                 .limit(30).toList();

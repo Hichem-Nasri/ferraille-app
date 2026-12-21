@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, Input, OnInit, computed, inject, si
 import { RouterLink } from '@angular/router';
 import { ApiService, errorMessage } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
+import { categoryMeta } from '../core/labels';
 import { ListingSummary, VehicleEntry } from '../core/models';
 import { SITE_NAME, SeoService } from '../core/seo.service';
 import { BottomNavComponent } from '../shared/bottom-nav.component';
@@ -52,6 +53,19 @@ import { ShareComponent } from '../shared/share.component';
           }
         }
 
+        @if (priceRanges().length) {
+          <section class="card card-pad stack gap8">
+            <h2 class="h3">Prix des pièces {{ label() }} d'occasion</h2>
+            @for (r of priceRanges(); track r.label) {
+              <div class="row between price-row">
+                <span>{{ r.label }} <span class="muted small">({{ r.count }})</span></span>
+                <span class="strong">{{ r.text }}</span>
+              </div>
+            }
+            <span class="muted small">Prix demandés par les vendeurs sur Ferraille, à négocier directement avec eux.</span>
+          </section>
+        }
+
         <section class="card card-pad stack helper">
           <span class="strong">Suivre les nouvelles pièces {{ label() }}</span>
           <button type="button" class="btn btn-ghost" (click)="alert(e)" [disabled]="alertBusy()">Créer une alerte {{ label() }}</button>
@@ -82,6 +96,8 @@ import { ShareComponent } from '../shared/share.component';
     .strong { font-weight: 700; }
     .ok { color: var(--green); font-weight: 600; }
     .gap8 { gap: 8px; }
+    .h3 { font-size: 17px; margin: 0; }
+    .price-row { gap: 8px; font-size: 14px; padding: 4px 0; border-bottom: 1px solid var(--line-soft); }
   `,
 })
 export class VehiclePage implements OnInit {
@@ -105,6 +121,23 @@ export class VehiclePage implements OnInit {
   private readonly page = signal(0);
   private readonly totalPages = signal(0);
   readonly hasMore = computed(() => this.page() + 1 < this.totalPages());
+  readonly priceRanges = computed(() => {
+    const groups = new Map<string, number[]>();
+    for (const l of this.listings()) {
+      if (l.price && Number(l.price) > 0) {
+        const list = groups.get(l.category) ?? [];
+        list.push(Number(l.price));
+        groups.set(l.category, list);
+      }
+    }
+    return [...groups.entries()]
+      .map(([c, prices]) => {
+        const min = Math.round(Math.min(...prices));
+        const max = Math.round(Math.max(...prices));
+        return { label: categoryMeta(c as ListingSummary['category']).label, count: prices.length, text: min === max ? `${min} DT` : `de ${min} à ${max} DT` };
+      })
+      .sort((a, b) => b.count - a.count);
+  });
   readonly label = computed(() => {
     const e = this.entry();
     return e ? (e.model ? `${e.make} ${e.model}` : e.make) : '';
