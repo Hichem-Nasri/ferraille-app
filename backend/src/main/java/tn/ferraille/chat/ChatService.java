@@ -147,7 +147,8 @@ public class ChatService {
         if (!test) {
             push.notifyUser(sellerId, "💬 Un client t'écrit", name + " : « " + preview(body) + " » (" + title + ")",
                     "/discussion/" + id + "?k=" + sellerToken);
-            sellerNotifier.notify(sellerId, title, "/discussion/" + id + "?k=" + sellerToken);
+            sellerNotifier.notify(sellerId, tn.ferraille.whatsapp.SellerNotifier.FROM_BUYER, title, body,
+                    "/discussion/" + id + "?k=" + sellerToken);
             push.notifyAdmins("💬 Nouvelle discussion", name + " → « " + title + " » : " + preview(body),
                     "/admin?tab=discussions");
         }
@@ -227,11 +228,19 @@ public class ChatService {
         if (BUYER.equals(author)) {
             push.notifyUser(((Number) row.get("seller_id")).longValue(), "💬 " + row.get("buyer_name"),
                     preview(body) + " (" + title + ")", "/discussion/" + id + "?k=" + row.get("seller_token"));
-            sellerNotifier.notify(((Number) row.get("seller_id")).longValue(), title,
-                    "/discussion/" + id + "?k=" + row.get("seller_token"));
-        } else if (row.get("buyer_id") != null) {
-            push.notifyUser(((Number) row.get("buyer_id")).longValue(), "💬 Réponse du vendeur",
-                    preview(body) + " (" + title + ")", "/discussion/" + id + "?k=" + row.get("buyer_token"));
+            sellerNotifier.notify(((Number) row.get("seller_id")).longValue(), tn.ferraille.whatsapp.SellerNotifier.FROM_BUYER,
+                    title, body, "/discussion/" + id + "?k=" + row.get("seller_token"));
+        } else {
+            String buyerUrl = "/discussion/" + id + "?k=" + row.get("buyer_token");
+            if (row.get("buyer_id") != null) {
+                push.notifyUser(((Number) row.get("buyer_id")).longValue(), "💬 Réponse du vendeur",
+                        preview(body) + " (" + title + ")", buyerUrl);
+            }
+            if (!SELLER.equals(author)) {
+                return;
+            }
+            sellerNotifier.notifyPhone((String) row.get("buyer_phone"), tn.ferraille.whatsapp.SellerNotifier.FROM_SELLER,
+                    title, body, buyerUrl);
         }
     }
 

@@ -28,6 +28,17 @@ class SellerNotifierTest {
     }
 
     @Test
+    void leMessageRecuTientSurUneLigne() {
+        // Étant donné un message sur plusieurs lignes et un message très long
+        String long200 = "Salam ".repeat(40);
+        // Quand on prépare l'extrait pour WhatsApp
+        // Alors il tient sur une ligne et ne dépasse pas 120 caractères
+        assertThat(SellerNotifier.excerpt("Mazel disponible ?\nAkher prix ?")).isEqualTo("Mazel disponible ? Akher prix ?");
+        assertThat(SellerNotifier.excerpt("  ")).isEqualTo("…");
+        assertThat(SellerNotifier.excerpt(long200)).hasSizeLessThanOrEqualTo(120).endsWith("…");
+    }
+
+    @Test
     void lesCodesSontCourtsEtUniques() {
         // Étant donné deux codes générés
         // Quand on les compare
