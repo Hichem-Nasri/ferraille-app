@@ -1,3 +1,4 @@
+import { QuickRequestComponent } from '../shared/quick-request.component';
 import { ChangeDetectionStrategy, Component, Input, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -17,7 +18,7 @@ import { ShareComponent } from '../shared/share.component';
 @Component({
   selector: 'fr-seller-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe, TranslatePipe, IconComponent, ListingCardComponent, BottomNavComponent, ShareComponent],
+  imports: [FormsModule, RouterLink, DatePipe, TranslatePipe, IconComponent, ListingCardComponent, BottomNavComponent, ShareComponent, QuickRequestComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page wide">
@@ -34,6 +35,7 @@ import { ShareComponent } from '../shared/share.component';
               <span class="row tags">
                 @if (s.verified) { <span class="badge ok">✓ {{ 'Casse vérifiée' | t }}</span> }
                 @if (s.fastResponder) { <span class="badge ok">⚡ {{ 'Répond vite' | t }}</span> }
+                @if (s.salesViaFerraille) { <span class="badge ok">🤝 {{ s.salesViaFerraille }} vente{{ s.salesViaFerraille > 1 ? 's' : '' }} via Ferraille</span> }
                 @if (s.rating) { <span class="badge">★ {{ s.rating }} · {{ s.reviewsCount }} {{ 'avis' | t }}</span> }
               </span>
             </div>
@@ -77,6 +79,10 @@ import { ShareComponent } from '../shared/share.component';
             }
           }
         </section>
+        @if (!isOwnPage()) {
+          <fr-quick-request headline="Tu ne trouves pas ta pièce ici ? Demande-la à toutes les casses"
+                            subtitle="Une seule demande, les casses qui l'ont te répondent. Gratuit, sans compte." />
+        }
 
         <section class="stack gap">
           <h2 class="section-title">{{ 'Avis des clients' | t }}</h2>
@@ -166,6 +172,7 @@ export class SellerPage implements OnInit {
   readonly hasMore = computed(() => this.page() + 1 < this.totalPages());
   readonly isAdmin = computed(() => this.auth.user()?.role === 'ADMIN');
   readonly canReview = computed(() => this.auth.isLoggedIn() && this.auth.user()?.id !== this.seller()?.id);
+  readonly isOwnPage = computed(() => this.auth.user()?.id === this.seller()?.id);
   readonly path = computed(() => {
     const s = this.seller();
     return s ? `/casse/${s.id}/${slugify(s.displayName)}` : '/casses';

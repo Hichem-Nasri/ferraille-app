@@ -34,6 +34,8 @@ export const routes: Routes = [
   { path: 'commandes', redirectTo: 'mes-annonces' },
   { path: 'profil', data: { title: 'Mon profil', noindex: true }, canActivate: [authGuard], loadComponent: () => import('./pages/profile.page').then((m) => m.ProfilePage) },
   { path: 'admin', data: { title: 'Administration', noindex: true }, canActivate: [authGuard], loadComponent: () => import('./pages/admin.page').then((m) => m.AdminPage) },
+  { path: 'aide', data: { title: "Centre d'aide" }, loadComponent: () => import('./pages/help.page').then((m) => m.HelpPage) },
+  { path: 'conditions', data: { title: "Conditions d'utilisation" }, loadComponent: () => import('./pages/legal.page').then((m) => m.TermsPage) },
   { path: 'confidentialite', data: { title: 'Politique de confidentialité' }, loadComponent: () => import('./pages/legal.page').then((m) => m.PrivacyPage) },
   { path: 'suppression-donnees', data: { title: 'Suppression de tes données' }, loadComponent: () => import('./pages/legal.page').then((m) => m.DataDeletionPage) },
   { path: '**', redirectTo: '' },

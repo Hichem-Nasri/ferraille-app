@@ -297,6 +297,16 @@ export interface PartRequest {
   followToken?: string | null;
 }
 
+export interface MatchedListing {
+  id: number;
+  title: string;
+  slug: string;
+  price: number | null;
+  city?: string | null;
+  photo?: string | null;
+  strong: boolean;
+}
+
 export interface MyRequest {
   id: number;
   make: string;
@@ -310,6 +320,7 @@ export interface MyRequest {
   sent: number;
   answered: number;
   offers: RequestOffer[];
+  listings?: MatchedListing[];
 }
 
 export interface PartRequestCreate {
@@ -357,6 +368,7 @@ export interface SellerProfile {
   rating: number | null;
   reviewsCount: number;
   fastResponder?: boolean;
+  salesViaFerraille?: number;
 }
 
 export interface CasseCard {

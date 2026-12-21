@@ -1,7 +1,9 @@
+import { QuickRequestComponent } from '../shared/quick-request.component';
 import { ChangeDetectionStrategy, Component, Input, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiService, errorMessage } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
+import { categoryMeta } from '../core/labels';
 import { ListingSummary, VehicleEntry } from '../core/models';
 import { SITE_NAME, SeoService } from '../core/seo.service';
 import { BottomNavComponent } from '../shared/bottom-nav.component';
@@ -11,7 +13,7 @@ import { ShareComponent } from '../shared/share.component';
 @Component({
   selector: 'fr-vehicle-page',
   standalone: true,
-  imports: [RouterLink, ListingCardComponent, BottomNavComponent, ShareComponent],
+  imports: [RouterLink, ListingCardComponent, BottomNavComponent, ShareComponent, QuickRequestComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page wide">
@@ -36,6 +38,10 @@ import { ShareComponent } from '../shared/share.component';
           </div>
         }
 
+        <fr-quick-request [presetMake]="e.make" [presetModel]="e.model ?? null"
+                          [headline]="'Tu cherches une pièce pour ta ' + label() + ' ?'"
+                          subtitle="Demande-la aux casses : ceux qui l'ont te répondent, et on te prévient dès qu'elle est publiée. Gratuit." />
+
         @if (listings().length === 0 && !loading()) {
           <div class="empty card">Aucune pièce en ligne pour le moment.</div>
         } @else {
@@ -47,13 +53,22 @@ import { ShareComponent } from '../shared/share.component';
           }
         }
 
+        @if (priceRanges().length) {
+          <section class="card card-pad stack gap8">
+            <h2 class="h3">Prix des pièces {{ label() }} d'occasion</h2>
+            @for (r of priceRanges(); track r.label) {
+              <div class="row between price-row">
+                <span>{{ r.label }} <span class="muted small">({{ r.count }})</span></span>
+                <span class="strong">{{ r.text }}</span>
+              </div>
+            }
+            <span class="muted small">Prix demandés par les vendeurs sur Ferraille, à négocier directement avec eux.</span>
+          </section>
+        }
+
         <section class="card card-pad stack helper">
-          <span class="strong">Tu ne trouves pas la pièce pour ta {{ label() }} ?</span>
-          <span class="muted small">Publie une demande : les vendeurs qui ont des pièces {{ e.make }} la voient et te contactent sur WhatsApp.</span>
-          <div class="row actions">
-            <a class="btn btn-primary" routerLink="/demandes">Publier une demande</a>
-            <button type="button" class="btn btn-ghost" (click)="alert(e)" [disabled]="alertBusy()">Créer une alerte {{ label() }}</button>
-          </div>
+          <span class="strong">Suivre les nouvelles pièces {{ label() }}</span>
+          <button type="button" class="btn btn-ghost" (click)="alert(e)" [disabled]="alertBusy()">Créer une alerte {{ label() }}</button>
           @if (alertMessage()) { <span class="small ok">{{ alertMessage() }}</span> }
         </section>
 
@@ -81,6 +96,8 @@ import { ShareComponent } from '../shared/share.component';
     .strong { font-weight: 700; }
     .ok { color: var(--green); font-weight: 600; }
     .gap8 { gap: 8px; }
+    .h3 { font-size: 17px; margin: 0; }
+    .price-row { gap: 8px; font-size: 14px; padding: 4px 0; border-bottom: 1px solid var(--line-soft); }
   `,
 })
 export class VehiclePage implements OnInit {
@@ -104,6 +121,23 @@ export class VehiclePage implements OnInit {
   private readonly page = signal(0);
   private readonly totalPages = signal(0);
   readonly hasMore = computed(() => this.page() + 1 < this.totalPages());
+  readonly priceRanges = computed(() => {
+    const groups = new Map<string, number[]>();
+    for (const l of this.listings()) {
+      if (l.price && Number(l.price) > 0) {
+        const list = groups.get(l.category) ?? [];
+        list.push(Number(l.price));
+        groups.set(l.category, list);
+      }
+    }
+    return [...groups.entries()]
+      .map(([c, prices]) => {
+        const min = Math.round(Math.min(...prices));
+        const max = Math.round(Math.max(...prices));
+        return { label: categoryMeta(c as ListingSummary['category']).label, count: prices.length, text: min === max ? `${min} DT` : `de ${min} à ${max} DT` };
+      })
+      .sort((a, b) => b.count - a.count);
+  });
   readonly label = computed(() => {
     const e = this.entry();
     return e ? (e.model ? `${e.make} ${e.model}` : e.make) : '';

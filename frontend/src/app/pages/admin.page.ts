@@ -516,12 +516,15 @@ interface PendingMatch {
         @case ('envois') {
           @if (sent(); as e) {
             <div class="stats">
-              <div class="card stat"><span class="value">{{ e.totals['notifications'] }}</span><span class="muted small">Messages site (24 h)</span></div>
-              <div class="card stat"><span class="value">{{ e.totals['lus'] }}</span><span class="muted small">Lus</span></div>
+              <div class="card stat" [class.alert]="e.totals['sans_reponse'] > 0"><span class="value">{{ e.totals['sans_reponse'] }}</span><span class="muted small">Messages d'acheteurs sans réponse (14 j)</span></div>
+              <div class="card stat"><span class="value">{{ e.totals['whatsapp'] }}</span><span class="muted small">Messages transférés sur WhatsApp (24 h)</span></div>
+              <div class="card stat"><span class="value">{{ e.totals['notifications'] }}</span><span class="muted small">Notifications du site (24 h)</span></div>
+              <div class="card stat"><span class="value">{{ e.totals['lus'] }}</span><span class="muted small">Notifications lues</span></div>
               <div class="card stat"><span class="value">{{ e.totals['emails'] }}</span><span class="muted small">Emails (24 h)</span></div>
               <div class="card stat"><span class="value">{{ e.totals['desinscrits'] }}</span><span class="muted small">Désinscrits</span></div>
             </div>
-            <h2 class="section-title">📬 Messages dans la boîte du site</h2>
+            <h2 class="section-title">🔔 Notifications du site</h2>
+            <span class="muted small">Avis automatiques (nouvelle demande, suivi d'achat…), envoyés aussi par e-mail et sur le téléphone. Ce ne sont pas des messages d'acheteurs.</span>
             <div class="stack sent-list">
               @for (n of e.notifications; track n.id) {
                 <div class="card card-pad stack sent">
@@ -762,6 +765,7 @@ interface PendingMatch {
     .chat-line.wait { border-left: 4px solid #f1a90a; }
     .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
     .stat { padding: 14px; display: flex; flex-direction: column; gap: 2px; border-radius: 16px; }
+    .stat.alert { background: #fdecea; }
     .value { font-family: var(--display); font-size: 28px; font-weight: 700; }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }

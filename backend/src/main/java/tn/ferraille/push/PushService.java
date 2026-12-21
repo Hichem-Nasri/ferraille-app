@@ -122,6 +122,15 @@ public class PushService {
         if (withEmail) {
             email.notifyUser(userId, title, body, url);
         }
+        notifyDevices(userId, title, body, url);
+    }
+
+    /**
+     * Envoie une notification seulement aux appareils de l'utilisateur, sans la garder dans sa boîte du site ni
+     * l'envoyer par email : pour les avis secondaires, regroupés ensuite dans le bilan de la semaine.
+     * Ne lève jamais d'exception.
+     */
+    public void notifyDevices(Long userId, String title, String body, String url) {
         try {
             List<String> endpoints = jdbc.queryForList(
                     "select endpoint from push_subscriptions where user_id = ?", String.class, userId);

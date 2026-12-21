@@ -1,3 +1,4 @@
+import { QuickRequestComponent } from '../shared/quick-request.component';
 import { ChangeDetectionStrategy, Component, Input, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -14,7 +15,7 @@ import { IconComponent } from '../shared/icon.component';
 @Component({
   selector: 'fr-casses-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslatePipe, IconComponent, BottomNavComponent],
+  imports: [FormsModule, RouterLink, TranslatePipe, IconComponent, BottomNavComponent, QuickRequestComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page wide">
@@ -29,6 +30,9 @@ import { IconComponent } from '../shared/icon.component';
           <a class="chip" [class.chip-dark]="city() === c" [routerLink]="['/casses', slug(c)]">{{ c }}</a>
         }
       </div>
+
+      <fr-quick-request headline="Demande ta pièce à toutes les casses d'un coup"
+                        subtitle="Une seule demande, les casses qui l'ont te répondent. Gratuit, sans compte." />
 
       @if (error()) { <div class="error">{{ error() }}</div> }
       @if (loading()) {

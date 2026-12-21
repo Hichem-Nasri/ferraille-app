@@ -226,10 +226,11 @@ public class ListingService {
                 throw ApiException.badRequest("Années de compatibilité invalides pour " + fit.make() + " " + fit.model());
             }
         }
-        TitlePrice.Result split = TitlePrice.split(r.title());
-        java.math.BigDecimal price = r.price() == null || r.price().compareTo(new java.math.BigDecimal("5")) < 0 ? split.price() : r.price();
+        TitlePrice.Result split = TitlePrice.split(ListingCleanup.withoutPhones(r.title()));
+        java.math.BigDecimal given = ListingCleanup.isPlaceholderPrice(r.price()) ? null : r.price();
+        java.math.BigDecimal price = given == null || given.compareTo(new java.math.BigDecimal("5")) < 0 ? split.price() : given;
         listing.setTitle(split.title());
-        listing.setDescription(r.description());
+        listing.setDescription(ListingCleanup.withoutPhones(r.description()));
         listing.setCategory(r.category());
         listing.setCondition(r.condition());
         listing.setPrice(price == null ? null : Money.of(price));
