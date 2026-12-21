@@ -199,6 +199,8 @@ public class EmailService {
                            and split_part(v.path, '/', 3) in (select l.id::text from listings l where l.seller_id = m.id)) as views,
                        (select count(*) from contact_events c join listings l on l.id = c.listing_id
                          where l.seller_id = m.id and not c.is_test and c.created_at > now() - interval '7 days') as contacts,
+                       (select count(*) from listing_favorites f join listings l on l.id = f.listing_id
+                         where l.seller_id = m.id and f.created_at > now() - interval '7 days') as favorites,
                        (select count(*) from part_requests r
                          where r.created_at > now() - interval '7 days'
                            and lower(r.make) in (select lower(f.make) from listing_fits f join listings l on l.id = f.listing_id
@@ -212,7 +214,8 @@ public class EmailService {
             }
             Long userId = ((Number) row.get("id")).longValue();
             WeeklyReport report = new WeeklyReport(((Number) row.get("pieces")).intValue(), ((Number) row.get("views")).intValue(),
-                    ((Number) row.get("contacts")).intValue(), ((Number) row.get("requests")).intValue());
+                    ((Number) row.get("contacts")).intValue(), ((Number) row.get("requests")).intValue(),
+                    ((Number) row.get("favorites")).intValue());
             jdbc.update("insert into email_log (user_id, url) values (?, '/bilan-semaine')", userId);
             String name = row.get("full_name") == null ? "" : String.valueOf(row.get("full_name")).trim().split(" ")[0];
             String unsubscribe = unsubscribeLink(userId);
@@ -237,9 +240,10 @@ public class EmailService {
      * @param pieces   pièces en ligne
      * @param views    vues de ses pièces sur 7 jours
      * @param contacts contacts reçus sur 7 jours
-     * @param requests demandes de clients pour ses marques sur 7 jours
+     * @param requests  demandes de clients pour ses marques sur 7 jours
+     * @param favorites ajouts de ses pièces aux favoris sur 7 jours
      */
-    public record WeeklyReport(int pieces, int views, int contacts, int requests) {
+    public record WeeklyReport(int pieces, int views, int contacts, int requests, int favorites) {
 
         /**
          * @return le sujet de l'email
@@ -257,6 +261,9 @@ public class EmailService {
             b.append(pieces > 1 ? "Tes " + pieces + " pièces en ligne ont été vues " : "Ta pièce en ligne a été vue ")
                     .append(views).append(" fois cette semaine");
             b.append(contacts > 0 ? " et " + contacts + (contacts > 1 ? " clients t'ont contacté." : " client t'a contacté.") : ".");
+            if (favorites > 0) {
+                b.append(" ❤️ ").append(favorites > 1 ? favorites + " personnes ont mis tes pièces en favori." : "Une personne a mis une de tes pièces en favori.");
+            }
             if (requests > 0) {
                 b.append(" ").append(requests).append(requests > 1 ? " clients ont cherché" : " client a cherché")
                         .append(" des pièces pour tes marques : chaque nouvelle pièce publiée a des chances de trouver preneur.");

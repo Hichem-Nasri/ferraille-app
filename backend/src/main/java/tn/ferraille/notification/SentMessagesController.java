@@ -114,7 +114,10 @@ public class SentMessagesController {
                 select (select count(*) from user_notifications where created_at > now() - interval '24 hours') as notifications,
                        (select count(*) from user_notifications where created_at > now() - interval '24 hours' and read_at is not null) as lus,
                        (select count(*) from email_log where sent_at > now() - interval '24 hours') as emails,
-                       (select count(*) from users where email_opt_out) as desinscrits""")
+                       (select count(*) from users where email_opt_out) as desinscrits,
+                       (select count(*) from conversations c where not c.is_test and c.status = 'OPEN' and c.last_author = 'BUYER'
+                          and c.last_message_at > now() - interval '14 days') as sans_reponse,
+                       (select count(*) from seller_notifications where wa_sent_at > now() - interval '24 hours') as whatsapp""")
                 .entrySet().stream().collect(java.util.stream.Collectors.toMap(Map.Entry::getKey,
                         e -> ((Number) e.getValue()).longValue()));
         return new SentMessages(notifications, emails, totals);

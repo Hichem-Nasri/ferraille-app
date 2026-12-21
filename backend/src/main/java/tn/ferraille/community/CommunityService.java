@@ -209,9 +209,9 @@ public class CommunityService {
 
     private long salesViaFerraille(Long sellerId) {
         Number n = (Number) em.createNativeQuery("""
-                select (select count(*) from listings where seller_id = ?1 and sold_via_ferraille)
-                     + (select count(*) from conversations where seller_id = ?1 and status = 'SOLD' and not is_test)
-                     + (select count(*) from contact_feedback where seller_id = ?1 and answer = 'BOUGHT')""")
+                select count(distinct l.id) from listings l
+                where l.seller_id = ?1 and (l.sold_via_ferraille
+                    or exists (select 1 from conversations c where c.listing_id = l.id and c.status = 'SOLD' and c.sold_by in ('SELLER', 'BOTH') and not c.is_test))""")
                 .setParameter(1, sellerId)
                 .getSingleResult();
         return n == null ? 0 : n.longValue();
