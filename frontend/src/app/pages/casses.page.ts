@@ -121,7 +121,9 @@ export class CassesPage implements OnInit {
     this.heading.set(city ? `Casses auto à ${city}` : 'Casses auto en Tunisie');
     this.seo.set({
       title: city ? `Casse auto ${city} : pièces d'occasion | ${SITE_NAME}` : `Casse auto Tunisie : pièces d'occasion pas cher | ${SITE_NAME}`,
-      description: `Casse auto ${city ? 'à ' + city : 'en Tunisie'} : moteurs, boîtes de vitesses, phares et carrosserie d'occasion. Contact direct sur WhatsApp, gratuit et sans commission.`,
+      description: city
+        ? `Casses auto à ${city} et pièces d'occasion disponibles près de chez toi. Moteurs, boîtes de vitesses, phares, carrosserie. Appelle la casse directement sur WhatsApp, sans commission.`
+        : `Trouve une casse auto près de chez toi : Tunis, Sfax, Sousse, Bizerte… Moteurs, boîtes de vitesses, phares, carrosserie. Appelle la casse directement sur WhatsApp, sans commission.`,
       path: city ? `/casses/${slugify(city)}` : '/casses',
     });
     this.loading.set(true);
