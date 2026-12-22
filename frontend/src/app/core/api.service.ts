@@ -371,6 +371,10 @@ export class ApiService {
     return this.keepalivePost(`/api/ma-demande/${encodeURIComponent(token)}/contact/${sellerId}?channel=${channel}`);
   }
 
+  reviewFromMyRequest(token: string, sellerId: number, rating: number, comment: string): Observable<{ saved: boolean }> {
+    return this.http.post<{ saved: boolean }>(`/api/ma-demande/${encodeURIComponent(token)}/avis/${sellerId}`, { rating, comment });
+  }
+
   closeMyRequest(token: string): Observable<{ closed: boolean }> {
     return this.http.post<{ closed: boolean }>(`/api/ma-demande/${encodeURIComponent(token)}/fermer`, {});
   }

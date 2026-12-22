@@ -129,6 +129,40 @@ public class BuyerFollow {
         return id != null && jdbc.update("update part_requests set status = 'CLOSED' where id = ? and status = 'OPEN'", id) > 0;
     }
 
+    /**
+     * Enregistre l'avis de l'acheteur sur un vendeur qui a répondu avoir sa pièce. L'acheteur n'a pas besoin de compte :
+     * son lien personnel prouve qu'il a fait la demande, et seul un vendeur qui a répondu « je l'ai » peut être noté.
+     *
+     * @param token    le jeton de suivi
+     * @param sellerId le vendeur noté
+     * @param rating   la note, de 1 à 5
+     * @param comment  le commentaire, éventuellement vide
+     * @return vrai si l'avis a été enregistré
+     */
+    @Transactional
+    public boolean review(String token, Long sellerId, int rating, String comment) {
+        Long id = requestId(token);
+        if (id == null || rating < 1 || rating > 5) {
+            return false;
+        }
+        Long buyerId = jdbc.queryForObject("select user_id from part_requests where id = ?", Long.class, id);
+        Integer answered = jdbc.queryForObject("""
+                select count(*) from request_dispatches where request_id = ? and seller_id = ? and answer = 'YES'""",
+                Integer.class, id, sellerId);
+        if (buyerId == null || buyerId.equals(sellerId) || answered == null || answered == 0) {
+            return false;
+        }
+        String text = comment == null || comment.isBlank() ? null : comment.trim();
+        if (text != null && text.length() > 500) {
+            text = text.substring(0, 500);
+        }
+        jdbc.update("""
+                insert into reviews (seller_id, author_id, rating, comment) values (?, ?, ?, ?)
+                on conflict (seller_id, author_id) do update set rating = excluded.rating, comment = excluded.comment""",
+                sellerId, buyerId, rating, text);
+        return true;
+    }
+
     private Long requestId(String token) {
         if (!validToken(token)) {
             return null;
