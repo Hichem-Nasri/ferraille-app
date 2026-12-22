@@ -40,7 +40,8 @@ jobs:
             كلّمو مباشرة على الواتساب: https://wa.me/$SNUM
             فريق Ferraille"
             TEXT=$(printf '%s' "$TEXT" | sed 's/^ *//')
-            BODY=$(jq -n --arg to "$BUYER" --arg t "$TEXT" '{messaging_product:"whatsapp",to:$to,type:"text",text:{body:$t,preview_url:false}}')
+            ESC=$(printf '%s' "$TEXT" | sed 's/\\/\\\\/g; s/"/\\"/g' | awk 'NR>1{printf "\\n"} {printf "%s",$0}')
+            BODY="{\"messaging_product\":\"whatsapp\",\"to\":\"$BUYER\",\"type\":\"text\",\"text\":{\"body\":\"$ESC\",\"preview_url\":false}}"
             CODE=$(curl -s -o /tmp/wa.json -w '%{http_code}' -X POST "https://graph.facebook.com/v21.0/$WHATSAPP_PHONE_ID/messages" -H "Authorization: Bearer $WHATSAPP_TOKEN" -H "Content-Type: application/json" -d "$BODY")
             echo "res envoi: $CODE"
             if [ "$CODE" = "200" ]; then
