@@ -1,0 +1,52 @@
+name: WhatsApp - envoyer le vendeur à l'acheteur
+
+on:
+  workflow_dispatch:
+    inputs:
+      request_id:
+        description: "Numéro de la demande"
+        required: true
+
+jobs:
+  envoyer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Envoyer le nom et le lien WhatsApp du vendeur
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          REQ: ${{ github.event.inputs.request_id }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: REQ
+          script: |
+            cd /opt/ferraille
+            set -a; . ./.env; set +a
+            REQ=$(echo "$REQ" | tr -cd '0-9')
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -t -c "$1" | tr -d '\r'; }
+            BUYER=$(Q "select regexp_replace(coalesce(nullif(u.whatsapp,''),u.phone),'[^0-9]','','g') from part_requests r join users u on u.id=r.user_id where r.id=$REQ")
+            case "$BUYER" in 216*) ;; ????????) BUYER="216$BUYER" ;; esac
+            ROW=$(Q "select coalesce(nullif(s.shop_name,''),s.full_name) || '|' || coalesce(s.city,'') || '|' || regexp_replace(coalesce(nullif(s.whatsapp,''),s.phone),'[^0-9]','','g') || '|' || r.make || ' ' || r.model || ' · ' || r.description from request_dispatches d join users s on s.id=d.seller_id join part_requests r on r.id=d.request_id where d.request_id=$REQ and d.answer='YES' order by d.answered_at limit 1")
+            NAME=$(echo "$ROW" | cut -d'|' -f1); CITY=$(echo "$ROW" | cut -d'|' -f2); SNUM=$(echo "$ROW" | cut -d'|' -f3); PIECE=$(echo "$ROW" | cut -d'|' -f4)
+            case "$SNUM" in 216*) ;; ????????) SNUM="216$SNUM" ;; esac
+            OPEN=$(Q "select count(*) from whatsapp_messages where wa_id='$BUYER' and direction='IN' and created_at > now() - interval '23 hours'")
+            echo "res acheteur trouve: $([ -n "$BUYER" ] && echo oui || echo non) vendeur trouve: $([ -n "$SNUM" ] && echo oui || echo non) fenetre ouverte: $OPEN vendeur: $NAME ville: $CITY piece: $PIECE"
+            if [ -z "$BUYER" ] || [ -z "$SNUM" ] || [ "$OPEN" = "0" ]; then echo "res rien envoye"; exit 0; fi
+            WHERE=""; [ -n "$CITY" ] && WHERE=" في $CITY"
+            TEXT="وعليكم السلام 👋 القطعة ($PIECE) عند $NAME$WHERE.
+            كلّمو مباشرة على الواتساب: https://wa.me/$SNUM
+            فريق Ferraille"
+            TEXT=$(printf '%s' "$TEXT" | sed 's/^ *//')
+            BODY=$(jq -n --arg to "$BUYER" --arg t "$TEXT" '{messaging_product:"whatsapp",to:$to,type:"text",text:{body:$t,preview_url:false}}')
+            CODE=$(curl -s -o /tmp/wa.json -w '%{http_code}' -X POST "https://graph.facebook.com/v21.0/$WHATSAPP_PHONE_ID/messages" -H "Authorization: Bearer $WHATSAPP_TOKEN" -H "Content-Type: application/json" -d "$BODY")
+            echo "res envoi: $CODE"
+            if [ "$CODE" = "200" ]; then
+              docker compose exec -T db psql -U ferraille -d ferraille -v t="$TEXT" -v w="$BUYER" -q -c "insert into whatsapp_messages (wa_id, direction, body) values (:'w', 'OUT', :'t');"
+              echo "res enregistre"
+            else
+              jq -r '.error.message // empty' /tmp/wa.json | sed 's/^/res erreur: /'
+            fi
+            rm -f /tmp/wa.json
