@@ -63,6 +63,24 @@ import { IconComponent } from '../shared/icon.component';
                       <a class="btn btn-ghost grow" [href]="callLink(o)" (click)="contacted(o, 'appel')">📞 Appeler</a>
                     }
                   </div>
+                  <div class="stack gap8 rate">
+                    @if (reviewed()[o.sellerId]) {
+                      <span class="small strong rtl">🙏 يعطيك الصحة على التقييم !</span>
+                    } @else {
+                      <span class="small strong rtl">⭐ كلّمت البيّاع ؟ قيّمو باش تعاون الحرفاء الأخرين</span>
+                      <div class="row gap8 stars">
+                        @for (n of [1, 2, 3, 4, 5]; track n) {
+                          <button type="button" class="star" [class.on]="(ratings()[o.sellerId] || 0) >= n"
+                                  [attr.aria-label]="n + ' étoile(s)'" (click)="setRating(o.sellerId, n)">★</button>
+                        }
+                      </div>
+                      @if (ratings()[o.sellerId]) {
+                        <input class="input" maxlength="500" placeholder="Un mot sur le vendeur (facultatif)"
+                               [value]="comments()[o.sellerId] || ''" (input)="setComment(o.sellerId, $any($event.target).value)">
+                        <button type="button" class="btn btn-primary" [disabled]="sending()" (click)="sendReview(o.sellerId)">Envoyer mon avis</button>
+                      }
+                    }
+                  </div>
                 </div>
               }
             </div>
@@ -123,6 +141,9 @@ import { IconComponent } from '../shared/icon.component';
     .actions .grow { flex: 1; text-align: center; }
     .wa { background: #25a35a; color: #fff; border: none; font-weight: 800; }
     .wait { background: #fffbe8; }
+    .rate { border-top: 1px solid var(--line-soft); padding-top: 10px; }
+    .star { background: none; border: none; font-size: 30px; line-height: 1; color: #d6d6d6; cursor: pointer; padding: 0 2px; }
+    .star.on { color: #f5b301; }
     .center { text-align: center; }
   `],
 })
@@ -136,6 +157,10 @@ export class MyRequestPage implements OnInit, OnDestroy {
   readonly error = signal(false);
   readonly closing = signal(false);
   readonly copied = signal(false);
+  readonly ratings = signal<Record<number, number>>({});
+  readonly comments = signal<Record<number, string>>({});
+  readonly reviewed = signal<Record<number, boolean>>({});
+  readonly sending = signal(false);
   private timer?: ReturnType<typeof setInterval>;
 
   ngOnInit(): void {
@@ -162,6 +187,29 @@ export class MyRequestPage implements OnInit, OnDestroy {
   contacted(o: RequestOffer, channel: 'whatsapp' | 'appel'): void {
     this.api.myRequestContact(this.token, o.sellerId, channel).subscribe({ error: () => undefined });
     this.pixel.contact(channel);
+  }
+
+  setRating(sellerId: number, n: number): void {
+    this.ratings.update((r) => ({ ...r, [sellerId]: n }));
+  }
+
+  setComment(sellerId: number, text: string): void {
+    this.comments.update((c) => ({ ...c, [sellerId]: text }));
+  }
+
+  sendReview(sellerId: number): void {
+    const rating = this.ratings()[sellerId];
+    if (!rating) {
+      return;
+    }
+    this.sending.set(true);
+    this.api.reviewFromMyRequest(this.token, sellerId, rating, this.comments()[sellerId] || '').subscribe({
+      next: () => {
+        this.reviewed.update((r) => ({ ...r, [sellerId]: true }));
+        this.sending.set(false);
+      },
+      error: () => this.sending.set(false),
+    });
   }
 
   copy(): void {

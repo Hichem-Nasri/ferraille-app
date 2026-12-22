@@ -30,6 +30,14 @@ public class BuyerFollowController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/api/ma-demande/{token}/avis/{sellerId}")
+    public ResponseEntity<Map<String, Boolean>> review(@PathVariable String token, @PathVariable Long sellerId,
+                                                       @jakarta.validation.Valid @org.springframework.web.bind.annotation.RequestBody
+                                                       tn.ferraille.community.CommunityDtos.ReviewCreate body) {
+        boolean saved = follow.review(token, sellerId, body.rating(), body.comment());
+        return saved ? ResponseEntity.ok(Map.of("saved", true)) : ResponseEntity.badRequest().body(Map.of("saved", false));
+    }
+
     @PostMapping("/api/ma-demande/{token}/fermer")
     public ResponseEntity<Map<String, Boolean>> close(@PathVariable String token) {
         return ResponseEntity.ok(Map.of("closed", follow.close(token)));
