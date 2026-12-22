@@ -421,6 +421,36 @@ public class DispatchService {
         }
     }
 
+    /**
+     * Au démarrage, prévient sur WhatsApp les acheteurs dont la demande a reçu un « je l'ai » ces trois derniers jours
+     * sans qu'ils aient reçu le message « pièce trouvée ». Un seul envoi par demande : la date d'envoi est enregistrée.
+     */
+    @org.springframework.context.event.EventListener(org.springframework.boot.context.event.ApplicationReadyEvent.class)
+    public void catchUpFoundParts() {
+        try {
+            List<Map<String, Object>> rows = jdbc.queryForList("""
+                    select distinct on (r.id) r.id as request_id, r.make, r.model, r.description, d.price,
+                           coalesce(nullif(u.shop_name, ''), u.full_name) as seller_name,
+                           coalesce(nullif(u.whatsapp, ''), u.phone) as seller_number
+                    from part_requests r
+                    join request_dispatches d on d.request_id = r.id and d.answer = 'YES'
+                    join users u on u.id = d.seller_id
+                    where d.answered_at > now() - interval '3 days' and r.buyer_wa_at is null and r.buyer_token is not null
+                    order by r.id, d.answered_at""");
+            for (Map<String, Object> row : rows) {
+                String piece = (row.get("make") + " " + row.get("model")).trim() + " · "
+                        + String.valueOf(row.get("description")).replaceAll("\\s+", " ").trim();
+                String name = (String) row.get("seller_name");
+                String who = name == null || name.isBlank() ? "Un vendeur" : name.trim();
+                whatsAppBuyer(((Number) row.get("request_id")).longValue(), who, piece,
+                        (BigDecimal) row.get("price"), (String) row.get("seller_number"));
+            }
+            org.slf4j.LoggerFactory.getLogger(DispatchService.class).info("RATTRAPAGE pièce trouvée : {} demande(s)", rows.size());
+        } catch (RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger(DispatchService.class).warn("RATTRAPAGE pièce trouvée impossible : {}", e.getMessage());
+        }
+    }
+
     private String followPath(Long requestId) {
         List<String> tokens = jdbc.queryForList(
                 "select buyer_token from part_requests where id = ? and buyer_token is not null", String.class, requestId);
