@@ -47,6 +47,6 @@ jobs:
               docker compose exec -T db psql -U ferraille -d ferraille -v t="$TEXT" -v w="$BUYER" -q -c "insert into whatsapp_messages (wa_id, direction, body) values (:'w', 'OUT', :'t');"
               echo "res enregistre"
             else
-              jq -r '.error.message // empty' /tmp/wa.json | sed 's/^/res erreur: /'
+              echo "res erreur: $(grep -o '"message":"[^"]*"' /tmp/wa.json | head -1) jq=$(command -v jq >/dev/null && echo oui || echo non) phone=$([ -n "$WHATSAPP_PHONE_ID" ] && echo oui || echo non)"
             fi
             rm -f /tmp/wa.json
