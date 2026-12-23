@@ -288,6 +288,87 @@ public class EmailService {
         return true;
     }
 
+    /**
+     * Envoie l'email de bienvenue à un nouvel inscrit, après la validation de la transaction en cours. Ne lève jamais
+     * d'exception.
+     *
+     * @param userId le nouvel inscrit
+     */
+    public void sendWelcome(Long userId) {
+        if (!enabled || userId == null) {
+            return;
+        }
+        try {
+            List<Map<String, Object>> rows = jdbc.queryForList(
+                    "select coalesce(nullif(email, ''), notify_email) as mail, full_name, role, email_opt_out from users where id = ?", userId);
+            if (rows.isEmpty()) {
+                return;
+            }
+            Map<String, Object> user = rows.get(0);
+            String mail = (String) user.get("mail");
+            if ("ADMIN".equals(user.get("role")) || Boolean.TRUE.equals(user.get("email_opt_out")) || !EmailRules.deliverable(mail)) {
+                return;
+            }
+            jdbc.update("insert into email_log (user_id, url) values (?, '/bienvenue')", userId);
+            String unsubscribe = unsubscribeLink(userId);
+            EmailContent.Email email = EmailContent.welcome(firstName(user.get("full_name")), link("/publier"), link("/profil"),
+                    link("/demandes"), unsubscribe);
+            String to = mail.trim();
+            afterCommit(() -> queue.execute(() -> send(to, email, unsubscribe)));
+        } catch (RuntimeException e) {
+            log.warn("EMAIL bienvenue impossible pour l'utilisateur {}: {}", userId, e.getMessage());
+        }
+    }
+
+    /**
+     * Envoie un rappel unique aux inscrits depuis deux à six jours qui n'ont publié aucune pièce.
+     *
+     * @return le nombre de rappels envoyés
+     */
+    public int sendFirstListingReminders() {
+        if (!enabled) {
+            return 0;
+        }
+        Integer contacts = jdbc.queryForObject(
+                "select count(*) from contact_events where not is_test and created_at > now() - interval '7 days'", Integer.class);
+        Integer requests = jdbc.queryForObject(
+                "select count(*) from part_requests where created_at > now() - interval '7 days'", Integer.class);
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                select u.id, coalesce(nullif(u.email, ''), u.notify_email) as mail, u.full_name from users u
+                where u.role <> 'ADMIN' and not u.email_opt_out
+                  and u.created_at between now() - interval '6 days' and now() - interval '2 days'
+                  and not exists (select 1 from listings l where l.seller_id = u.id)
+                  and not exists (select 1 from part_requests r where r.user_id = u.id)
+                  and not exists (select 1 from email_log e where e.user_id = u.id and e.url = '/premiere-piece')""");
+        int sent = 0;
+        for (Map<String, Object> row : rows) {
+            String mail = (String) row.get("mail");
+            if (!EmailRules.deliverable(mail)) {
+                continue;
+            }
+            Long userId = ((Number) row.get("id")).longValue();
+            jdbc.update("insert into email_log (user_id, url) values (?, '/premiere-piece')", userId);
+            String unsubscribe = unsubscribeLink(userId);
+            EmailContent.Email email = EmailContent.firstListingReminder(firstName(row.get("full_name")),
+                    contacts == null ? 0 : contacts, requests == null ? 0 : requests, link("/publier"), unsubscribe);
+            String to = mail.trim();
+            queue.execute(() -> {
+                send(to, email, unsubscribe);
+                try {
+                    Thread.sleep(400);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            });
+            sent++;
+        }
+        return sent;
+    }
+
+    private static String firstName(Object fullName) {
+        return fullName == null ? "" : String.valueOf(fullName).trim().split(" ")[0];
+    }
+
     private String link(String url) {
         String path = url == null || url.isBlank() ? "/" : url;
         String absolute = path.startsWith("http") ? path : publicUrl + (path.startsWith("/") ? "" : "/") + path;

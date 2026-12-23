@@ -132,6 +132,106 @@ public final class EmailContent {
                 .replace("\"", "&quot;").replace("'", "&#39;");
     }
 
+    /**
+     * Étape affichée dans un email d'accueil : un titre, une explication et un bouton facultatif.
+     *
+     * @param title  titre de l'étape
+     * @param text   explication
+     * @param label  texte du bouton, ou {@code null} sans bouton
+     * @param link   lien absolu du bouton, ou {@code null}
+     */
+    public record Step(String title, String text, String label, String link) {
+    }
+
+    /**
+     * Construit l'email de bienvenue envoyé juste après l'inscription.
+     *
+     * @param firstName   prénom du membre, peut être vide
+     * @param publish     lien absolu vers la page de publication
+     * @param profile     lien absolu vers le profil
+     * @param requests    lien absolu vers les demandes de pièces
+     * @param unsubscribe lien absolu de désinscription
+     * @return l'email en HTML et en texte brut
+     */
+    public static Email welcome(String firstName, String publish, String profile, String requests, String unsubscribe) {
+        String intro = "Ton compte Ferraille est prêt. Ferraille met en relation les vendeurs de pièces auto d'occasion avec les acheteurs de toute la Tunisie : "
+                + "ils te contactent directement sur WhatsApp ou par téléphone, gratuitement et sans commission.";
+        java.util.List<Step> steps = java.util.List.of(
+                new Step("1. Publie ta première pièce", "Une photo, la voiture et le prix : une minute suffit. Chaque pièce publiée est vue par les acheteurs et sur Google.",
+                        "Publier une pièce", publish),
+                new Step("2. Vérifie ton numéro WhatsApp", "C'est sur ce numéro que les acheteurs t'écrivent. Vérifie-le dans ton profil.",
+                        "Mon profil", profile),
+                new Step("3. Partage tes annonces", "Après la publication, Ferraille crée une image prête à partager sur Facebook ou WhatsApp.", null, null),
+                new Step("Tu cherches une pièce ?", "Fais une demande : elle part aux vendeurs de ta marque, et celui qui l'a te contacte.",
+                        "Demander une pièce", requests));
+        return steps("Bienvenue sur Ferraille 👋", firstName, intro, steps,
+                "مرحبا بيك في Ferraille ! انشر قطعك بلاش والحرفاء يكلموك مباشرة على الواتساب.", unsubscribe);
+    }
+
+    /**
+     * Construit le rappel envoyé aux inscrits qui n'ont encore publié aucune pièce.
+     *
+     * @param firstName   prénom du membre, peut être vide
+     * @param contacts    contacts d'acheteurs vers des vendeurs sur les 7 derniers jours
+     * @param requests    demandes de pièces sur les 7 derniers jours
+     * @param publish     lien absolu vers la page de publication
+     * @param unsubscribe lien absolu de désinscription
+     * @return l'email en HTML et en texte brut
+     */
+    public static Email firstListingReminder(String firstName, int contacts, int requests, String publish, String unsubscribe) {
+        String intro = "Tu es inscrit sur Ferraille mais tu n'as pas encore publié de pièce. Cette semaine, les acheteurs ont contacté des vendeurs "
+                + contacts + " fois et ont fait " + requests + " demandes de pièces. Ils cherchent peut-être la tienne.";
+        java.util.List<Step> steps = java.util.List.of(
+                new Step("Publie en une minute", "Prends une photo de la pièce, choisis la voiture et indique ton prix. C'est gratuit et sans commission.",
+                        "Publier ma première pièce", publish),
+                new Step("Mets un prix", "Les annonces avec un prix reçoivent plus d'appels que celles « à discuter ».", null, null));
+        return steps("Ta première pièce sur Ferraille ? Une minute suffit", firstName, intro, steps,
+                "عندك قطعة تحب تبيعها ؟ انشرها بلاش في دقيقة، والحرفاء يكلموك مباشرة.", unsubscribe);
+    }
+
+    private static Email steps(String subject, String firstName, String intro, java.util.List<Step> steps, String arabic, String unsubscribe) {
+        String hello = firstName == null || firstName.isBlank() ? "Bonjour," : "Bonjour " + firstName.trim() + ",";
+        StringBuilder rows = new StringBuilder();
+        StringBuilder text = new StringBuilder(hello).append("\n\n").append(intro).append("\n\n");
+        for (Step step : steps) {
+            rows.append("""
+                    <tr><td style="padding:14px 16px;background:#f4f8f1;border-radius:10px">
+                    <div style="font-size:16px;font-weight:bold;color:#1f6b3a;padding-bottom:4px">%s</div>
+                    <div style="font-size:15px;line-height:1.5">%s</div>
+                    """.formatted(escape(step.title()), escape(step.text())));
+            text.append(step.title()).append("\n").append(step.text()).append("\n");
+            if (step.label() != null && step.link() != null) {
+                rows.append("""
+                        <div style="padding-top:12px"><a href="%s" style="display:inline-block;background:#1f6b3a;color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px;padding:11px 22px;border-radius:8px">%s</a></div>
+                        """.formatted(escape(step.link()), escape(step.label())));
+                text.append(step.label()).append(" : ").append(step.link()).append("\n");
+            }
+            rows.append("</td></tr><tr><td style=\"height:10px\"></td></tr>");
+            text.append("\n");
+        }
+        String html = """
+                <!DOCTYPE html>
+                <html lang="fr"><body style="margin:0;padding:0;background:#f4f4f0;font-family:Arial,Helvetica,sans-serif;color:#1d1d1b">
+                <table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="background:#f4f4f0;padding:24px 0">
+                <tr><td align="center">
+                <table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:12px;padding:28px">
+                <tr><td style="font-size:20px;font-weight:bold;color:#1f6b3a;padding-bottom:16px">Ferraille</td></tr>
+                <tr><td style="font-size:16px;padding-bottom:8px">%s</td></tr>
+                <tr><td style="font-size:16px;line-height:1.5;padding-bottom:18px">%s</td></tr>
+                %s
+                <tr><td dir="rtl" style="font-size:16px;line-height:1.6;padding:8px 0 20px;text-align:right">%s</td></tr>
+                <tr><td style="font-size:12px;color:#77776f;line-height:1.5">
+                Tu reçois cet email parce que tu as un compte sur ferraille-tn.com.<br>
+                <a href="%s" style="color:#77776f">Ne plus recevoir d'emails de Ferraille</a>
+                </td></tr>
+                </table>
+                </td></tr></table>
+                </body></html>
+                """.formatted(escape(hello), escape(intro), rows, escape(arabic), escape(unsubscribe));
+        text.append(arabic).append("\n\nNe plus recevoir d'emails de Ferraille : ").append(unsubscribe).append("\n");
+        return new Email(subject, html, text.toString());
+    }
+
     private static String oneLine(String value) {
         return value == null ? "" : value.replaceAll("\\s+", " ").trim();
     }
