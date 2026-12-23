@@ -365,7 +365,7 @@ public class DispatchService {
         }
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public DispatchView view(String token) {
         Map<String, Object> d = find(token);
         jdbc.update("update request_dispatches set seen_at = coalesce(seen_at, now()) where token = ?", token);
