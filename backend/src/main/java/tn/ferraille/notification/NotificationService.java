@@ -90,6 +90,61 @@ public class NotificationService {
     }
 
     /**
+     * Chemin d'une page sans paramètres, tel qu'il est comparé à l'adresse d'une notification.
+     *
+     * @param url adresse ou chemin de la page
+     * @return le chemin nettoyé, ou {@code null} s'il est vide ou trop long
+     */
+    static String pagePath(String url) {
+        if (url == null || url.isBlank() || url.length() > 300) {
+            return null;
+        }
+        String path = url.trim().split("[?#]", 2)[0];
+        if (path.length() > 1 && path.endsWith("/")) {
+            path = path.substring(0, path.length() - 1);
+        }
+        return path.startsWith("/") ? path : null;
+    }
+
+    /**
+     * Indique si le chemin contient un jeton secret, ce qui permet de marquer ses notifications comme lues sans
+     * connexion.
+     *
+     * @param path chemin nettoyé
+     * @return vrai pour les pages de suivi de demande
+     */
+    static boolean secretPage(String path) {
+        return path != null && (path.startsWith("/ma-demande/") || path.startsWith("/suivi/"));
+    }
+
+    /**
+     * Marque comme lues les notifications qui mènent à la page que l'utilisateur vient d'ouvrir, qu'il y arrive par
+     * la boîte du site, par WhatsApp, par e-mail ou par une notification du téléphone.
+     *
+     * @param userId utilisateur connecté, ou {@code null}
+     * @param url    page ouverte
+     * @return le nombre de notifications marquées comme lues
+     */
+    public int markPageRead(Long userId, String url) {
+        String path = pagePath(url);
+        if (path == null) {
+            return 0;
+        }
+        if (secretPage(path)) {
+            return jdbc.update("""
+                    update user_notifications set read_at = now()
+                    where read_at is null and rtrim(split_part(split_part(url, '?', 1), '#', 1), '/') = ?""", path);
+        }
+        if (userId == null) {
+            return 0;
+        }
+        return jdbc.update("""
+                update user_notifications set read_at = now()
+                where read_at is null and user_id = ? and rtrim(split_part(split_part(url, '?', 1), '#', 1), '/') = ?""",
+                userId, path);
+    }
+
+    /**
      * Marque une notification de l'utilisateur comme lue.
      *
      * @param userId utilisateur connecté

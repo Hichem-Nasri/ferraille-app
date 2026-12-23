@@ -17,8 +17,11 @@ export class NotifService {
 
   constructor() {
     inject(Router)
-      .events.pipe(filter((e) => e instanceof NavigationEnd))
-      .subscribe(() => this.refresh());
+      .events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
+      .subscribe((e) => {
+        this.markPageSeen(e.urlAfterRedirects);
+        this.refresh();
+      });
     effect(() => {
       if (!this.auth.isLoggedIn()) {
         this.counts.set({ newListings: 0, matchingRequests: 0 });
@@ -26,6 +29,15 @@ export class NotifService {
         this.lastFetch = 0;
       }
     }, { allowSignalWrites: true });
+  }
+
+  private markPageSeen(url: string): void {
+    const path = url.split(/[?#]/)[0];
+    const secret = path.startsWith('/ma-demande/') || path.startsWith('/suivi/');
+    if (!secret && !this.auth.isLoggedIn()) {
+      return;
+    }
+    this.api.notificationPageSeen(path).subscribe({ error: () => undefined });
   }
 
   refresh(force = false): void {

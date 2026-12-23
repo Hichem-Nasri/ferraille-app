@@ -50,6 +50,18 @@ public class NotificationController {
     }
 
     /**
+     * Marque comme lues les notifications qui mènent à la page ouverte.
+     *
+     * @param user utilisateur connecté, ou {@code null}
+     * @param body chemin de la page
+     */
+    @PostMapping("/api/notifications/page-vue")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void pageSeen(@AuthenticationPrincipal AuthenticatedUser user, @RequestBody Map<String, String> body) {
+        service.markPageRead(user == null ? null : user.id(), body == null ? null : body.get("path"));
+    }
+
+    /**
      * Marque une notification comme lue.
      *
      * @param user utilisateur connecté

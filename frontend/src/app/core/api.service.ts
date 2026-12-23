@@ -432,6 +432,10 @@ export class ApiService {
     return this.http.get<SiteNotification[]>('/api/notifications');
   }
 
+  notificationPageSeen(path: string): Observable<void> {
+    return this.http.post<void>('/api/notifications/page-vue', { path });
+  }
+
   markNotificationRead(id: number): Observable<void> {
     return this.http.post<void>(`/api/notifications/${id}/read`, {});
   }
