@@ -24,4 +24,10 @@ jobs:
             Q "select 'dispatch', to_char(created_at at time zone 'Africa/Tunis','DD/MM') jour, count(*) envois, count(seen_at) vus, count(answered_at) repondus
                from request_dispatches where created_at > now() - interval '7 days' group by 2 order by 2;"
             Q "select 'push', count(distinct user_id) abonnes from push_subscriptions;"
+            Q "select 'ouvertures', split_part(path,'/',2) page, count(*) vues, count(distinct visitor) personnes
+               from page_visits where created_at > now() - interval '7 days' and (path like '/ma-demande/%' or path like '/suivi/%' or path like '/r/%')
+               group by 2 order by 3 desc;"
+            Q "select 'ouvertures_notif', count(distinct v.visitor) personnes_ayant_ouvert_la_page_dune_notif
+               from page_visits v join user_notifications n on split_part(n.url,'?',1) = split_part(v.path,'?',1)
+               where n.created_at > now() - interval '7 days' and v.created_at >= n.created_at;"
             docker compose logs --since 3h backend 2>&1 | grep -c "read-only transaction" | sed 's/^/out: erreurs_lecture_seule_3h /'
