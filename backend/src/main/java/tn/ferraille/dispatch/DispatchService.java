@@ -451,6 +451,51 @@ public class DispatchService {
         }
     }
 
+    /**
+     * Répond à l'acheteur qui écrit sur WhatsApp après avoir reçu le message « pièce trouvée » : lui envoie le nom,
+     * la ville et le lien WhatsApp des vendeurs qui ont sa pièce. Un seul envoi par demande.
+     *
+     * @param waId le numéro WhatsApp de l'acheteur
+     * @return le texte à lui envoyer, ou {@code null} s'il n'attend pas de vendeur
+     */
+    public String sellersForBuyer(String waId) {
+        List<Map<String, Object>> requests = jdbc.queryForList("""
+                select r.id, r.make, r.model, r.description, u.whatsapp, u.phone
+                from part_requests r join users u on u.id = r.user_id
+                where r.buyer_wa_at > now() - interval '7 days' and r.buyer_sellers_wa_at is null
+                order by r.buyer_wa_at desc""");
+        for (Map<String, Object> request : requests) {
+            String whatsappNumber = (String) request.get("whatsapp");
+            String number = tn.ferraille.whatsapp.WhatsAppClient.normalize(
+                    whatsappNumber != null && !whatsappNumber.isBlank() ? whatsappNumber : (String) request.get("phone"));
+            if (number == null || !number.equals(waId)) {
+                continue;
+            }
+            Long requestId = ((Number) request.get("id")).longValue();
+            List<WhatsAppTexts.Seller> sellers = jdbc.query("""
+                    select coalesce(nullif(u.shop_name, ''), u.full_name) as name, u.city, d.price,
+                           coalesce(nullif(u.whatsapp, ''), u.phone) as number
+                    from request_dispatches d join users u on u.id = d.seller_id
+                    where d.request_id = ? and d.answer = 'YES'
+                    order by d.answered_at limit 3""",
+                    (rs, i) -> new WhatsAppTexts.Seller(rs.getString("name"), rs.getString("city"),
+                            rs.getBigDecimal("price"), tn.ferraille.whatsapp.WhatsAppClient.normalize(rs.getString("number"))),
+                    requestId).stream().filter(s -> s.number() != null && s.name() != null).toList();
+            if (sellers.isEmpty()) {
+                continue;
+            }
+            int claimed = jdbc.update(
+                    "update part_requests set buyer_sellers_wa_at = now() where id = ? and buyer_sellers_wa_at is null", requestId);
+            if (claimed == 0) {
+                return null;
+            }
+            String piece = (request.get("make") + " " + request.get("model")).trim() + " · "
+                    + String.valueOf(request.get("description")).replaceAll("\\s+", " ").trim();
+            return WhatsAppTexts.sellersFound(templateText(piece, 90), sellers);
+        }
+        return null;
+    }
+
     private String followPath(Long requestId) {
         List<String> tokens = jdbc.queryForList(
                 "select buyer_token from part_requests where id = ? and buyer_token is not null", String.class, requestId);

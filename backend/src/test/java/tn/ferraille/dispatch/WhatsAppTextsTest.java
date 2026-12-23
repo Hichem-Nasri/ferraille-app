@@ -54,4 +54,20 @@ class WhatsAppTextsTest {
                 .contains("https://ferraille-tn.com/ma-demande/").doesNotContain("wa.me")
                 .endsWith("فريق Ferraille");
     }
+
+    @Test
+    void lAcheteurQuiRepondRecoitLesVendeursEtLeurWhatsApp() {
+        // Étant donné deux vendeurs qui ont la pièce, l'un sans ville ni prix
+        java.util.List<WhatsAppTexts.Seller> vendeurs = java.util.List.of(
+                new WhatsAppTexts.Seller("Hammami Najla", "Krib", new java.math.BigDecimal("120.000"), "21622111222"),
+                new WhatsAppTexts.Seller("Casse Ali", null, null, "21633444555"));
+
+        // Quand on prépare la réponse à l'acheteur
+        String texte = WhatsAppTexts.sellersFound("Kia Cerato · phare avant", vendeurs);
+
+        // Alors chaque vendeur apparaît avec sa ville, son prix et son lien WhatsApp
+        assertThat(texte).contains("Kia Cerato · phare avant").contains("Hammami Najla في Krib · 120 DT")
+                .contains("https://wa.me/21622111222").contains("Casse Ali\nhttps://wa.me/21633444555")
+                .endsWith("فريق Ferraille");
+    }
 }

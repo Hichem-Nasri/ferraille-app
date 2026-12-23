@@ -62,4 +62,37 @@ final class WhatsAppTexts {
     static String closed() {
         return "مرسي 🙏 الطلب هذا تسكّر. نبعثولك الطلبات الجاية." + SIGNATURE;
     }
+
+    /**
+     * Vendeur à présenter à l'acheteur.
+     *
+     * @param name   le nom du vendeur
+     * @param city   sa ville, éventuellement absente
+     * @param price  le prix proposé, ou {@code null}
+     * @param number son numéro WhatsApp au format international
+     */
+    record Seller(String name, String city, java.math.BigDecimal price, String number) {
+    }
+
+    /**
+     * Réponse à l'acheteur qui écrit après le message « pièce trouvée » : les vendeurs qui ont sa pièce et leur lien WhatsApp.
+     *
+     * @param piece   la pièce demandée
+     * @param sellers les vendeurs qui ont répondu « je l'ai »
+     * @return le texte à envoyer
+     */
+    static String sellersFound(String piece, java.util.List<Seller> sellers) {
+        StringBuilder text = new StringBuilder("👋 هاو شكون عندو القطعة (").append(piece).append("):\n");
+        for (Seller seller : sellers) {
+            text.append("\n• ").append(seller.name());
+            if (seller.city() != null && !seller.city().isBlank()) {
+                text.append(" في ").append(seller.city().trim());
+            }
+            if (seller.price() != null) {
+                text.append(" · ").append(seller.price().stripTrailingZeros().toPlainString()).append(" DT");
+            }
+            text.append("\nhttps://wa.me/").append(seller.number()).append('\n');
+        }
+        return text.append("\nكلّمو مباشرة على الواتساب 📲").append(SIGNATURE).toString();
+    }
 }

@@ -160,8 +160,8 @@ public class WhatsAppInboxService {
                     body.length() > 90 ? body.substring(0, 90) + "…" : body, "/admin");
             if ("button".equals(type)) {
                 ButtonReply.parse(message.path("button").path("payload").asText(null))
-                        .ifPresent(reply -> answerButton(reply, from));
-            } else {
+                        .ifPresentOrElse(reply -> answerButton(reply, from), () -> sendSellers(from));
+            } else if (!sendSellers(from)) {
                 assist(from, name, message);
             }
         }
@@ -175,6 +175,20 @@ public class WhatsAppInboxService {
             }
         } catch (RuntimeException e) {
             log.warn("WHATSAPP assistant : {}", e.getMessage());
+        }
+    }
+
+    private boolean sendSellers(String from) {
+        try {
+            String text = dispatch.sellersForBuyer(from);
+            if (text == null) {
+                return false;
+            }
+            send(from, text);
+            return true;
+        } catch (RuntimeException e) {
+            log.warn("WHATSAPP vendeurs pour l'acheteur : {}", e.getMessage());
+            return false;
         }
     }
 
