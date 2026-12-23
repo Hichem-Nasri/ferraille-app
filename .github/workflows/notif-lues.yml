@@ -1,0 +1,27 @@
+name: Notifications lues ou non
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comptes sans données personnelles
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script: |
+            cd /opt/ferraille
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "$1" | sed 's/^/out: /'; }
+            Q "select 'notif', regexp_replace(coalesce(url,'-'), '[0-9a-f-]{8,}|[0-9]+', 'X', 'g') page, left(title,40) titre,
+                      count(*) total, count(read_at) lues, max(to_char(read_at at time zone 'Africa/Tunis','DD/MM HH24:MI')) derniere_lecture
+               from user_notifications where created_at > now() - interval '7 days' group by 2,3 order by 4 desc limit 25;"
+            Q "select 'dispatch', to_char(created_at at time zone 'Africa/Tunis','DD/MM') jour, count(*) envois, count(seen_at) vus, count(answered_at) repondus
+               from request_dispatches where created_at > now() - interval '7 days' group by 2 order by 2;"
+            Q "select 'push', count(distinct user_id) abonnes from push_subscriptions;"
+            docker compose logs --since 3h backend 2>&1 | grep -c "read-only transaction" | sed 's/^/out: erreurs_lecture_seule_3h /'
