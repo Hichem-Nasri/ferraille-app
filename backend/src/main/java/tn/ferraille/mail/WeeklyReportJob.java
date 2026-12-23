@@ -30,4 +30,16 @@ public class WeeklyReportJob {
             log.warn("BILAN SEMAINE impossible : {}", e.getMessage());
         }
     }
+
+    /**
+     * Rappelle chaque matin aux inscrits récents sans pièce qu'ils peuvent publier. Ne lève jamais d'exception.
+     */
+    @Scheduled(cron = "0 30 10 * * *", zone = "Africa/Tunis")
+    public void firstListing() {
+        try {
+            log.info("RAPPEL PREMIERE PIECE : {} inscrits", email.sendFirstListingReminders());
+        } catch (RuntimeException e) {
+            log.warn("RAPPEL PREMIERE PIECE impossible : {}", e.getMessage());
+        }
+    }
 }

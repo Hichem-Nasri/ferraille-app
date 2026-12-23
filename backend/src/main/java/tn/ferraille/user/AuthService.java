@@ -21,6 +21,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final tn.ferraille.listing.ListingRepository listingRepository;
+    private final tn.ferraille.mail.EmailService emailService;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -39,6 +40,7 @@ public class AuthService {
         user.setShopName(request.shopName());
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         userRepository.save(user);
+        emailService.sendWelcome(user.getId());
         return new AuthResponse(jwtService.generate(user), UserResponse.from(user));
     }
 
@@ -91,11 +93,15 @@ public class AuthService {
                     created.setSellerType(SellerType.PARTICULIER);
                     return created;
                 });
+        boolean created = user.getId() == null;
         user.setFacebookId(profile.id());
         if (profile.pictureUrl() != null) {
             user.setAvatarUrl(profile.pictureUrl());
         }
         userRepository.save(user);
+        if (created) {
+            emailService.sendWelcome(user.getId());
+        }
         return new AuthResponse(jwtService.generate(user), UserResponse.from(user));
     }
 
