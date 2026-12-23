@@ -1,0 +1,47 @@
+name: Détail des contacts par pièce
+
+on:
+  workflow_dispatch:
+    inputs:
+      jours:
+        description: "Nombre de jours"
+        required: false
+        default: "3"
+
+jobs:
+  detail:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Contacts rapprochés des visites, sans données personnelles
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          JOURS: ${{ inputs.jours }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: JOURS
+          script: |
+            cd /opt/ferraille
+            J=$(printf '%s' "$JOURS" | tr -cd '0-9'); J=${J:-3}
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "$1" | sed 's/^/out: /'; }
+            Q "select 'atterrissages_catalogue', split_part(path,'/',3) annonce, count(*) visites, count(distinct visitor) personnes
+               from page_visits where source like 'fb-catalogue%' and path like '/piece/%' and created_at > now() - interval '$J days'
+               group by 2 order by 3 desc limit 15;"
+            Q "select 'contacts_par_piece', c.listing_id, left(l.title,35), count(*) clics, count(distinct date_trunc('minute', c.created_at)) minutes_distinctes,
+                      string_agg(distinct c.channel, ',')
+               from contact_events c join listings l on l.id = c.listing_id
+               where not c.is_test and c.created_at > now() - interval '$J days' group by 1,2 order by 4 desc limit 10;"
+            Q "with ev as (
+                 select c.id, c.listing_id, c.channel, c.created_at,
+                        (select v.visitor from page_visits v where v.path like '/piece/' || c.listing_id || '%' and v.created_at <= c.created_at
+                           and v.created_at > c.created_at - interval '30 minutes' order by v.created_at desc limit 1) visitor
+                 from contact_events c where not c.is_test and c.created_at > now() - interval '$J days')
+               select 'clic', to_char(e.created_at at time zone 'Africa/Tunis','DD/MM HH24:MI:SS'), e.listing_id, e.channel, left(coalesce(e.visitor,'?'),6) personne,
+                      (select extract(epoch from e.created_at - min(v.created_at))::int from page_visits v where v.visitor = e.visitor and v.path like '/piece/' || e.listing_id || '%' and v.created_at > e.created_at - interval '30 minutes') secondes_sur_page,
+                      (select count(distinct v.path) from page_visits v where v.visitor = e.visitor and v.created_at > e.created_at - interval '1 day') pages_vues,
+                      (select string_agg(distinct coalesce(v.source,'-'), ',') from page_visits v where v.visitor = e.visitor and v.created_at > e.created_at - interval '1 day') source,
+                      (select device from page_visits v where v.visitor = e.visitor order by v.created_at desc limit 1) appareil
+               from ev e order by e.created_at;"
