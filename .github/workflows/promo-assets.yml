@@ -6,6 +6,9 @@ on:
       count:
         description: Nombre d'annonces récentes
         default: "12"
+      ids:
+        description: Annonces précises (ex. 119,158)
+        default: ""
 
 permissions:
   contents: write
@@ -17,9 +20,11 @@ jobs:
       - name: Récupérer les annonces récentes et leurs photos
         env:
           COUNT: ${{ inputs.count }}
+          IDS: ${{ inputs.ids }}
         run: |
           mkdir -p out/photos
           : > ids.txt
+          if [ -n "$IDS" ]; then echo "$IDS" | tr ',' '\n' | tr -cd '0-9\n' > ids.txt; COUNT=0; fi
           page=0
           while [ "$(wc -l < ids.txt)" -lt "$COUNT" ] && [ "$page" -lt 10 ]; do
             curl -fsS "https://ferraille-tn.com/api/listings?sort=recent&size=50&page=${page}" -o list.json
@@ -28,7 +33,7 @@ jobs:
             [ "$n" -lt 50 ] && break
             page=$((page+1))
           done
-          for id in $(head -n "$COUNT" ids.txt); do
+          for id in $(if [ -n "$IDS" ]; then cat ids.txt; else head -n "$COUNT" ids.txt; fi); do
             curl -fsS "https://ferraille-tn.com/api/listings/$id" \
               | jq '{id, slug, title, description, price, negotiable, category, condition, city, oemReference, photos, fits, createdAt, sellerId: .seller.id, sellerName: .seller.displayName, sellerType: .seller.sellerType}' > out/$id.json
             n=0
