@@ -12,9 +12,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class BuyerFollowController {
 
     private final BuyerFollow follow;
+    private final tn.ferraille.push.PushService push;
 
-    public BuyerFollowController(BuyerFollow follow) {
+    public BuyerFollowController(BuyerFollow follow, tn.ferraille.push.PushService push) {
         this.follow = follow;
+        this.push = push;
     }
 
     @GetMapping("/api/ma-demande/{token}")
@@ -28,6 +30,22 @@ public class BuyerFollowController {
                                           @RequestParam(defaultValue = "whatsapp") String channel) {
         follow.contacted(token, sellerId, channel);
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * L'acheteur signale un vendeur injoignable.
+     *
+     * @param token    le jeton de suivi
+     * @param sellerId le vendeur injoignable
+     * @return si la réponse a été mise en doute
+     */
+    @PostMapping("/api/ma-demande/{token}/injoignable/{sellerId}")
+    public ResponseEntity<Map<String, Boolean>> unreachable(@PathVariable String token, @PathVariable Long sellerId) {
+        boolean done = follow.unreachable(token, sellerId);
+        if (done) {
+            push.notifyAdmins("📵 Vendeur injoignable", "Un acheteur n'arrive pas à joindre un vendeur (demande suivie).", "/admin");
+        }
+        return ResponseEntity.ok(Map.of("done", done));
     }
 
     @PostMapping("/api/ma-demande/{token}/avis/{sellerId}")
