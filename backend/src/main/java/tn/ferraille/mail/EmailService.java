@@ -365,6 +365,74 @@ public class EmailService {
         return sent;
     }
 
+    /**
+     * Envoie tout de suite à un vendeur l'email avec l'affiche et le QR code de sa page, une seule fois par vendeur.
+     *
+     * @param sellerId vendeur destinataire
+     * @return ENVOYE, DEJA_ENVOYE, SANS_EMAIL, SANS_PIECE, DESABONNE, INTROUVABLE ou ERREUR
+     */
+    public String sendQrPoster(Long sellerId) {
+        if (!enabled) {
+            return "ERREUR";
+        }
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                select coalesce(nullif(email, ''), notify_email) as mail, full_name, role, email_opt_out, city,
+                       case when seller_type = 'PRO' and coalesce(trim(shop_name), '') <> '' then shop_name else full_name end as display_name,
+                       (select count(*) from listings l where l.seller_id = u.id and l.status = 'ACTIVE') as pieces,
+                       exists (select 1 from email_log e where e.user_id = u.id and e.url = '/affiche-qr') as already
+                from users u where id = ?""", sellerId);
+        if (rows.isEmpty() || "ADMIN".equals(rows.get(0).get("role"))) {
+            return "INTROUVABLE";
+        }
+        Map<String, Object> user = rows.get(0);
+        String mail = (String) user.get("mail");
+        if (Boolean.TRUE.equals(user.get("already"))) {
+            return "DEJA_ENVOYE";
+        }
+        if (Boolean.TRUE.equals(user.get("email_opt_out"))) {
+            return "DESABONNE";
+        }
+        if (!EmailRules.deliverable(mail)) {
+            return "SANS_EMAIL";
+        }
+        if (((Number) user.get("pieces")).intValue() == 0) {
+            return "SANS_PIECE";
+        }
+        byte[] poster = tn.ferraille.qr.PosterRenderer.png(tn.ferraille.qr.QrMatrix.encode(qrLink(sellerId)),
+                (String) user.get("display_name"), (String) user.get("city"));
+        String unsubscribe = unsubscribeLink(sellerId);
+        EmailContent.Email email = EmailContent.qrPoster(firstName(user.get("full_name")), link("/casse/" + sellerId), unsubscribe);
+        JavaMailSender sender = mailSender.getIfAvailable();
+        if (sender == null) {
+            return "ERREUR";
+        }
+        try {
+            MimeMessage message = sender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, StandardCharsets.UTF_8.name());
+            helper.setFrom(from, fromName);
+            helper.setTo(mail.trim());
+            helper.setSubject(email.subject());
+            helper.setText(email.text(), email.html());
+            helper.addInline("affiche", new org.springframework.core.io.ByteArrayResource(poster), "image/png");
+            helper.addAttachment("affiche-ferraille.png", new org.springframework.core.io.ByteArrayResource(poster), "image/png");
+            message.setHeader("List-Unsubscribe", "<" + unsubscribe + ">");
+            sender.send(message);
+        } catch (Exception e) {
+            log.warn("EMAIL affiche QR impossible pour le vendeur {}: {}", sellerId, e.getMessage());
+            return "ERREUR";
+        }
+        jdbc.update("insert into email_log (user_id, url) values (?, '/affiche-qr')", sellerId);
+        return "ENVOYE";
+    }
+
+    /**
+     * @param sellerId vendeur
+     * @return le lien encodé dans le QR code de l'affiche du vendeur
+     */
+    public String qrLink(Long sellerId) {
+        return publicUrl + "/casse/" + sellerId + "?src=qr-casse";
+    }
+
     private static String firstName(Object fullName) {
         return fullName == null ? "" : String.valueOf(fullName).trim().split(" ")[0];
     }

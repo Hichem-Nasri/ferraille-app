@@ -232,6 +232,52 @@ public final class EmailContent {
         return new Email(subject, html, text.toString());
     }
 
+    /**
+     * Construit l'email qui envoie à un vendeur l'affiche avec le QR code de sa page. L'affiche est jointe à l'email
+     * et affichée dans le corps sous l'identifiant {@code cid:affiche}.
+     *
+     * @param firstName   prénom du vendeur, peut être vide
+     * @param page        lien absolu vers la page du vendeur
+     * @param unsubscribe lien absolu de désinscription
+     * @return l'email en HTML et en texte brut
+     */
+    public static Email qrPoster(String firstName, String page, String unsubscribe) {
+        String subject = "أفيش الـ QR متاعك على Ferraille";
+        String hello = firstName == null || firstName.isBlank() ? "عسلامة،" : "عسلامة " + firstName.trim() + "،";
+        String l1 = "حضّرنالك أفيش فيها QR code يهزّ ديراكت لصفحتك على Ferraille.";
+        String l2 = "طبعها وعلّقها في الكاسّة، ولا ابعثها لكليونتك في WhatsApp: الشاري يسكاني، يشوف قطايعك ويكلّمك ديراكت.";
+        String l3 = "بلاش وبلا عمولة.";
+        String sign = "فريق Ferraille";
+        String html = """
+                <!DOCTYPE html>
+                <html lang="ar" dir="rtl"><body style="margin:0;padding:0;background:#f4f4f0;font-family:Arial,Helvetica,sans-serif;color:#1d1d1b">
+                <table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="background:#f4f4f0;padding:24px 0">
+                <tr><td align="center">
+                <table role="presentation" width="100%%" cellpadding="0" cellspacing="0" dir="rtl" style="max-width:520px;background:#ffffff;border-radius:12px;padding:28px;text-align:right">
+                <tr><td style="font-size:20px;font-weight:bold;color:#1f6b3a;padding-bottom:16px;text-align:left" dir="ltr">Ferraille</td></tr>
+                <tr><td style="font-size:17px;padding-bottom:10px">%s</td></tr>
+                <tr><td style="font-size:17px;line-height:1.7;padding-bottom:6px">%s</td></tr>
+                <tr><td style="font-size:17px;line-height:1.7;padding-bottom:6px">%s</td></tr>
+                <tr><td style="font-size:17px;line-height:1.7;font-weight:bold;padding-bottom:18px">%s</td></tr>
+                <tr><td align="center" style="padding-bottom:18px"><img src="cid:affiche" alt="Affiche QR Ferraille" width="420" style="width:100%%;max-width:420px;height:auto;border-radius:8px;display:block"></td></tr>
+                <tr><td align="center" style="padding-bottom:22px">
+                <a href="%s" style="display:inline-block;background:#1f6b3a;color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px;padding:14px 28px;border-radius:8px">شوف صفحتك</a>
+                </td></tr>
+                <tr><td style="font-size:16px;padding-bottom:20px">%s</td></tr>
+                <tr><td style="font-size:12px;color:#77776f;line-height:1.5;text-align:left" dir="ltr">
+                L'affiche est aussi en pièce jointe, prête à imprimer en A4.<br>
+                Tu reçois cet email parce que tu as un compte sur ferraille-tn.com.<br>
+                <a href="%s" style="color:#77776f">Ne plus recevoir d'emails de Ferraille</a>
+                </td></tr>
+                </table>
+                </td></tr></table>
+                </body></html>
+                """.formatted(escape(hello), escape(l1), escape(l2), escape(l3), escape(page), escape(sign), escape(unsubscribe));
+        String text = hello + "\n\n" + l1 + "\n" + l2 + "\n" + l3 + "\n\nشوف صفحتك : " + page + "\n\n" + sign
+                + "\n\nL'affiche est en pièce jointe, prête à imprimer en A4.\nNe plus recevoir d'emails de Ferraille : " + unsubscribe + "\n";
+        return new Email(subject, html, text);
+    }
+
     private static String oneLine(String value) {
         return value == null ? "" : value.replaceAll("\\s+", " ").trim();
     }

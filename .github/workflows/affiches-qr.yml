@@ -1,0 +1,65 @@
+name: Affiches QR par email
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "etat, test (un vendeur) ou tous"
+        default: etat
+      vendeur:
+        description: Identifiant du vendeur pour le mode test
+        default: ''
+      exclure:
+        description: Identifiants à exclure, séparés par des virgules
+        default: '348'
+
+jobs:
+  affiches:
+    runs-on: ubuntu-latest
+    steps:
+      - name: File d'envoi sans données perso
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          MODE: ${{ inputs.mode }}
+          VENDEUR: ${{ inputs.vendeur }}
+          EXCLURE: ${{ inputs.exclure }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: MODE,VENDEUR,EXCLURE
+          command_timeout: 15m
+          script: |
+            cd /opt/ferraille
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -c "$1" | sed 's/^/out: /'; }
+            V=$(echo "$VENDEUR" | tr -cd '0-9')
+            X=$(echo "$EXCLURE" | tr -cd '0-9,' | sed 's/,,*/,/g; s/^,//; s/,$//'); X=${X:-0}
+            ELIG="u.role <> 'ADMIN' and not u.email_opt_out and not coalesce(u.requests_paused, false)
+              and coalesce(nullif(u.email,''), u.notify_email) ~ '^[^@[:space:]]+@[^@[:space:]]+\.[A-Za-z]{2,}$'
+              and coalesce(nullif(u.email,''), u.notify_email) not like '%@demo.ferraille.tn'
+              and lower(coalesce(u.full_name,'') || ' ' || coalesce(u.shop_name,'')) not like '%agrebi%'
+              and lower(coalesce(u.full_name,'') || ' ' || coalesce(u.shop_name,'')) not like '%argoubi%'
+              and u.id not in ($X)
+              and exists (select 1 from listings l where l.seller_id = u.id and l.status = 'ACTIVE')
+              and not exists (select 1 from email_log e where e.user_id = u.id and e.url = '/affiche-qr')"
+            case "$MODE" in
+              test)
+                [ -n "$V" ] && Q "insert into qr_poster_queue (seller_id) select u.id from users u where u.id = $V and $ELIG on conflict do nothing returning 'ajoute' as file;"
+                ;;
+              tous)
+                Q "insert into qr_poster_queue (seller_id) select u.id from users u where $ELIG on conflict do nothing returning 'ajoute' as file;" | tail -2
+                ;;
+            esac
+            Q "select count(*) filter (where $ELIG) eligibles, count(*) filter (where $ELIG and u.id not in (select seller_id from qr_poster_queue)) pas_encore_en_file from users u;"
+            if [ "$MODE" = "test" ] || [ "$MODE" = "tous" ]; then
+              for i in $(seq 1 24); do
+                P=$(docker compose exec -T db psql -U ferraille -d ferraille -A -t -c "select count(*) from qr_poster_queue where sent_at is null" | tr -d '\r ')
+                [ "$P" = "0" ] && break
+                sleep 30
+              done
+            fi
+            Q "select coalesce(status, 'EN_ATTENTE') statut, count(*) from qr_poster_queue group by 1 order by 1;"
+            [ -n "$V" ] && Q "select seller_id, coalesce(status, 'EN_ATTENTE') statut, to_char(sent_at at time zone 'Africa/Tunis', 'DD/MM HH24:MI') envoye from qr_poster_queue where seller_id = $V;"
+            Q "select count(*) scans_qr from page_visits where path like '/casse/%' and coalesce(source, '') = 'qr-casse';" 2>/dev/null || true
