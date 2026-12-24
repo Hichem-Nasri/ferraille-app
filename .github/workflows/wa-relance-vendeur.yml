@@ -41,7 +41,7 @@ jobs:
               TEXT=$(printf '%s' "$TEXT" | sed 's/^ *//')
               CODE=$(post "{\"messaging_product\":\"whatsapp\",\"to\":\"$BUYER\",\"type\":\"text\",\"text\":{\"body\":\"$(esc "$TEXT")\",\"preview_url\":false}}")
               echo "res acheteur envoi: $CODE"
-              [ "$CODE" = "200" ] && docker compose exec -T db psql -U ferraille -d ferraille -v t="$TEXT" -v w="$BUYER" -q -c "insert into whatsapp_messages (wa_id, direction, body) values (:'w', 'OUT', :'t');" || echo "res acheteur erreur: $(grep -o '"message":"[^"]*"' /tmp/wa.json | head -1)"
+              [ "$CODE" = "200" ] && echo "insert into whatsapp_messages (wa_id, direction, body) values (:'w', 'OUT', :'t');" | docker compose exec -T db psql -U ferraille -d ferraille -v t="$TEXT" -v w="$BUYER" -q || echo "res acheteur erreur: $(grep -o '"message":"[^"]*"' /tmp/wa.json | head -1)"
             fi
             if [ -n "$SNUM" ] && [ -n "$TOK" ]; then
               LCODE=$(head -c 12 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=')

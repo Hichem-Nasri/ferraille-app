@@ -45,7 +45,7 @@ jobs:
             CODE=$(curl -s -o /tmp/wa.json -w '%{http_code}' -X POST "https://graph.facebook.com/v21.0/$WHATSAPP_PHONE_ID/messages" -H "Authorization: Bearer $WHATSAPP_TOKEN" -H "Content-Type: application/json" -d "$BODY")
             echo "res envoi: $CODE"
             if [ "$CODE" = "200" ]; then
-              docker compose exec -T db psql -U ferraille -d ferraille -v t="$TEXT" -v w="$BUYER" -q -c "insert into whatsapp_messages (wa_id, direction, body) values (:'w', 'OUT', :'t');"
+              echo "insert into whatsapp_messages (wa_id, direction, body) values (:'w', 'OUT', :'t');" | docker compose exec -T db psql -U ferraille -d ferraille -v t="$TEXT" -v w="$BUYER" -q
               echo "res enregistre"
             else
               echo "res erreur: $(grep -o '"message":"[^"]*"' /tmp/wa.json | head -1) jq=$(command -v jq >/dev/null && echo oui || echo non) phone=$([ -n "$WHATSAPP_PHONE_ID" ] && echo oui || echo non)"
