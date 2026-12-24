@@ -1,0 +1,45 @@
+name: WhatsApp - message libre à l'acheteur d'une demande
+
+on:
+  workflow_dispatch:
+    inputs:
+      request_id:
+        description: "Numéro de la demande"
+        required: true
+      message:
+        description: "Texte validé à envoyer"
+        required: true
+
+jobs:
+  envoyer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Envoyer si l'acheteur a écrit dans les 23 dernières heures
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          REQ: ${{ inputs.request_id }}
+          MSG: ${{ inputs.message }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: REQ,MSG
+          script: |
+            cd /opt/ferraille
+            set -a; . ./.env; set +a
+            REQ=$(echo "$REQ" | tr -cd '0-9')
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -t -c "$1" | tr -d '\r'; }
+            BUYER=$(Q "select regexp_replace(coalesce(nullif(u.whatsapp,''),u.phone),'[^0-9]','','g') from part_requests r join users u on u.id=r.user_id where r.id=$REQ")
+            case "$BUYER" in 216*) ;; ????????) BUYER="216$BUYER" ;; esac
+            LAST=$(Q "select coalesce(to_char(max(created_at) at time zone 'Africa/Tunis','DD/MM HH24:MI'),'jamais') from whatsapp_messages where wa_id='$BUYER' and direction='IN'")
+            OPEN=$(Q "select count(*) from whatsapp_messages where wa_id='$BUYER' and direction='IN' and created_at > now() - interval '23 hours'")
+            echo "res acheteur: $([ -n "$BUYER" ] && echo oui || echo non) dernier message recu: $LAST fenetre: $OPEN"
+            if [ -z "$BUYER" ] || [ "$OPEN" = "0" ]; then echo "res rien envoye"; exit 0; fi
+            TEXT=$(printf '%s' "$MSG" | sed 's/\\n/\n/g')
+            ESC=$(printf '%s' "$TEXT" | sed 's/\\/\\\\/g; s/"/\\"/g' | awk 'NR>1{printf "\\n"} {printf "%s",$0}')
+            CODE=$(curl -s -o /tmp/wa.json -w '%{http_code}' -X POST "https://graph.facebook.com/v21.0/$WHATSAPP_PHONE_ID/messages" -H "Authorization: Bearer $WHATSAPP_TOKEN" -H "Content-Type: application/json" -d "{\"messaging_product\":\"whatsapp\",\"to\":\"$BUYER\",\"type\":\"text\",\"text\":{\"body\":\"$ESC\",\"preview_url\":false}}")
+            echo "res envoi: $CODE"
+            if [ "$CODE" = "200" ]; then echo "insert into whatsapp_messages (wa_id, direction, body) values (:'w', 'OUT', :'t');" | docker compose exec -T db psql -U ferraille -d ferraille -v t="$TEXT" -v w="$BUYER" -q && echo "res enregistre"; else echo "res erreur: $(grep -o '"message":"[^"]*"' /tmp/wa.json | head -1)"; fi
+            rm -f /tmp/wa.json
