@@ -371,6 +371,10 @@ export class ApiService {
     return this.keepalivePost(`/api/ma-demande/${encodeURIComponent(token)}/contact/${sellerId}?channel=${channel}`);
   }
 
+  unreachableFromMyRequest(token: string, sellerId: number): Observable<{ done: boolean }> {
+    return this.http.post<{ done: boolean }>(`/api/ma-demande/${encodeURIComponent(token)}/injoignable/${sellerId}`, {});
+  }
+
   reviewFromMyRequest(token: string, sellerId: number, rating: number, comment: string): Observable<{ saved: boolean }> {
     return this.http.post<{ saved: boolean }>(`/api/ma-demande/${encodeURIComponent(token)}/avis/${sellerId}`, { rating, comment });
   }

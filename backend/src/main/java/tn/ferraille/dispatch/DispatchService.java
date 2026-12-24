@@ -384,16 +384,44 @@ public class DispatchService {
             throw ApiException.badRequest("Cette demande est déjà fermée.");
         }
         boolean wasYes = "YES".equals(d.get("answer"));
+        String answer = body.available() ? "YES" : "NO";
+        if (body.available() && !wasYes) {
+            Long sellerId = ((Number) d.get("seller_id")).longValue();
+            Integer recentYes = jdbc.queryForObject("""
+                    select count(*) from request_dispatches
+                    where seller_id = ? and token <> ? and answer = 'YES' and answered_at > now() - interval '2 hours'""",
+                    Integer.class, sellerId, token);
+            Integer doubts = jdbc.queryForObject(
+                    "select count(*) from request_dispatches where seller_id = ? and answer = 'DOUTE'", Integer.class, sellerId);
+            if (doubtful(recentYes == null ? 0 : recentYes, doubts == null ? 0 : doubts)) {
+                answer = "DOUTE";
+            }
+        }
         jdbc.update("""
                 update request_dispatches set answer = ?, price = ?, note = ?, answered_at = now(),
                        sent_at = coalesce(sent_at, now())
                 where token = ?""",
-                body.available() ? "YES" : "NO", body.available() ? body.price() : null,
+                answer, body.available() ? body.price() : null,
                 body.available() && body.note() != null && !body.note().isBlank() ? body.note().trim() : null, token);
-        if (body.available() && !wasYes) {
+        if ("YES".equals(answer) && !wasYes) {
             notifyBuyer(requestId, token, body.price());
+        } else if ("DOUTE".equals(answer)) {
+            push.notifyAdmins("⚠️ Réponse « je l'ai » à vérifier",
+                    d.get("seller_name") + " répond « je l'ai » à beaucoup de demandes : réponse mise de côté.", "/admin");
         }
         return view(token);
+    }
+
+    /**
+     * Indique si un « je l'ai » doit être mis de côté avant d'être montré à l'acheteur : le vendeur a déjà répondu
+     * « je l'ai » à beaucoup de demandes en peu de temps, ou certaines de ses réponses sont déjà en doute.
+     *
+     * @param recentYes « je l'ai » donnés par ce vendeur dans les deux dernières heures
+     * @param doubts    réponses de ce vendeur déjà mises en doute
+     * @return vrai si la réponse doit attendre une vérification
+     */
+    static boolean doubtful(int recentYes, int doubts) {
+        return recentYes >= 3 || doubts > 0;
     }
 
     private void notifyBuyer(Long requestId, String token, BigDecimal price) {
@@ -791,7 +819,7 @@ public class DispatchService {
         }
         try {
             return jdbc.queryForMap("""
-                    select d.request_id, d.answer, d.price, d.note,
+                    select d.request_id, d.seller_id, d.answer, d.price, d.note,
                            coalesce(nullif(u.shop_name, ''), u.full_name) as seller_name
                     from request_dispatches d join users u on u.id = d.seller_id
                     where d.token = ?""", token);

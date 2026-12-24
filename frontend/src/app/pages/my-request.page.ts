@@ -63,6 +63,9 @@ import { IconComponent } from '../shared/icon.component';
                       <a class="btn btn-ghost grow" [href]="callLink(o)" (click)="contacted(o, 'appel')">📞 Appeler</a>
                     }
                   </div>
+                  <button type="button" class="link-btn small rtl unreachable" [disabled]="sending()" (click)="unreachable(o)">
+                    📵 ما نجمتش نكلّمو · Je n'arrive pas à le joindre
+                  </button>
                   <div class="stack gap8 rate">
                     @if (reviewed()[o.sellerId]) {
                       <span class="small strong rtl">🙏 يعطيك الصحة على التقييم !</span>
@@ -138,6 +141,7 @@ import { IconComponent } from '../shared/icon.component';
     .offer .verified { color: #0e7a55; }
     .offer .price { font-weight: 900; font-size: 1.15rem; }
     .offer .note { font-style: italic; }
+    .offer .unreachable { align-self: flex-start; background: none; border: 0; padding: 0; color: #8a5a00; text-decoration: underline; cursor: pointer; }
     .actions .grow { flex: 1; text-align: center; }
     .wa { background: #25a35a; color: #fff; border: none; font-weight: 800; }
     .wait { background: #fffbe8; }
@@ -187,6 +191,20 @@ export class MyRequestPage implements OnInit, OnDestroy {
   contacted(o: RequestOffer, channel: 'whatsapp' | 'appel'): void {
     this.api.myRequestContact(this.token, o.sellerId, channel).subscribe({ error: () => undefined });
     this.pixel.contact(channel);
+  }
+
+  unreachable(o: RequestOffer): void {
+    if (typeof confirm !== 'undefined' && !confirm('ما نجمتش تكلّم ' + o.sellerName + ' ؟ نخبّيوه من طلبك ونبعثوه لبيّاعة أخرين.')) {
+      return;
+    }
+    this.sending.set(true);
+    this.api.unreachableFromMyRequest(this.token, o.sellerId).subscribe({
+      next: () => {
+        this.sending.set(false);
+        this.load();
+      },
+      error: () => this.sending.set(false),
+    });
   }
 
   setRating(sellerId: number, n: number): void {

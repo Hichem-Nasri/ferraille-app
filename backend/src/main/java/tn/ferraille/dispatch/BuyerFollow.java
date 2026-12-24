@@ -118,6 +118,22 @@ public class BuyerFollow {
     }
 
     /**
+     * L'acheteur signale qu'il n'arrive pas à joindre un vendeur qui a répondu « je l'ai » : la réponse est mise en
+     * doute et n'est plus montrée, et la demande reste ouverte pour les autres vendeurs.
+     *
+     * @param token    le jeton de suivi
+     * @param sellerId le vendeur injoignable
+     * @return vrai si la réponse a été mise en doute
+     */
+    @Transactional
+    public boolean unreachable(String token, Long sellerId) {
+        Long id = requestId(token);
+        return id != null && jdbc.update("""
+                update request_dispatches set answer = 'DOUTE'
+                where request_id = ? and seller_id = ? and answer = 'YES'""", id, sellerId) > 0;
+    }
+
+    /**
      * Ferme la demande quand l'acheteur a trouvé sa pièce, pour ne plus déranger les vendeurs.
      *
      * @param token le jeton de suivi
