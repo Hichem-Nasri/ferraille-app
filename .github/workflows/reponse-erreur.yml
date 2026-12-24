@@ -1,0 +1,30 @@
+name: Demande - annuler un « je l'ai » donné par erreur
+
+on:
+  workflow_dispatch:
+    inputs:
+      request_id:
+        description: "Numéro de la demande"
+        required: true
+
+jobs:
+  annuler:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Passer les « je l'ai » de la demande en « non »
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          REQ: ${{ inputs.request_id }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: REQ
+          script: |
+            cd /opt/ferraille
+            REQ=$(printf '%s' "$REQ" | tr -cd '0-9')
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "$1" | sed 's/^/out: /'; }
+            Q "update request_dispatches set answer = 'NO', note = coalesce(note, 'oui par erreur') where request_id = $REQ and answer = 'YES';"
+            Q "select 'etat', request_id, answer, count(*) from request_dispatches where request_id = $REQ and answer is not null group by 2,3;"
