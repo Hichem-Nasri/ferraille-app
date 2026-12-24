@@ -1,0 +1,43 @@
+name: Pièces similaires (vérification)
+
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: Identifiant de l'annonce
+        default: '328'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Requête en lecture seule
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          LID: ${{ inputs.id }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: LID
+          script: |
+            cd /opt/ferraille
+            I=$(echo "$LID" | tr -cd '0-9'); I=${I:-0}
+            docker compose exec -T db psql -U ferraille -d ferraille <<SQL | sed 's/^/out: /'
+            select id, left(title, 40) titre, category from listings where id = $I;
+            with me as (select id, category, seller_id from listings where id = $I),
+                 mf as (select distinct lower(trim(make)) mk, lower(trim(model)) md from listing_fits where listing_id = $I),
+                 scored as (
+                   select l.id, l.seller_id, l.created_at, l.title, l.category,
+                          case when exists (select 1 from listing_fits f join mf on lower(trim(f.make)) = mf.mk and lower(trim(f.model)) = mf.md where f.listing_id = l.id) then 4 else 0 end
+                        + case when exists (select 1 from listing_fits f join mf on lower(trim(f.make)) = mf.mk where f.listing_id = l.id) then 2 else 0 end
+                        + case when l.category = me.category and l.category <> 'AUTRE' then 3 else 0 end as score
+                   from listings l cross join me
+                   where l.status = 'ACTIVE' and l.id <> me.id)
+            select s.id, s.score, left(s.title, 40) titre, s.category from scored s cross join me
+            where s.score >= 3
+            order by s.score desc, (s.seller_id <> me.seller_id) desc, s.created_at desc
+            limit 8;
+            SQL
