@@ -1,0 +1,43 @@
+name: Vendeur - mettre en doute ou rétablir ses réponses
+
+on:
+  workflow_dispatch:
+    inputs:
+      seller_id:
+        description: "Identifiant du vendeur"
+        required: true
+      action:
+        description: "doute ou retablir"
+        required: true
+        default: "doute"
+
+jobs:
+  appliquer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mettre en pause les demandes et neutraliser ses « je l'ai »
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          SID: ${{ inputs.seller_id }}
+          ACT: ${{ inputs.action }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: SID,ACT
+          script: |
+            cd /opt/ferraille
+            SID=$(printf '%s' "$SID" | tr -cd '0-9')
+            [ -z "$SID" ] && { echo "res vendeur manquant"; exit 1; }
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "$1" | sed 's/^/out: /'; }
+            if [ "$ACT" = "retablir" ]; then
+              Q "update request_dispatches set answer = 'YES' where seller_id = $SID and answer = 'DOUTE';"
+              Q "update users set requests_paused = false where id = $SID;"
+            else
+              Q "update request_dispatches set answer = 'DOUTE' where seller_id = $SID and answer = 'YES';"
+              Q "update users set requests_paused = true where id = $SID;"
+            fi
+            Q "select 'etat', requests_paused, (select count(*) from request_dispatches where seller_id = $SID and answer = 'YES') oui, (select count(*) from request_dispatches where seller_id = $SID and answer = 'DOUTE') en_doute from users where id = $SID;"
+            Q "select 'demandes_concernees', d.request_id, r.make || ' ' || r.model, (select count(*) from request_dispatches y where y.request_id = d.request_id and y.answer = 'YES') autres_oui from request_dispatches d join part_requests r on r.id = d.request_id where d.seller_id = $SID and d.answer in ('DOUTE','YES') order by 2;"
