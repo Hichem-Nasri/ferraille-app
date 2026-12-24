@@ -46,13 +46,14 @@ jobs:
               and not exists (select 1 from email_log e where e.user_id = u.id and e.url = '/affiche-qr')"
             case "$MODE" in
               liste)
+                Q "select count(distinct lower(trim(coalesce(nullif(u.email,''), u.notify_email)))) adresses_distinctes from users u where $ELIG;"
                 Q "select u.id, left(case when u.seller_type = 'PRO' and coalesce(trim(u.shop_name),'') <> '' then u.shop_name else u.full_name end, 30) nom, u.city, (select count(*) from listings l where l.seller_id = u.id and l.status = 'ACTIVE') pieces from users u where $ELIG order by pieces desc;"
                 ;;
               test)
                 [ -n "$V" ] && Q "insert into qr_poster_queue (seller_id) select u.id from users u where u.id = $V and $ELIG on conflict do nothing returning 'ajoute' as file;"
                 ;;
               tous)
-                Q "insert into qr_poster_queue (seller_id) select u.id from users u where $ELIG on conflict do nothing returning 'ajoute' as file;" | tail -2
+                Q "insert into qr_poster_queue (seller_id) select id from (select distinct on (lower(trim(coalesce(nullif(u.email,''), u.notify_email)))) u.id from users u where $ELIG and lower(trim(coalesce(nullif(u.email,''), u.notify_email))) not in (select lower(trim(coalesce(nullif(x.email,''), x.notify_email))) from users x join qr_poster_queue q on q.seller_id = x.id) order by lower(trim(coalesce(nullif(u.email,''), u.notify_email))), (select count(*) from listings l where l.seller_id = u.id and l.status = 'ACTIVE') desc, u.id) t on conflict do nothing returning 'ajoute' as file;" | tail -2
                 ;;
             esac
             Q "select count(*) filter (where $ELIG) eligibles, count(*) filter (where $ELIG and u.id not in (select seller_id from qr_poster_queue)) pas_encore_en_file from users u;"
