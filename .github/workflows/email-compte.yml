@@ -1,0 +1,30 @@
+name: Adresse email d'un compte (masquée)
+
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: Identifiant de l'utilisateur
+
+jobs:
+  compte:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Adresse masquée
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          UID_IN: ${{ inputs.id }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: UID_IN
+          script: |
+            cd /opt/ferraille
+            I=$(echo "$UID_IN" | tr -cd '0-9'); I=${I:-0}
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -c "$1" | sed 's/^/out: /'; }
+            Q "select id, role, left(full_name, 3) || '…' nom, case when coalesce(email,'') <> '' then left(email, 3) || '***@' || split_part(email, '@', 2) end email_compte, case when coalesce(notify_email,'') <> '' then left(notify_email, 3) || '***@' || split_part(notify_email, '@', 2) end email_notif, length(split_part(coalesce(nullif(email,''), notify_email), '@', 1)) longueur_avant_arobase, email_opt_out, to_char(created_at, 'DD/MM/YYYY') cree from users where id = $I;"
+            Q "select url, to_char(sent_at at time zone 'Africa/Tunis', 'DD/MM HH24:MI') envoye from email_log where user_id = $I order by sent_at desc limit 5;"
+            docker compose logs --since 30m backend 2>/dev/null | grep -i "affiche QR\|EMAIL" | sed 's/[A-Za-z0-9._%+-]*@[A-Za-z0-9.-]*/<adresse>/g' | tail -5 | sed 's/^/out: /'
