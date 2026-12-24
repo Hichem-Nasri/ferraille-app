@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Input, OnInit, computed, inject, signal, ElementRef, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnChanges, OnInit, SimpleChanges, computed, inject, signal, ElementRef, ViewChild } from '@angular/core';
 import { Location } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -13,9 +13,10 @@ import { GarageService } from '../core/garage.service';
 import { categoryMeta, conditionLabel } from '../core/labels';
 import { SITE_NAME, SeoService } from '../core/seo.service';
 import { displayPhone, inAppBrowser, phoneLink, whatsappAppLink, whatsappLink } from '../core/contact';
-import { ListingDetail, SellerProfile } from '../core/models';
+import { ListingDetail, ListingSummary, SellerProfile } from '../core/models';
 import { slugify } from '../core/slug';
 import { IconComponent } from '../shared/icon.component';
+import { ListingCardComponent } from '../shared/listing-card.component';
 import { ShareImageSheetComponent } from '../shared/share-image-sheet.component';
 import { buildShareCaption } from '../shared/share-caption';
 import { buildListingImage } from '../core/share-image';
@@ -57,7 +58,7 @@ function missingCar(title: string, make?: string, model?: string): string {
 @Component({
   selector: 'fr-listing-detail-page',
   standalone: true,
-  imports: [PhotoDirective, FormsModule, RouterLink, DinarPipe, IconComponent, PartIconComponent, QuickRequestComponent, ShareImageSheetComponent],
+  imports: [PhotoDirective, FormsModule, RouterLink, DinarPipe, IconComponent, PartIconComponent, QuickRequestComponent, ShareImageSheetComponent, ListingCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (error()) {
@@ -314,6 +315,15 @@ function missingCar(title: string, make?: string, model?: string): string {
           }
         }
 
+        @if (similar().length) {
+          <section class="similar stack" aria-labelledby="similar-title">
+            <h2 id="similar-title" class="section-title">Pièces similaires</h2>
+            <div class="similar-row">
+              @for (s of similar(); track s.id) { <fr-listing-card [listing]="s" /> }
+            </div>
+          </section>
+        }
+
         @if (l.status === 'ACTIVE') {
           <button type="button" class="btn btn-ghost btn-block line-btn" (click)="sharing.set(true)">
             <fr-icon name="share" [size]="18" />{{ isOwner() ? 'Partager mon annonce (statut WhatsApp, groupes)' : 'Partager cette pièce' }}
@@ -389,6 +399,10 @@ function missingCar(title: string, make?: string, model?: string): string {
     }
   `,
   styles: `
+    .similar { gap: 10px; margin-top: 8px; }
+    .similar-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(160px, 46%); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+    .similar-row > * { scroll-snap-align: start; }
+    @media (min-width: 640px) { .similar-row { grid-auto-columns: 200px; } }
     .published { background: var(--green-soft); border: 1.5px solid var(--green); }
     .services { gap: 6px; flex-wrap: wrap; margin: 6px 0; }
     .phone-box { padding: 12px 14px; }
@@ -505,7 +519,7 @@ function missingCar(title: string, make?: string, model?: string): string {
     }
   `,
 })
-export class ListingDetailPage implements OnInit {
+export class ListingDetailPage implements OnInit, OnChanges {
   @Input() id!: string;
   @Input() slug?: string;
 
@@ -522,6 +536,7 @@ export class ListingDetailPage implements OnInit {
 
   readonly listing = signal<ListingDetail | null>(null);
   readonly sellerProfile = signal<SellerProfile | null>(null);
+  readonly similar = signal<ListingSummary[]>([]);
   readonly error = signal<string | null>(null);
   readonly photoIndex = signal(0);
   readonly managing = signal(false);
@@ -639,7 +654,28 @@ export class ListingDetailPage implements OnInit {
   });
 
   ngOnInit(): void {
-    this.api.listing(Number(this.id)).subscribe({
+    this.load();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['id'] && !changes['id'].firstChange) {
+      this.listing.set(null);
+      this.sellerProfile.set(null);
+      this.error.set(null);
+      this.similar.set([]);
+      this.requestOpen.set(false);
+      this.messageOpen.set(false);
+      this.messageSent.set(false);
+      this.managing.set(false);
+      this.sharing.set(false);
+      this.load();
+    }
+  }
+
+  private load(): void {
+    const id = Number(this.id);
+    this.api.similarListings(id).subscribe({ next: (list) => this.similar.set(list), error: () => this.similar.set([]) });
+    this.api.listing(id).subscribe({
       next: (l) => {
         this.photoIndex.set(0);
         this.listing.set(l);
