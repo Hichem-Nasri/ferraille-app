@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "etat, test (un vendeur) ou tous"
+        description: "etat, liste, test (un vendeur) ou tous"
         default: etat
       vendeur:
         description: Identifiant du vendeur pour le mode test
@@ -45,6 +45,9 @@ jobs:
               and exists (select 1 from listings l where l.seller_id = u.id and l.status = 'ACTIVE')
               and not exists (select 1 from email_log e where e.user_id = u.id and e.url = '/affiche-qr')"
             case "$MODE" in
+              liste)
+                Q "select u.id, left(case when u.seller_type = 'PRO' and coalesce(trim(u.shop_name),'') <> '' then u.shop_name else u.full_name end, 30) nom, u.city, (select count(*) from listings l where l.seller_id = u.id and l.status = 'ACTIVE') pieces from users u where $ELIG order by pieces desc;"
+                ;;
               test)
                 [ -n "$V" ] && Q "insert into qr_poster_queue (seller_id) select u.id from users u where u.id = $V and $ELIG on conflict do nothing returning 'ajoute' as file;"
                 ;;
