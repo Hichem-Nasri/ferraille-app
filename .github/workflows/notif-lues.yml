@@ -30,4 +30,10 @@ jobs:
             Q "select 'ouvertures_notif', count(distinct v.visitor) personnes_ayant_ouvert_la_page_dune_notif
                from page_visits v join user_notifications n on split_part(n.url,'?',1) = split_part(v.path,'?',1)
                where n.created_at > now() - interval '7 days' and v.created_at >= n.created_at;"
+            Q "select 'depuis_correctif', split_part(path,'/',2) page, count(*) vues, count(distinct visitor) personnes
+               from page_visits where created_at > '2026-12-23 22:15+00' and split_part(path,'/',2) in ('suivi','ma-demande','messages','demandes','mes-annonces','piece')
+               group by 2 order by 3 desc;"
+            Q "select 'lues_depuis_correctif', count(*) from user_notifications where read_at > '2026-12-23 22:15+00';"
+            docker compose logs --since 14h backend 2>&1 | grep -i "page-vue" | tail -5 | sed 's/^/out: log /'
+            docker compose logs --since 14h nginx 2>&1 | grep "page-vue" | awk '{print $9}' | sort | uniq -c | sed 's/^/out: nginx_page_vue /'
             docker compose logs --since 3h backend 2>&1 | grep -c "read-only transaction" | sed 's/^/out: erreurs_lecture_seule_3h /'
