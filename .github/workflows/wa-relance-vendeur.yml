@@ -1,0 +1,55 @@
+name: WhatsApp - acheteur qui n'arrive pas à joindre le vendeur
+
+on:
+  workflow_dispatch:
+    inputs:
+      request_id:
+        description: "Numéro de la demande"
+        required: true
+
+jobs:
+  relancer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Excuse à l'acheteur et relance du vendeur
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          REQ: ${{ github.event.inputs.request_id }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: REQ
+          script: |
+            cd /opt/ferraille
+            set -a; . ./.env; set +a
+            REQ=$(echo "$REQ" | tr -cd '0-9')
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -t -c "$1" | tr -d '\r'; }
+            esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | awk 'NR>1{printf "\\n"} {printf "%s",$0}'; }
+            norm() { case "$1" in 216*) echo "$1" ;; ????????) echo "216$1" ;; *) echo "$1" ;; esac; }
+            post() { curl -s -o /tmp/wa.json -w '%{http_code}' -X POST "https://graph.facebook.com/v21.0/$WHATSAPP_PHONE_ID/messages" -H "Authorization: Bearer $WHATSAPP_TOKEN" -H "Content-Type: application/json" -d "$1"; }
+            BUYER=$(norm "$(Q "select regexp_replace(coalesce(nullif(u.whatsapp,''),u.phone),'[^0-9]','','g') from part_requests r join users u on u.id=r.user_id where r.id=$REQ")")
+            ROW=$(Q "select d.seller_id || '|' || d.token || '|' || regexp_replace(coalesce(nullif(s.whatsapp,''),s.phone),'[^0-9]','','g') || '|' || r.make || ' ' || r.model || ' · ' || r.description from request_dispatches d join users s on s.id=d.seller_id join part_requests r on r.id=d.request_id where d.request_id=$REQ and d.answer='YES' order by d.answered_at limit 1")
+            SID=$(echo "$ROW" | cut -d'|' -f1); TOK=$(echo "$ROW" | cut -d'|' -f2); SNUM=$(norm "$(echo "$ROW" | cut -d'|' -f3)"); PIECE=$(echo "$ROW" | cut -d'|' -f4 | tr -s ' \n' ' ' | cut -c1-60)
+            OPEN=$(Q "select count(*) from whatsapp_messages where wa_id='$BUYER' and direction='IN' and created_at > now() - interval '23 hours'")
+            echo "res acheteur: $([ -n "$BUYER" ] && echo oui || echo non) vendeur: $([ -n "$SNUM" ] && echo oui || echo non) fenetre acheteur: $OPEN piece: $PIECE"
+            if [ -n "$BUYER" ] && [ "$OPEN" != "0" ]; then
+              TEXT="سامحنا 🙏 توّا نكلّمو البيّاعة ونرجعولك في أقرب وقت. إذا تحب، اكتب طلبك من جديد هنا باش يوصل لبيّاعة أخرين زادا: https://ferraille-tn.com/demandes
+            فريق Ferraille"
+              TEXT=$(printf '%s' "$TEXT" | sed 's/^ *//')
+              CODE=$(post "{\"messaging_product\":\"whatsapp\",\"to\":\"$BUYER\",\"type\":\"text\",\"text\":{\"body\":\"$(esc "$TEXT")\",\"preview_url\":false}}")
+              echo "res acheteur envoi: $CODE"
+              [ "$CODE" = "200" ] && docker compose exec -T db psql -U ferraille -d ferraille -v t="$TEXT" -v w="$BUYER" -q -c "insert into whatsapp_messages (wa_id, direction, body) values (:'w', 'OUT', :'t');" || echo "res acheteur erreur: $(grep -o '"message":"[^"]*"' /tmp/wa.json | head -1)"
+            fi
+            if [ -n "$SNUM" ] && [ -n "$TOK" ]; then
+              LCODE=$(head -c 12 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=')
+              Q "insert into seller_notifications (code, seller_id, phone, url) values ('$LCODE', $SID, '$SNUM', '/r/$TOK');" >/dev/null
+              MSG="شاري يستنى فيك على القطعة هاذي وما نجمش يكلّمك. كلّمو في أقرب وقت 🙏"
+              BODY="{\"messaging_product\":\"whatsapp\",\"to\":\"$SNUM\",\"type\":\"template\",\"template\":{\"name\":\"message_recu\",\"language\":{\"code\":\"ar\"},\"components\":[{\"type\":\"body\",\"parameters\":[{\"type\":\"text\",\"text\":\"شاري\"},{\"type\":\"text\",\"text\":\"$(esc "$PIECE")\"},{\"type\":\"text\",\"text\":\"$(esc "$MSG")\"}]},{\"type\":\"button\",\"sub_type\":\"url\",\"index\":\"0\",\"parameters\":[{\"type\":\"text\",\"text\":\"$LCODE\"}]}]}}"
+              CODE=$(post "$BODY")
+              echo "res vendeur envoi: $CODE"
+              if [ "$CODE" = "200" ]; then Q "update seller_notifications set wa_sent_at = now() where code = '$LCODE';" >/dev/null; else echo "res vendeur erreur: $(grep -o '"message":"[^"]*"' /tmp/wa.json | head -1) $(grep -o '"details":"[^"]*"' /tmp/wa.json | head -1)"; fi
+            fi
+            rm -f /tmp/wa.json
