@@ -289,6 +289,38 @@ public class EmailService {
     }
 
     /**
+     * Envoie le lien de réinitialisation du mot de passe, même à un compte désabonné, après la validation de la
+     * transaction en cours. Ne lève jamais d'exception.
+     *
+     * @param userId compte concerné
+     * @param token  jeton en clair du lien
+     */
+    public void sendPasswordReset(Long userId, String token) {
+        if (!enabled || userId == null) {
+            return;
+        }
+        try {
+            List<Map<String, Object>> rows = jdbc.queryForList(
+                    "select coalesce(nullif(email, ''), notify_email) as mail, full_name from users where id = ?", userId);
+            if (rows.isEmpty()) {
+                return;
+            }
+            String mail = (String) rows.get(0).get("mail");
+            if (!EmailRules.deliverable(mail)) {
+                return;
+            }
+            jdbc.update("insert into email_log (user_id, url) values (?, '/mot-de-passe')", userId);
+            String unsubscribe = unsubscribeLink(userId);
+            EmailContent.Email email = EmailContent.passwordReset(firstName(rows.get(0).get("full_name")),
+                    publicUrl + "/mot-de-passe/" + token);
+            String to = mail.trim();
+            afterCommit(() -> queue.execute(() -> send(to, email, unsubscribe)));
+        } catch (RuntimeException e) {
+            log.warn("EMAIL mot de passe impossible pour l'utilisateur {}: {}", userId, e.getMessage());
+        }
+    }
+
+    /**
      * Envoie l'email de bienvenue à un nouvel inscrit, après la validation de la transaction en cours. Ne lève jamais
      * d'exception.
      *

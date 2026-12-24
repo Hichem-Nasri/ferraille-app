@@ -44,6 +44,7 @@ import { PartIconComponent } from '../shared/part-icon.component';
             <label for="password">Mot de passe</label>
             <input id="password" class="input" type="password" name="password" [(ngModel)]="password" required autocomplete="current-password">
           </div>
+          <a class="forgot small" routerLink="/mot-de-passe-oublie" [queryParams]="{ email: email || null }">Mot de passe oublié ?</a>
           <button type="submit" class="btn btn-primary btn-block" [disabled]="f.invalid || loading()">Se connecter</button>
           <span class="muted small center">Pas encore de compte ? <a routerLink="/inscription" [queryParams]="{ retour: retour }">Créer un compte gratuit</a></span>
         </form>
@@ -62,6 +63,7 @@ import { PartIconComponent } from '../shared/part-icon.component';
     .center { text-align: center; }
     .link { border: 0; background: none; color: var(--green); font-weight: 600; font-size: 14px; cursor: pointer; padding: 10px; }
     .form { gap: 14px; }
+    .forgot { align-self: flex-end; color: var(--green); font-weight: 600; margin-top: -6px; }
     .notice.warn { background: var(--warn-soft); color: var(--warn); }
     .legal { line-height: 1.5; }
   `,

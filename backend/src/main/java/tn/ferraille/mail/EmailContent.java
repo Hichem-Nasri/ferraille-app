@@ -278,6 +278,44 @@ public final class EmailContent {
         return new Email(subject, html, text);
     }
 
+    /**
+     * Construit l'email avec le lien pour choisir un nouveau mot de passe.
+     *
+     * @param firstName prénom, peut être vide
+     * @param link      lien absolu de réinitialisation, valable une heure
+     * @return l'email en HTML et en texte brut
+     */
+    public static Email passwordReset(String firstName, String link) {
+        String subject = "Ton nouveau mot de passe Ferraille";
+        String hello = firstName == null || firstName.isBlank() ? "Bonjour," : "Bonjour " + firstName.trim() + ",";
+        String l1 = "Tu as demandé à changer ton mot de passe sur Ferraille. Clique sur le bouton pour en choisir un nouveau.";
+        String l2 = "Le lien marche pendant 1 heure et une seule fois.";
+        String l3 = "Si ce n'est pas toi, ignore cet email : ton mot de passe ne change pas.";
+        String ar = "نسيت كلمة السر ؟ اضغط على الزر واختار كلمة سر جديدة.";
+        String html = """
+                <!DOCTYPE html>
+                <html lang="fr"><body style="margin:0;padding:0;background:#f4f4f0;font-family:Arial,Helvetica,sans-serif;color:#1d1d1b">
+                <table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="background:#f4f4f0;padding:24px 0">
+                <tr><td align="center">
+                <table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:12px;padding:28px">
+                <tr><td style="font-size:20px;font-weight:bold;color:#1f6b3a;padding-bottom:16px">Ferraille</td></tr>
+                <tr><td style="font-size:16px;padding-bottom:10px">%s</td></tr>
+                <tr><td style="font-size:16px;line-height:1.6;padding-bottom:8px">%s</td></tr>
+                <tr><td style="font-size:16px;line-height:1.7;padding-bottom:20px;text-align:right" dir="rtl">%s</td></tr>
+                <tr><td align="center" style="padding-bottom:20px">
+                <a href="%s" style="display:inline-block;background:#1f6b3a;color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px;padding:14px 28px;border-radius:8px">Choisir un nouveau mot de passe</a>
+                </td></tr>
+                <tr><td style="font-size:14px;color:#55554f;line-height:1.6;padding-bottom:6px">%s</td></tr>
+                <tr><td style="font-size:14px;color:#55554f;line-height:1.6;padding-bottom:18px">%s</td></tr>
+                <tr><td style="font-size:15px">L'équipe Ferraille</td></tr>
+                </table>
+                </td></tr></table>
+                </body></html>
+                """.formatted(escape(hello), escape(l1), escape(ar), escape(link), escape(l2), escape(l3));
+        String text = hello + "\n\n" + l1 + "\n" + ar + "\n\n" + link + "\n\n" + l2 + "\n" + l3 + "\n\nL'équipe Ferraille\n";
+        return new Email(subject, html, text);
+    }
+
     private static String oneLine(String value) {
         return value == null ? "" : value.replaceAll("\\s+", " ").trim();
     }

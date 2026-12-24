@@ -21,6 +21,7 @@ import tn.ferraille.user.AuthDtos.UserResponse;
 public class AuthController {
 
     private final AuthService authService;
+    private final PasswordResetService passwordResetService;
     private final FacebookClient facebookClient;
     private final tn.ferraille.ai.AiService aiService;
 
@@ -51,6 +52,17 @@ public class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
         return authService.register(request);
+    }
+
+    @PostMapping("/api/auth/mot-de-passe-oublie")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void forgotPassword(@Valid @RequestBody AuthDtos.ForgotPasswordRequest request) {
+        passwordResetService.request(request.email());
+    }
+
+    @PostMapping("/api/auth/nouveau-mot-de-passe")
+    public AuthResponse resetPassword(@Valid @RequestBody AuthDtos.ResetPasswordRequest request) {
+        return passwordResetService.reset(request.token(), request.password());
     }
 
     @PostMapping("/api/auth/login")
