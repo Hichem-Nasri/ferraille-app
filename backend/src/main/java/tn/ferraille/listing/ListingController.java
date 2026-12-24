@@ -30,6 +30,7 @@ import java.math.BigDecimal;
 public class ListingController {
 
     private final ListingService listingService;
+    private final SimilarListings similarListings;
     private final tn.ferraille.message.MessageService messageService;
 
     @GetMapping
@@ -60,6 +61,11 @@ public class ListingController {
     @GetMapping("/batch")
     public java.util.List<ListingSummary> batch(@RequestParam java.util.List<Long> ids) {
         return listingService.byIds(ids);
+    }
+
+    @GetMapping("/{id:\\d+}/similaires")
+    public java.util.List<ListingSummary> similar(@PathVariable Long id, @RequestParam(defaultValue = "8") int size) {
+        return similarListings.of(id, size);
     }
 
     @GetMapping("/{id:\\d+}")

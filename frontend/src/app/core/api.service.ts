@@ -80,6 +80,10 @@ export class ApiService {
     return this.http.get<ListingDetail>(`/api/listings/${id}`);
   }
 
+  similarListings(id: number, size = 8): Observable<ListingSummary[]> {
+    return this.http.get<ListingSummary[]>(`/api/listings/${id}/similaires`, { params: { size } });
+  }
+
   myListings(): Observable<Page<ListingSummary>> {
     return this.http.get<Page<ListingSummary>>('/api/listings/mine');
   }
