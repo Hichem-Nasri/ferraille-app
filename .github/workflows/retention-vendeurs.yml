@@ -1,0 +1,38 @@
+name: Retour des vendeurs (analyse)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  analyse:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Requêtes en lecture seule, sans données perso
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script: |
+            cd /opt/ferraille
+            docker compose exec -T db psql -U ferraille -d ferraille <<'SQL' | sed 's/^/out: /'
+            with s as (select u.*, (select count(*) from listings l where l.seller_id = u.id and l.status = 'ACTIVE') act from users u where u.role <> 'ADMIN' and u.full_name <> 'Compte supprimé' and coalesce(u.email,'') not like '%@demo.ferraille.tn')
+            select case when password_hash is not null then 'email+mot de passe' when facebook_id is not null then 'facebook' when coalesce(email,'') <> '' or coalesce(notify_email,'') <> '' then 'email sans mot de passe' else 'whatsapp seulement' end type_compte,
+                   count(*) comptes, count(*) filter (where act > 0) avec_annonce, sum(act) annonces
+            from s group by 1 order by 2 desc;
+            with f as (select seller_id, count(*) n, count(distinct date(created_at)) jours, min(created_at) premiere, max(created_at) derniere from listings group by 1)
+            select case when jours = 1 then '1 seul jour' when jours = 2 then '2 jours' when jours <= 5 then '3-5 jours' else '6+ jours' end publie_sur, count(*) vendeurs, sum(n) annonces from f group by 1 order by 1;
+            with f as (select seller_id, max(created_at) derniere from listings group by 1)
+            select case when derniere > now() - interval '3 days' then 'a publie < 3 j' when derniere > now() - interval '7 days' then '3-7 j' when derniere > now() - interval '14 days' then '7-14 j' else '> 14 j' end derniere_publication, count(*) vendeurs from f group by 1 order by 1;
+            with c as (select l.seller_id, count(e.*) contacts from listings l left join contact_events e on e.listing_id = l.id and e.created_at > now() - interval '30 days' where l.status = 'ACTIVE' group by 1)
+            select case when contacts = 0 then '0 contact' when contacts <= 2 then '1-2' when contacts <= 5 then '3-5' else '6+' end contacts_30j, count(*) vendeurs from c group by 1 order by 1;
+            select round(100.0 * count(*) filter (where views < 20) / count(*)) pct_annonces_moins_20_vues, percentile_cont(0.5) within group (order by views) vues_mediane from listings where status = 'ACTIVE';
+            with c as (select l.seller_id, count(e.*) contacts from listings l left join contact_events e on e.listing_id = l.id where l.status = 'ACTIVE' group by 1),
+                 f as (select seller_id, count(distinct date(created_at)) jours from listings group by 1)
+            select case when c.contacts = 0 then 'jamais contacte' else 'deja contacte' end, count(*) vendeurs, round(avg(f.jours),1) jours_de_publication_moyen, count(*) filter (where f.jours > 1) revenus_publier
+            from c join f using (seller_id) group by 1;
+            select count(*) filter (where status = 'SOLD') vendues, count(*) filter (where sold_via_ferraille) vendues_via_ferraille from listings;
+            select count(*) vendeurs_avec_lien_publication from users where publish_token is not null;
+            SQL
