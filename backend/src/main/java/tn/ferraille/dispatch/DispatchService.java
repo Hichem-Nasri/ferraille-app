@@ -24,7 +24,7 @@ import java.util.Map;
 @Service
 public class DispatchService {
 
-    private static final int MAX_SELLERS = 20;
+    private static final int MAX_SELLERS = 10;
     private static final SecureRandom RANDOM = new SecureRandom();
 
     public record RequestSummary(Long id, String make, String model, Integer year, String category,
@@ -89,6 +89,10 @@ public class DispatchService {
 
     static final int MIN_TARGETED = 8;
     static final int MAX_WHATSAPP_PER_DAY = 2;
+    static final int MAX_WHATSAPP_PER_DAY_NEW = 1;
+    static final int MAX_IGNORED_IN_A_ROW = 3;
+    static final int QUIET_FROM = 21;
+    static final int QUIET_UNTIL = 8;
     static final String BUYER_TEMPLATE = "piece_trouvee";
 
     static final int MIN_LISTINGS_PARTICULIER = 3;
@@ -267,20 +271,37 @@ public class DispatchService {
 
     private void sendWhatsApp(Long requestId, List<Long> sellers) {
         try {
+            if (quietHour(java.time.ZonedDateTime.now(java.time.ZoneId.of("Africa/Tunis")).getHour())) {
+                return;
+            }
             List<Map<String, Object>> rows = jdbc.queryForList("""
                     select d.id, d.token, d.seller_id, coalesce(nullif(u.shop_name, ''), u.full_name) as seller_name,
                            coalesce(nullif(u.whatsapp, ''), u.phone) as number,
-                           r.make, r.model, r.year, r.description, r.city, r.vin
+                           r.make, r.model, r.year, r.description, r.city, r.vin,
+                           exists (select 1 from request_dispatches y where y.seller_id = u.id and y.answer = 'YES') as proven,
+                           (exists (select 1 from listings l join listing_fits f on f.listing_id = l.id
+                                    where l.seller_id = u.id and l.status = 'ACTIVE' and lower(trim(f.make)) = lower(trim(r.make)))
+                            and exists (select 1 from listings l where l.seller_id = u.id
+                                        and l.created_at > now() - interval '30 days')) as same_make,
+                           (select count(*) from (select z.answer from request_dispatches z
+                                                  where z.seller_id = u.id and z.wa_sent_at is not null
+                                                    and z.wa_sent_at < now() - interval '24 hours'
+                                                  order by z.wa_sent_at desc limit 3) last3
+                            where last3.answer is null) as ignored
                     from request_dispatches d
                     join users u on u.id = d.seller_id
                     join part_requests r on r.id = d.request_id
                     where d.request_id = ? and d.wa_sent_at is null and d.answer is null and r.status = 'OPEN'
-                      and not u.requests_paused
-                      and exists (select 1 from request_dispatches y where y.seller_id = u.id and y.answer = 'YES')""",
+                      and not u.requests_paused""",
                     requestId);
             for (Map<String, Object> row : rows) {
                 Long sellerId = ((Number) row.get("seller_id")).longValue();
                 if (!sellers.contains(sellerId)) {
+                    continue;
+                }
+                boolean proven = Boolean.TRUE.equals(row.get("proven"));
+                if (!whatsAppAllowed(proven, Boolean.TRUE.equals(row.get("same_make")),
+                        ((Number) row.get("ignored")).intValue())) {
                     continue;
                 }
                 Long dispatchId = ((Number) row.get("id")).longValue();
@@ -292,8 +313,10 @@ public class DispatchService {
                 Integer today = jdbc.queryForObject("""
                         select count(*) from request_dispatches
                         where seller_id = ? and wa_sent_at > now() - interval '24 hours'""", Integer.class, sellerId);
-                if (today != null && today >= MAX_WHATSAPP_PER_DAY) {
-                    jdbc.update("update request_dispatches set wa_error = 'limite de 2 WhatsApp par jour atteinte' where id = ?", dispatchId);
+                int limit = dailyLimit(proven);
+                if (today != null && today >= limit) {
+                    jdbc.update("update request_dispatches set wa_error = ? where id = ?",
+                            "limite de " + limit + " WhatsApp par jour atteinte", dispatchId);
                     continue;
                 }
                 Object year = row.get("year");
@@ -323,6 +346,34 @@ public class DispatchService {
         } catch (RuntimeException e) {
             org.slf4j.LoggerFactory.getLogger(DispatchService.class).warn("WHATSAPP demande {} : {}", requestId, e.getMessage());
         }
+    }
+
+    /**
+     * @param hour heure de Tunis, de 0 à 23
+     * @return vrai pendant les heures où aucune demande n'est envoyée sur WhatsApp, de 21 h à 8 h
+     */
+    static boolean quietHour(int hour) {
+        return hour >= QUIET_FROM || hour < QUIET_UNTIL;
+    }
+
+    /**
+     * @param proven vrai si le vendeur a déjà répondu « je l'ai » à une demande
+     * @return le nombre maximal de demandes envoyées à ce vendeur sur WhatsApp en 24 heures
+     */
+    static int dailyLimit(boolean proven) {
+        return proven ? MAX_WHATSAPP_PER_DAY : MAX_WHATSAPP_PER_DAY_NEW;
+    }
+
+    /**
+     * Décide si une demande peut partir sur WhatsApp vers un vendeur.
+     *
+     * @param proven   vrai si le vendeur a déjà répondu « je l'ai » à une demande
+     * @param sameMake vrai s'il a une annonce active de la marque demandée et a publié dans les 30 derniers jours
+     * @param ignored  nombre de demandes sans réponse parmi ses 3 derniers WhatsApp de plus de 24 heures
+     * @return vrai si le WhatsApp peut être envoyé
+     */
+    static boolean whatsAppAllowed(boolean proven, boolean sameMake, int ignored) {
+        return (proven || sameMake) && ignored < MAX_IGNORED_IN_A_ROW;
     }
 
     /**
