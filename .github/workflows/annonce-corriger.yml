@@ -1,0 +1,43 @@
+name: Corriger une annonce (titre, description, état)
+
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: Identifiant de l'annonce
+      titre:
+        description: Nouveau titre (vide = inchangé)
+        default: ''
+      description:
+        description: Nouvelle description (vide = inchangée)
+        default: ''
+      etat:
+        description: NEUF, TRES_BON, BON, A_REVISER ou vide
+        default: ''
+
+jobs:
+  corriger:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mise à jour
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          LID: ${{ inputs.id }}
+          TITRE: ${{ inputs.titre }}
+          DESCR: ${{ inputs.description }}
+          ETAT: ${{ inputs.etat }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: LID,TITRE,DESCR,ETAT
+          script: |
+            cd /opt/ferraille
+            I=$(echo "$LID" | tr -cd '0-9'); I=${I:-0}
+            E=$(echo "$ETAT" | tr -cd 'A-Z_')
+            printf '%s\n' \
+              "update listings set title = coalesce(nullif(:'titre', ''), title), description = coalesce(nullif(:'descr', ''), description), part_condition = coalesce(nullif(:'etat', ''), part_condition), updated_at = now() where id = $I;" \
+              "select id, title, part_condition, price, left(description, 120) description from listings where id = $I;" \
+              | docker compose exec -T db psql -U ferraille -d ferraille -v titre="$TITRE" -v descr="$DESCR" -v etat="$E" | sed 's/^/out: /'
