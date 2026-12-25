@@ -56,6 +56,7 @@ function canonicalMake(raw: string | null | undefined): string | null {
             </a>
           }
           @if (auth.isLoggedIn()) {
+            <a class="btn btn-ghost space" routerLink="/mes-annonces" [attr.aria-label]="'Mon espace' | t"><fr-icon name="box" [size]="18" />{{ 'Mon espace' | t }}</a>
             <a class="icon-btn rel" routerLink="/alertes" [attr.aria-label]="'Alertes' | t"><fr-icon name="bell" />
               @if (notif.counts().newListings) { <span class="dot">{{ notif.counts().newListings }}</span> }
             </a>
@@ -310,6 +311,7 @@ function canonicalMake(raw: string | null | undefined): string | null {
     .ok { color: var(--green); font-weight: 600; }
     @media (min-width: 900px) {
       .home-header { padding-top: 8px; }
+      .space { height: 38px; padding: 0 12px; gap: 6px; font-size: 13px; font-weight: 700; color: var(--green); }
       .tagline { font-family: var(--display); font-size: 34px; font-weight: 700; letter-spacing: -0.8px; color: var(--ink); margin: 0; }
       .search-zone { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
       .search-zone .card { padding: 0 16px; }

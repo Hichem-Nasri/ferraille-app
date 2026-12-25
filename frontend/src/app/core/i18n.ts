@@ -8,6 +8,7 @@ const LANG_KEY = 'ferraille.lang';
 const AR: Record<string, string> = {
   'Pièces': 'القطع',
   'Accueil': 'الرئيسية',
+  'Mon espace': 'فضائي',
   'Annonces': 'إعلاناتي',
   'Profil': 'حسابي',
   'Mes annonces': 'إعلاناتي',
