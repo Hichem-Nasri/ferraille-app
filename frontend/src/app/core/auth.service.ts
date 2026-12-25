@@ -32,6 +32,10 @@ export class AuthService {
     return this.http.post<AuthResponse>('/api/auth/login', { email, password }).pipe(tap((r) => this.store(r)));
   }
 
+  loginWithLink(token: string): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>('/api/auth/lien', { token }).pipe(tap((r) => this.store(r)));
+  }
+
   forgotPassword(email: string): Observable<void> {
     return this.http.post<void>('/api/auth/mot-de-passe-oublie', { email });
   }

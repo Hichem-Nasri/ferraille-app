@@ -34,6 +34,9 @@ public class EmailService {
     private final String from;
     private final String fromName;
     private final boolean enabled;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private ObjectProvider<tn.ferraille.user.LoginLinkService> loginLinks;
     private final ExecutorService queue = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "email-notifications");
         t.setDaemon(true);
@@ -219,7 +222,7 @@ public class EmailService {
             jdbc.update("insert into email_log (user_id, url) values (?, '/bilan-semaine')", userId);
             String name = row.get("full_name") == null ? "" : String.valueOf(row.get("full_name")).trim().split(" ")[0];
             String unsubscribe = unsubscribeLink(userId);
-            EmailContent.Email email = EmailContent.build(name, report.title(), report.body(), link("/mes-annonces"), unsubscribe);
+            EmailContent.Email email = EmailContent.build(name, report.title(), report.body(), userLink(userId, "/mes-annonces"), unsubscribe);
             String to = mail.trim();
             queue.execute(() -> {
                 send(to, email, unsubscribe);
@@ -343,7 +346,7 @@ public class EmailService {
             }
             jdbc.update("insert into email_log (user_id, url) values (?, '/bienvenue')", userId);
             String unsubscribe = unsubscribeLink(userId);
-            EmailContent.Email email = EmailContent.welcome(firstName(user.get("full_name")), link("/publier"), link("/profil"),
+            EmailContent.Email email = EmailContent.welcome(firstName(user.get("full_name")), userLink(userId, "/publier"), userLink(userId, "/profil"),
                     link("/demandes"), unsubscribe);
             String to = mail.trim();
             afterCommit(() -> queue.execute(() -> send(to, email, unsubscribe)));
@@ -382,7 +385,7 @@ public class EmailService {
             jdbc.update("insert into email_log (user_id, url) values (?, '/premiere-piece')", userId);
             String unsubscribe = unsubscribeLink(userId);
             EmailContent.Email email = EmailContent.firstListingReminder(firstName(row.get("full_name")),
-                    contacts == null ? 0 : contacts, requests == null ? 0 : requests, link("/publier"), unsubscribe);
+                    contacts == null ? 0 : contacts, requests == null ? 0 : requests, userLink(userId, "/publier"), unsubscribe);
             String to = mail.trim();
             queue.execute(() -> {
                 send(to, email, unsubscribe);
@@ -467,6 +470,19 @@ public class EmailService {
 
     private static String firstName(Object fullName) {
         return fullName == null ? "" : String.valueOf(fullName).trim().split(" ")[0];
+    }
+
+    private String userLink(Long userId, String path) {
+        tn.ferraille.user.LoginLinkService service = loginLinks == null ? null : loginLinks.getIfAvailable();
+        if (service == null || userId == null) {
+            return link(path);
+        }
+        try {
+            return service.link(userId, path + (path.contains("?") ? "&" : "?") + "src=email");
+        } catch (RuntimeException e) {
+            log.warn("Lien de connexion impossible pour l'utilisateur {}: {}", userId, e.getMessage());
+            return link(path);
+        }
     }
 
     private String link(String url) {

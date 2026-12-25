@@ -54,6 +54,9 @@ public class WhatsAppAssistant {
     private final DispatchService dispatch;
     private final QuickPublishController publishLinks;
     private final String publicUrl;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.beans.factory.ObjectProvider<tn.ferraille.user.LoginLinkService> loginLinks;
     private List<CaptionParser.Vehicle> vehicles = List.of();
     private Instant vehiclesAt = Instant.EPOCH;
 
@@ -190,11 +193,23 @@ public class WhatsAppAssistant {
             done.put("listingId", created.id());
             done.put("at", Instant.now().getEpochSecond());
             save(from, done);
-            return AssistantTexts.published(publicUrl + "/piece/" + created.id(), publishLinks.link(contact.id()).url());
+            return AssistantTexts.published(publicUrl + "/piece/" + created.id(), manageLink(contact.id()));
         } catch (ApiException e) {
             end(from);
             return AssistantTexts.publishFailed(e.getMessage());
         }
+    }
+
+    private String manageLink(Long userId) {
+        tn.ferraille.user.LoginLinkService service = loginLinks == null ? null : loginLinks.getIfAvailable();
+        if (service != null) {
+            try {
+                return service.link(userId, "/mes-annonces?src=whatsapp");
+            } catch (RuntimeException ignored) {
+                return publishLinks.link(userId).url();
+            }
+        }
+        return publishLinks.link(userId).url();
     }
 
     private String buyStep(String from, String name, ObjectNode session, String text) {

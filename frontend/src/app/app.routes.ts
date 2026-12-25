@@ -7,6 +7,7 @@ export const routes: Routes = [
   { path: 'piece/:id/:slug', loadComponent: () => import('./pages/listing-detail.page').then((m) => m.ListingDetailPage) },
   { path: 'piece/:id', loadComponent: () => import('./pages/listing-detail.page').then((m) => m.ListingDetailPage) },
   { path: 'connexion', data: { title: "Connexion", noindex: true }, loadComponent: () => import('./pages/login.page').then((m) => m.LoginPage) },
+  { path: 'c/:token', data: { title: 'Connexion', noindex: true }, loadComponent: () => import('./pages/link-login.page').then((m) => m.LinkLoginPage) },
   { path: 'mot-de-passe-oublie', data: { title: 'Mot de passe oublié', noindex: true }, loadComponent: () => import('./pages/forgot-password.page').then((m) => m.ForgotPasswordPage) },
   { path: 'mot-de-passe/:token', data: { title: 'Nouveau mot de passe', noindex: true }, loadComponent: () => import('./pages/reset-password.page').then((m) => m.ResetPasswordPage) },
   { path: 'inscription', data: { title: "Créer un compte", noindex: true }, loadComponent: () => import('./pages/register.page').then((m) => m.RegisterPage) },

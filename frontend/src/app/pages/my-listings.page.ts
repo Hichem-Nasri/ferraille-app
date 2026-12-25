@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ApiService, errorMessage } from '../core/api.service';
+import { ApiService, SellerDashboard, errorMessage } from '../core/api.service';
 import { DinarPipe } from '../core/dinar.pipe';
 import { categoryMeta } from '../core/labels';
 import { ListingDetail, ListingStatus, ListingSummary } from '../core/models';
@@ -21,6 +21,21 @@ import { ShareImageSheetComponent } from '../shared/share-image-sheet.component'
         <h1 class="h1">Mes annonces</h1>
         <a class="btn btn-lime add" routerLink="/vendre"><fr-icon name="plus" [size]="18" [stroke]="2.6" />Vendre</a>
       </div>
+      @if (dashboard(); as d) {
+        <section class="card week" aria-label="Ta semaine">
+          <span class="small strong">Cette semaine sur tes pièces</span>
+          <div class="tiles">
+            <div class="tile"><b>{{ d.viewsWeek }}</b><span>vue{{ d.viewsWeek > 1 ? 's' : '' }}</span></div>
+            <div class="tile"><b>{{ d.contactsWeek }}</b><span>contact{{ d.contactsWeek > 1 ? 's' : '' }}</span></div>
+            <a class="tile" [class.hot]="d.pendingRequests > 0" routerLink="/messages"><b>{{ d.pendingRequests }}</b><span>demande{{ d.pendingRequests > 1 ? 's' : '' }} de clients</span></a>
+          </div>
+          @if (d.pendingRequests > 0) {
+            <a class="btn btn-primary btn-block" routerLink="/messages">🔧 Répondre aux demandes ({{ d.pendingRequests }})</a>
+          }
+          <a class="btn btn-lime btn-block" routerLink="/vendre"><fr-icon name="plus" [size]="18" [stroke]="2.6" />Ajouter une pièce</a>
+          <span class="muted small" dir="rtl">كل ما تزيد قطايع، كل ما يكلّموك حرفاء أكثر.</span>
+        </section>
+      }
       @if (error()) { <div class="error">{{ error() }}</div> }
       @if (loading()) {
         <div class="empty">Chargement…</div>
@@ -70,6 +85,12 @@ import { ShareImageSheetComponent } from '../shared/share-image-sheet.component'
     <fr-bottom-nav />
   `,
   styles: `
+    .week { padding: 14px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+    .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .tile { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border-radius: 12px; background: var(--green-soft); color: inherit; text-decoration: none; text-align: center; }
+    .tile b { font-size: 22px; }
+    .tile span { font-size: 12px; }
+    .tile.hot { background: var(--lime); }
     .share-btn { color: var(--green); flex-shrink: 0; }
     .tip { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: var(--green-soft); font-size: 13px; line-height: 1.45; }
     .sold-btn { height: 36px; padding: 0 12px; font-size: 13px; flex-shrink: 0; }
@@ -93,9 +114,11 @@ export class MyListingsPage implements OnInit {
 
   readonly listings = signal<ListingSummary[]>([]);
   readonly loading = signal(true);
+  readonly dashboard = signal<SellerDashboard | null>(null);
   readonly error = signal<string | null>(null);
 
   ngOnInit(): void {
+    this.api.sellerDashboard().subscribe({ next: (d) => this.dashboard.set(d), error: () => undefined });
     this.api.myListings().subscribe({
       next: (page) => {
         this.listings.set(page.content);

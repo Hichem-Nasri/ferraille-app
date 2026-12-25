@@ -22,6 +22,7 @@ public class AuthController {
 
     private final AuthService authService;
     private final PasswordResetService passwordResetService;
+    private final LoginLinkService loginLinkService;
     private final FacebookClient facebookClient;
     private final tn.ferraille.ai.AiService aiService;
 
@@ -52,6 +53,11 @@ public class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
         return authService.register(request);
+    }
+
+    @PostMapping("/api/auth/lien")
+    public AuthResponse loginLink(@Valid @RequestBody AuthDtos.LoginLinkRequest request) {
+        return loginLinkService.login(request.token());
     }
 
     @PostMapping("/api/auth/mot-de-passe-oublie")

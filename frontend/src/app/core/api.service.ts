@@ -58,6 +58,13 @@ export interface ProfileUpdate {
   makes?: string;
 }
 
+export interface SellerDashboard {
+  viewsWeek: number;
+  contactsWeek: number;
+  pendingRequests: number;
+  activeListings: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
@@ -430,6 +437,10 @@ export class ApiService {
 
   inbox(): Observable<InboxMessage[]> {
     return this.http.get<InboxMessage[]>('/api/messages');
+  }
+
+  sellerDashboard(): Observable<SellerDashboard> {
+    return this.http.get<SellerDashboard>('/api/me/tableau');
   }
 
   sellerRequests(): Observable<SellerRequest[]> {
