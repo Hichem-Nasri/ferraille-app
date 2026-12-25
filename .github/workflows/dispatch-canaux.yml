@@ -1,0 +1,36 @@
+name: Demandes aux vendeurs par canal
+
+on:
+  workflow_dispatch:
+
+jobs:
+  canaux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Répartition par canal (lecture seule, sans données perso)
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script: |
+            cd /opt/ferraille
+            docker compose exec -T db psql -U ferraille -d ferraille <<'SQL' | sed 's/^/out: /'
+            select to_char(d.created_at at time zone 'Africa/Tunis','DD/MM') jour, count(*) lignes,
+                   count(*) filter (where d.wa_sent_at is not null) whatsapp,
+                   count(*) filter (where d.wa_sent_at is not null and d.answer is not null) whatsapp_repondu,
+                   count(*) filter (where exists (select 1 from email_log e where e.user_id = d.seller_id and e.url = '/r/' || d.token)) email,
+                   count(*) filter (where exists (select 1 from push_subscriptions p where p.user_id = d.seller_id)) push_possible,
+                   count(*) filter (where d.wa_sent_at is null and not exists (select 1 from email_log e where e.user_id = d.seller_id and e.url = '/r/' || d.token)
+                                    and not exists (select 1 from push_subscriptions p where p.user_id = d.seller_id)) aucun_canal,
+                   count(*) filter (where d.answer is not null) repondus
+            from request_dispatches d where d.created_at > now() - interval '8 days' group by 1 order by 1;
+            select coalesce(wa_error, '(aucune erreur)') raison_sans_whatsapp, count(*) from request_dispatches
+            where created_at > now() - interval '8 days' and wa_sent_at is null group by 1 order by 2 desc limit 8;
+            select count(distinct seller_id) vendeurs_whatsapp_autorises from request_dispatches where answer = 'YES';
+            select count(*) vendeurs_cibles_7j, count(*) filter (where n >= 5) recoivent_5_ou_plus, max(n) max_par_vendeur
+            from (select seller_id, count(*) n from request_dispatches where created_at > now() - interval '7 days' group by 1) t;
+            select count(*) demandes_7j, round(avg(n),1) vendeurs_par_demande from (select request_id, count(*) n from request_dispatches d join part_requests r on r.id = d.request_id where r.created_at > now() - interval '7 days' group by 1) t;
+            SQL
