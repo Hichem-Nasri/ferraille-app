@@ -1,0 +1,27 @@
+{
+  "id": 204,
+  "slug": "bobine-d-allumage-peugeot-206-c3",
+  "title": "Bobine d'allumage Peugeot 206 . C3 ...",
+  "description": "Bobine d'allumage Peugeot 206 . C3 ...",
+  "price": 100.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "El mourouj",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/575ae7a1-c8f8-4634-a02a-b3b0d8397260.jpg",
+    "/uploads/2026-12/b7d824d9-c544-460f-afcd-f7417946c579.jpg",
+    "/uploads/2026-12/66efdde1-dcd3-4b8b-a1f3-fae217ff90a2.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Peugeot",
+      "model": "206"
+    }
+  ],
+  "createdAt": "2026-12-16T08:57:44.297464Z",
+  "sellerId": 286,
+  "sellerName": "Najem auto",
+  "sellerType": "PRO"
+}

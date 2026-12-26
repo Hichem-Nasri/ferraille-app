@@ -1,0 +1,25 @@
+{
+  "id": 207,
+  "slug": "bobine-d-allumage-chevrolet-aveo",
+  "title": "Bobine d'allumage Chevrolet aveo",
+  "description": "Bobine d'allumage Chevrolet aveo",
+  "price": 150.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "El mourouj",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/71e1f7b3-65b0-4438-97c2-bb6fa571eba9.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Opel",
+      "model": "Corsa"
+    }
+  ],
+  "createdAt": "2026-12-16T09:08:55.964666Z",
+  "sellerId": 286,
+  "sellerName": "Najem auto",
+  "sellerType": "PRO"
+}

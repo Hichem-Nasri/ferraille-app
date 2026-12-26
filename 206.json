@@ -1,0 +1,25 @@
+{
+  "id": 206,
+  "slug": "turbo-renault-clio",
+  "title": "Turbo Renault Clio",
+  "description": "Turbo clio 4 essene",
+  "price": 300.000,
+  "negotiable": true,
+  "category": "MOTEUR",
+  "condition": "BON",
+  "city": "El mourouj",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/4d8664be-62fc-4042-aea6-9da30e33a934.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Renault",
+      "model": "Clio"
+    }
+  ],
+  "createdAt": "2026-12-16T09:05:17.005228Z",
+  "sellerId": 286,
+  "sellerName": "Najem auto",
+  "sellerType": "PRO"
+}

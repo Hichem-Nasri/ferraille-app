@@ -1,0 +1,27 @@
+{
+  "id": 203,
+  "slug": "demarreur-volkswagen-polo",
+  "title": "Démarreur Volkswagen Polo",
+  "description": "démarreur Volkswagen Polo 6N2 1.0 Essence. Seat Arosa 1.0 و1.4 Essence.",
+  "price": 130.000,
+  "negotiable": true,
+  "category": "ELECTRICITE",
+  "condition": "BON",
+  "city": "El mourouj",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/118b7f48-5bc1-41ea-af42-aabd56d248d7.jpg",
+    "/uploads/2026-12/12183195-9e60-4062-b522-eaf83b0d02e2.jpg",
+    "/uploads/2026-12/79dddbd1-36ad-4483-a605-443df4deddf5.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Volkswagen",
+      "model": "Polo"
+    }
+  ],
+  "createdAt": "2026-12-16T08:55:07.091548Z",
+  "sellerId": 286,
+  "sellerName": "Najem auto",
+  "sellerType": "PRO"
+}

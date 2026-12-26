@@ -1,0 +1,26 @@
+{
+  "id": 200,
+  "slug": "vw-golf-5-1-6-essence-vw-polo-1-4-1-6-vw-jetta-vw-golf-5-1-4-skoda-fabia",
+  "title": "VW Golf 5 1.6 Essence VW Polo 1.4 / 1.6 حسب المحرك VW Jetta VW Golf 5 1.4 حسب النسخة Skoda Fabia",
+  "description": "VW Golf 5 1.6 Essence VW Polo 1.4 / 1.6 حسب المحرك VW Jetta VW Golf 5 1.4 حسب النسخة Skoda Fabia",
+  "price": 150.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "El mourouj",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/54ea40d0-d80e-468f-b88e-ab839d9c9ff2.jpg",
+    "/uploads/2026-12/44bd4fbb-8e7a-4014-a320-6d4f05a596f1.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Volkswagen",
+      "model": "Golf"
+    }
+  ],
+  "createdAt": "2026-12-16T08:39:23.480282Z",
+  "sellerId": 286,
+  "sellerName": "Najem auto",
+  "sellerType": "PRO"
+}

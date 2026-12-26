@@ -1,0 +1,27 @@
+{
+  "id": 201,
+  "slug": "demarreur-peugeot-206",
+  "title": "Démarreur Peugeot 206",
+  "description": "démarreur Peugeot 206 . Partner",
+  "price": 130.000,
+  "negotiable": true,
+  "category": "ELECTRICITE",
+  "condition": "BON",
+  "city": "El mourouj",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/c694b03f-5442-4742-bf53-d554cdd49b0e.jpg",
+    "/uploads/2026-12/d9840421-20c7-46d5-8956-c9f6eaf1137c.jpg",
+    "/uploads/2026-12/eb97cbb8-3ebe-46ab-bad5-33daee271e54.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Peugeot",
+      "model": "206"
+    }
+  ],
+  "createdAt": "2026-12-16T08:44:06.927361Z",
+  "sellerId": 286,
+  "sellerName": "Najem auto",
+  "sellerType": "PRO"
+}
