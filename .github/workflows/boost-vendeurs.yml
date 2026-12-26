@@ -55,3 +55,5 @@ jobs:
                 ;;
             esac
             Q -c "select u.id, left($NOM, 30) nom, to_char(u.boost_until at time zone 'Africa/Tunis', 'DD/MM HH24:MI') jusqu_au, (select count(*) from listings l where l.seller_id = u.id and l.status = 'ACTIVE') actives, (select count(*) from listings l where l.seller_id = u.id and l.boosted) a_la_une from users u where u.boost_until is not null order by u.boost_until;"
+            docker compose logs --since 2h backend 2>&1 | grep -i -E "BOOST|SellerBoost|boosted|boost_until" | grep -v -E "@|\+216" | tail -8 | cut -c1-300 | sed 's/^/out: log /'
+            docker compose exec -T db psql -U ferraille -d ferraille -A -t -c "select status, count(*) from listings l join users u on u.id = l.seller_id where u.boost_until > now() group by 1;" | sed 's/^/out: statut /'
