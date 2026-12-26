@@ -1,0 +1,57 @@
+name: Boost vendeurs
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "chercher (par noms), boost (par identifiants), arreter ou etat"
+        default: etat
+      noms:
+        description: Noms de vendeurs séparés par des virgules (mode chercher)
+        default: ''
+      vendeurs:
+        description: Identifiants de vendeurs séparés par des virgules (modes boost et arreter)
+        default: ''
+      jours:
+        description: Durée du boost en jours
+        default: '14'
+
+jobs:
+  boost:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Boost sans données perso
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          MODE: ${{ inputs.mode }}
+          NOMS: ${{ inputs.noms }}
+          VENDEURS: ${{ inputs.vendeurs }}
+          JOURS: ${{ inputs.jours }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: MODE,NOMS,VENDEURS,JOURS
+          script: |
+            cd /opt/ferraille
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -v ON_ERROR_STOP=1 "$@" | sed 's/^/out: /'; }
+            IDS=$(echo "$VENDEURS" | tr -cd '0-9,' | sed 's/,,*/,/g; s/^,//; s/,$//')
+            J=$(echo "$JOURS" | tr -cd '0-9'); J=${J:-14}
+            NOM="case when u.seller_type = 'PRO' and coalesce(trim(u.shop_name),'') <> '' then u.shop_name else u.full_name end"
+            case "$MODE" in
+              chercher)
+                echo "$NOMS" | tr ',' '\n' | while read -r n; do
+                  [ -z "$n" ] && continue
+                  printf '%s\n' "select u.id, left($NOM, 30) nom, u.city, (select count(*) from listings l where l.seller_id = u.id and l.status = 'ACTIVE') actives, (select count(*) from request_dispatches d where d.seller_id = u.id and d.answer = 'YES') oui from users u where u.role <> 'ADMIN' and ($NOM ilike '%' || :'n' || '%') order by actives desc limit 5;" | Q -v n="$(echo "$n" | xargs)"
+                done
+                ;;
+              boost)
+                [ -n "$IDS" ] && Q -c "update users u set boost_until = now() + interval '$J days' where u.id in ($IDS) and u.role <> 'ADMIN' returning u.id, left($NOM, 30) nom, to_char(u.boost_until at time zone 'Africa/Tunis', 'DD/MM HH24:MI') jusqu_au;"
+                ;;
+              arreter)
+                [ -n "$IDS" ] && Q -c "update users set boost_until = null where id in ($IDS) returning id;"
+                ;;
+            esac
+            Q -c "select u.id, left($NOM, 30) nom, to_char(u.boost_until at time zone 'Africa/Tunis', 'DD/MM HH24:MI') jusqu_au, (select count(*) from listings l where l.seller_id = u.id and l.status = 'ACTIVE') actives, (select count(*) from listings l where l.seller_id = u.id and l.boosted) a_la_une from users u where u.boost_until is not null order by u.boost_until;"
