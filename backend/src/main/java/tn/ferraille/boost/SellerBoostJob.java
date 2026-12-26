@@ -68,7 +68,7 @@ public class SellerBoostJob {
                 select u.id from users u
                 where u.boost_until > now()
                   and not exists (select 1 from email_log e where e.user_id = u.id and e.url = '/boost'
-                                  and e.created_at > now() - interval '13 days')""", Long.class)) {
+                                  and e.sent_at > now() - interval '13 days')""", Long.class)) {
             try {
                 String status = email.sendBoostThanks(sellerId, DEFAULT_DAYS);
                 if (!"SANS_EMAIL".equals(status) && !"DESABONNE".equals(status)) {

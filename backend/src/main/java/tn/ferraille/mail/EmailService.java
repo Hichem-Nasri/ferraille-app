@@ -475,7 +475,7 @@ public class EmailService {
                 select coalesce(nullif(email, ''), notify_email) as mail, full_name, role, email_opt_out,
                        boost_until > now() as boosted,
                        exists (select 1 from email_log e where e.user_id = u.id and e.url = '/boost'
-                               and e.created_at > now() - interval '13 days') as already
+                               and e.sent_at > now() - interval '13 days') as already
                 from users u where id = ?""", sellerId);
         if (rows.isEmpty() || "ADMIN".equals(rows.get(0).get("role"))) {
             return "INTROUVABLE";
