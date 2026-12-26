@@ -95,4 +95,34 @@ final class WhatsAppTexts {
         }
         return text.append("\nكلّمو مباشرة على الواتساب 📲").append(SIGNATURE).toString();
     }
+
+    /**
+     * Réponse à l'acheteur qui a acheté chez un vendeur Ferraille, avec le lien pour donner son avis.
+     *
+     * @param followUrl l'adresse de la page « Ma demande »
+     * @return le texte à envoyer
+     */
+    static String boughtHere(String followUrl) {
+        return "مبروك 🎉 يعطيك الصحة على الثقة.\nعاوننا وأعطي رأيك في البيّاع (دقيقة وحدة): " + followUrl + SIGNATURE;
+    }
+
+    /**
+     * Réponse à l'acheteur qui a trouvé sa pièce ailleurs.
+     *
+     * @param requestUrl l'adresse pour faire une nouvelle demande
+     * @return le texte à envoyer
+     */
+    static String foundElsewhere(String requestUrl) {
+        return "باهي، يعطيك الصحة 🙏 كي تلوّج على قطعة أخرى، اكتب طلبك هنا: " + requestUrl + SIGNATURE;
+    }
+
+    /**
+     * Réponse à l'acheteur qui cherche encore : sa demande reste ouverte.
+     *
+     * @param followUrl l'adresse de la page « Ma demande »
+     * @return le texte à envoyer
+     */
+    static String stillLooking(String followUrl) {
+        return "باهي، الطلب متاعك مازال مفتوح. كي بيّاع آخر يقول «عندي» يجيك ميساج.\nتنجم تتبّع طلبك هنا: " + followUrl + SIGNATURE;
+    }
 }

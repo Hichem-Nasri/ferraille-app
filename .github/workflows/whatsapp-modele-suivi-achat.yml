@@ -1,0 +1,39 @@
+name: WhatsApp - créer le modèle suivi_achat
+
+on:
+  workflow_dispatch:
+
+jobs:
+  creer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Soumettre le modèle à Meta
+        env:
+          TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
+        run: |
+          cat > body.json <<'JSON'
+          {
+            "name": "suivi_achat",
+            "language": "ar",
+            "category": "UTILITY",
+            "components": [
+              {
+                "type": "BODY",
+                "text": "عسلامة 👋 البارح {{1}} قال عندو القطعة اللي طلبتها: «{{2}}».\nلقيت القطعة متاعك؟",
+                "example": { "body_text": [["Casse El Ouardia", "Peugeot 206 · Amortisseur arrière"]] }
+              },
+              { "type": "FOOTER", "text": "فريق Ferraille" },
+              {
+                "type": "BUTTONS",
+                "buttons": [
+                  { "type": "QUICK_REPLY", "text": "شريتها من Ferraille" },
+                  { "type": "QUICK_REPLY", "text": "لقيتها في بلاصة أخرى" },
+                  { "type": "QUICK_REPLY", "text": "ما زلت نلوّج" }
+                ]
+              }
+            ]
+          }
+          JSON
+          curl -s -X POST "https://graph.facebook.com/v21.0/1757170165994846/message_templates" \
+            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data @body.json \
+            | jq '{id, status, category, error: .error.error_user_msg // .error.message}'
