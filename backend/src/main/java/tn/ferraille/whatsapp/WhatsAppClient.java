@@ -143,6 +143,31 @@ public class WhatsAppClient {
     }
 
     /**
+     * Envoie un message modèle dont l'en-tête est une image chargée par Meta depuis une adresse publique.
+     *
+     * @param to         le numéro au format international, chiffres uniquement
+     * @param template   le nom du modèle validé
+     * @param imageUrl   l'adresse publique de l'image
+     * @param bodyParams les variables du corps du message
+     * @return le résultat de l'envoi
+     */
+    public Result sendImageTemplate(String to, String template, String imageUrl, List<String> bodyParams) {
+        if (!enabled()) {
+            return new Result(false, "non configuré");
+        }
+        List<Map<String, Object>> components = new java.util.ArrayList<>();
+        components.add(Map.of("type", "header", "parameters",
+                List.of(Map.of("type", "image", "image", Map.of("link", imageUrl)))));
+        components.addAll(components(bodyParams, List.of(), null));
+        Map<String, Object> payload = Map.of(
+                "messaging_product", "whatsapp",
+                "to", to,
+                "type", "template",
+                "template", Map.of("name", template, "language", Map.of("code", language), "components", components));
+        return post(payload);
+    }
+
+    /**
      * Envoie un texte libre, autorisé seulement dans les 24 heures qui suivent le dernier message du contact.
      *
      * @param to   le numéro au format international, chiffres uniquement

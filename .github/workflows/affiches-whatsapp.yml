@@ -1,0 +1,111 @@
+name: Affiches QR par WhatsApp
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "etat, modele (soumettre à Meta), liste, test (un vendeur) ou tous"
+        default: etat
+      vendeur:
+        description: Identifiant du vendeur pour le mode test
+        default: ''
+      exclure:
+        description: Identifiants à exclure, séparés par des virgules
+        default: '348'
+      exemple:
+        description: Vendeur dont l'affiche sert d'exemple pour Meta
+        default: '432'
+
+jobs:
+  modele:
+    if: inputs.mode == 'modele' || inputs.mode == 'etat'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Modèle affiche_vendeur
+        env:
+          TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
+          MODE: ${{ inputs.mode }}
+          EXEMPLE: ${{ inputs.exemple }}
+        run: |
+          WABA=1757170165994846
+          if [ "$MODE" = "modele" ]; then
+            EX=$(echo "$EXEMPLE" | tr -cd '0-9'); EX=${EX:-432}
+            curl -s -f -o ex.png "https://ferraille-tn.com/api/sellers/$EX/affiche.png"
+            LEN=$(stat -c%s ex.png); echo "out: exemple $LEN octets"
+            APP=$(curl -s "https://graph.facebook.com/v21.0/app" -H "Authorization: Bearer $TOKEN" | jq -r '.id // empty')
+            [ -n "$APP" ] || { echo "out: application introuvable"; exit 1; }
+            SESSION=$(curl -s -X POST "https://graph.facebook.com/v21.0/$APP/uploads?file_name=affiche.png&file_length=$LEN&file_type=image/png" -H "Authorization: Bearer $TOKEN" | jq -r '.id // empty')
+            [ -n "$SESSION" ] || { echo "out: session d'envoi refusée"; exit 1; }
+            H=$(curl -s -X POST "https://graph.facebook.com/v21.0/$SESSION" -H "Authorization: OAuth $TOKEN" -H "file_offset: 0" --data-binary @ex.png | jq -r '.h // empty')
+            [ -n "$H" ] || { echo "out: image d'exemple refusée"; exit 1; }
+            jq -n --arg h "$H" '{
+              name: "affiche_vendeur", language: "ar", category: "MARKETING",
+              components: [
+                {type: "HEADER", format: "IMAGE", example: {header_handle: [$h]}},
+                {type: "BODY", text: "عسلامة {{1}} 👋\nهذي الأفيش متاعك من Ferraille، فيها QR code يوصّل لصفحتك وللقطايع الكل اللي نشرتهم.\nطبعها وعلّقها في الحانوت ولا ابعثها للحرفاء: يسكانيو ويكلّموك ديراكت، بلاش عمولة.",
+                 example: {body_text: [["Mounir"]]}},
+                {type: "FOOTER", text: "فريق Ferraille"}
+              ]}' > body.json
+            curl -s -X POST "https://graph.facebook.com/v21.0/$WABA/message_templates" \
+              -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data @body.json \
+              | jq -c '{id, status, category, erreur: (.error.error_user_msg // .error.message)}' | sed 's/^/out: /'
+          fi
+          curl -s "https://graph.facebook.com/v21.0/$WABA/message_templates?name=affiche_vendeur&fields=name,status,category,rejected_reason" \
+            -H "Authorization: Bearer $TOKEN" | jq -c '.data[]? // .error.message' | sed 's/^/out: modele /'
+          curl -s "https://graph.facebook.com/v21.0/$WABA/message_templates?name=suivi_achat&fields=name,status,category,rejected_reason" \
+            -H "Authorization: Bearer $TOKEN" | jq -c '.data[]? // .error.message' | sed 's/^/out: modele /'
+
+  file:
+    if: inputs.mode != 'modele'
+    runs-on: ubuntu-latest
+    steps:
+      - name: File d'envoi sans données perso
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          MODE: ${{ inputs.mode }}
+          VENDEUR: ${{ inputs.vendeur }}
+          EXCLURE: ${{ inputs.exclure }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: MODE,VENDEUR,EXCLURE
+          command_timeout: 15m
+          script: |
+            cd /opt/ferraille
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -c "$1" | sed 's/^/out: /'; }
+            V=$(echo "$VENDEUR" | tr -cd '0-9')
+            X=$(echo "$EXCLURE" | tr -cd '0-9,' | sed 's/,,*/,/g; s/^,//; s/,$//'); X=${X:-0}
+            NUM="regexp_replace(coalesce(nullif(u.whatsapp,''), u.phone, ''), '[^0-9]', '', 'g')"
+            ELIG="u.role <> 'ADMIN' and not coalesce(u.requests_paused, false)
+              and length($NUM) >= 8
+              and lower(coalesce(u.full_name,'') || ' ' || coalesce(u.shop_name,'')) not like '%agrebi%'
+              and lower(coalesce(u.full_name,'') || ' ' || coalesce(u.shop_name,'')) not like '%argoubi%'
+              and u.id not in ($X)
+              and exists (select 1 from listings l where l.seller_id = u.id and l.status = 'ACTIVE')
+              and not exists (select 1 from qr_poster_wa w where w.seller_id = u.id)"
+            case "$MODE" in
+              liste)
+                Q "select count(distinct right($NUM, 8)) numeros_distincts from users u where $ELIG;"
+                Q "select u.id, left(case when u.seller_type = 'PRO' and coalesce(trim(u.shop_name),'') <> '' then u.shop_name else u.full_name end, 30) nom, u.city, (select count(*) from listings l where l.seller_id = u.id and l.status = 'ACTIVE') pieces from users u where $ELIG order by pieces desc;"
+                ;;
+              test)
+                [ -n "$V" ] && Q "insert into qr_poster_wa (seller_id) select u.id from users u where u.id = $V and u.role <> 'ADMIN' and length($NUM) >= 8 on conflict do nothing returning 'ajoute' as file;"
+                ;;
+              tous)
+                Q "insert into qr_poster_wa (seller_id) select id from (select distinct on (right($NUM, 8)) u.id from users u where $ELIG and right($NUM, 8) not in (select right(regexp_replace(coalesce(nullif(x.whatsapp,''), x.phone, ''), '[^0-9]', '', 'g'), 8) from users x join qr_poster_wa w on w.seller_id = x.id) order by right($NUM, 8), (select count(*) from listings l where l.seller_id = u.id and l.status = 'ACTIVE') desc, u.id) t on conflict do nothing returning 'ajoute' as file;" | tail -2
+                ;;
+            esac
+            Q "select count(*) filter (where $ELIG) eligibles_pas_encore_en_file from users u;"
+            if [ "$MODE" = "test" ]; then
+              for i in $(seq 1 12); do
+                P=$(docker compose exec -T db psql -U ferraille -d ferraille -A -t -c "select count(*) from qr_poster_wa where sent_at is null" | tr -d '\r ')
+                [ "$P" = "0" ] && break
+                sleep 20
+              done
+            fi
+            Q "select coalesce(status, 'EN_ATTENTE') statut, count(*) from qr_poster_wa group by 1 order by 1;"
+            [ -n "$V" ] && Q "select seller_id, coalesce(status, 'EN_ATTENTE') statut, to_char(sent_at at time zone 'Africa/Tunis', 'DD/MM HH24:MI') envoye from qr_poster_wa where seller_id = $V;"
+            Q "select count(*) scans_qr from page_visits where coalesce(source, '') = 'qr-casse';" 2>/dev/null || true
