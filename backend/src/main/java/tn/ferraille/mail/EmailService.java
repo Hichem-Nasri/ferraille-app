@@ -461,6 +461,64 @@ public class EmailService {
     }
 
     /**
+     * Remercie un vendeur boosté par email, une seule fois par boost.
+     *
+     * @param sellerId vendeur boosté
+     * @param days     durée du boost en jours
+     * @return ENVOYE, DEJA_ENVOYE, SANS_EMAIL, DESABONNE, PAS_DE_BOOST, INTROUVABLE ou ERREUR
+     */
+    public String sendBoostThanks(Long sellerId, int days) {
+        if (!enabled) {
+            return "ERREUR";
+        }
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                select coalesce(nullif(email, ''), notify_email) as mail, full_name, role, email_opt_out,
+                       boost_until > now() as boosted,
+                       exists (select 1 from email_log e where e.user_id = u.id and e.url = '/boost'
+                               and e.created_at > now() - interval '13 days') as already
+                from users u where id = ?""", sellerId);
+        if (rows.isEmpty() || "ADMIN".equals(rows.get(0).get("role"))) {
+            return "INTROUVABLE";
+        }
+        Map<String, Object> user = rows.get(0);
+        String mail = (String) user.get("mail");
+        if (!Boolean.TRUE.equals(user.get("boosted"))) {
+            return "PAS_DE_BOOST";
+        }
+        if (Boolean.TRUE.equals(user.get("already"))) {
+            return "DEJA_ENVOYE";
+        }
+        if (Boolean.TRUE.equals(user.get("email_opt_out"))) {
+            return "DESABONNE";
+        }
+        if (!EmailRules.deliverable(mail)) {
+            return "SANS_EMAIL";
+        }
+        String unsubscribe = unsubscribeLink(sellerId);
+        EmailContent.Email email = EmailContent.boostThanks(firstName(user.get("full_name")), days,
+                userLink(sellerId, "/mes-annonces"), unsubscribe);
+        JavaMailSender sender = mailSender.getIfAvailable();
+        if (sender == null) {
+            return "ERREUR";
+        }
+        try {
+            MimeMessage message = sender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, StandardCharsets.UTF_8.name());
+            helper.setFrom(from, fromName);
+            helper.setTo(mail.trim());
+            helper.setSubject(email.subject());
+            helper.setText(email.text(), email.html());
+            message.setHeader("List-Unsubscribe", "<" + unsubscribe + ">");
+            sender.send(message);
+        } catch (Exception e) {
+            log.warn("EMAIL boost impossible pour le vendeur {}: {}", sellerId, e.getMessage());
+            return "ERREUR";
+        }
+        jdbc.update("insert into email_log (user_id, url) values (?, '/boost')", sellerId);
+        return "ENVOYE";
+    }
+
+    /**
      * @param sellerId vendeur
      * @return le lien encodé dans le QR code de l'affiche du vendeur
      */

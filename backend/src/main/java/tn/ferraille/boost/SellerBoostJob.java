@@ -7,6 +7,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import tn.ferraille.mail.EmailService;
 
 /**
  * Met « à la une » les annonces actives des vendeurs boostés tant que leur boost court, y compris celles publiées
@@ -18,10 +19,14 @@ public class SellerBoostJob {
 
     private static final Logger log = LoggerFactory.getLogger(SellerBoostJob.class);
 
-    private final JdbcTemplate jdbc;
+    static final int DEFAULT_DAYS = 14;
 
-    public SellerBoostJob(JdbcTemplate jdbc) {
+    private final JdbcTemplate jdbc;
+    private final EmailService email;
+
+    public SellerBoostJob(JdbcTemplate jdbc, EmailService email) {
         this.jdbc = jdbc;
+        this.email = email;
     }
 
     /**
@@ -51,6 +56,27 @@ public class SellerBoostJob {
                   and (u.boost_until is null or u.boost_until <= now() or l.status <> 'ACTIVE')""");
         if (on + off > 0) {
             log.info("BOOST vendeurs : {} annonce(s) mises à la une, {} retirée(s)", on, off);
+        }
+    }
+
+    /**
+     * Envoie l'email de remerciement aux vendeurs boostés qui ne l'ont pas encore reçu pour ce boost.
+     */
+    @Scheduled(fixedDelayString = "PT10M", initialDelayString = "PT3M")
+    public void thank() {
+        for (Long sellerId : jdbc.queryForList("""
+                select u.id from users u
+                where u.boost_until > now()
+                  and not exists (select 1 from email_log e where e.user_id = u.id and e.url = '/boost'
+                                  and e.created_at > now() - interval '13 days')""", Long.class)) {
+            try {
+                String status = email.sendBoostThanks(sellerId, DEFAULT_DAYS);
+                if (!"SANS_EMAIL".equals(status) && !"DESABONNE".equals(status)) {
+                    log.info("BOOST remerciement vendeur {} : {}", sellerId, status);
+                }
+            } catch (RuntimeException e) {
+                log.warn("BOOST remerciement impossible pour le vendeur {}: {}", sellerId, e.getMessage());
+            }
         }
     }
 }
