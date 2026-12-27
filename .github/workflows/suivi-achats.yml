@@ -1,0 +1,37 @@
+name: Réponses au suivi des acheteurs
+
+on:
+  workflow_dispatch:
+
+jobs:
+  suivi:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Envois et réponses du message de suivi, sans données perso
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          command_timeout: 10m
+          script: |
+            cd /opt/ferraille
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "$1" | sed 's/^/out: /'; }
+            Q "select 'total' quoi, count(*) filter (where buyer_followup_at is not null) envoyes,
+                      count(*) filter (where outcome is not null) repondus,
+                      count(*) filter (where outcome = 'ACHAT_FERRAILLE') achat_ferraille,
+                      count(*) filter (where outcome = 'TROUVE_AILLEURS') ailleurs,
+                      count(*) filter (where outcome = 'CHERCHE') cherche_encore
+               from part_requests;"
+            Q "select r.id demande, left(coalesce(r.make,'') || ' ' || coalesce(r.model,''), 30) vehicule,
+                      left(r.description, 40) piece,
+                      to_char(r.buyer_followup_at at time zone 'Africa/Tunis','DD/MM HH24:MI') envoye,
+                      coalesce(r.outcome, '-') reponse,
+                      coalesce(to_char(r.outcome_at at time zone 'Africa/Tunis','DD/MM HH24:MI'), '-') repondu,
+                      r.status statut
+               from part_requests r where r.buyer_followup_at is not null order by r.buyer_followup_at desc limit 40;"
+            Q "select 'en_attente' quoi, count(*) demandes_eligibles_bientot from part_requests r
+               where r.status = 'OPEN' and r.buyer_followup_at is null
+                 and exists (select 1 from request_dispatches d where d.request_id = r.id and d.answer = 'YES');"
