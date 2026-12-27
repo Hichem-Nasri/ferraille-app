@@ -72,4 +72,22 @@ public final class CassesSeo {
         return counts.entrySet().stream().sorted(Map.Entry.<String, Long>comparingByValue().reversed()).limit(limit)
                 .map(Map.Entry::getKey).toList();
     }
+
+    /**
+     * Construit le paragraphe d'introduction de la page, avec les mots que les gens tapent sur Google.
+     *
+     * @param city la ville, ou {@code null} pour toute la Tunisie
+     * @param casses le nombre de casses affichées
+     * @param pieces le nombre de pièces en ligne chez ces casses
+     * @return le paragraphe, en texte brut
+     */
+    public static String intro(String city, int casses, int pieces) {
+        String where = city == null ? "en Tunisie" : "à " + city;
+        String count = casses == 0 ? "les casses auto" : casses + " casse" + (casses > 1 ? "s" : "") + " auto et ferrailleur" + (casses > 1 ? "s" : "");
+        String stock = pieces > 0 ? ", avec " + pieces + " pièce" + (pieces > 1 ? "s" : "") + " détachée" + (pieces > 1 ? "s" : "") + " d'occasion en ligne" : "";
+        return "Tu cherches une casse auto " + where + " ? Retrouve sur Ferraille " + count + (casses == 0 ? "" : " " + where) + stock
+                + " : moteurs, boîtes de vitesses, phares, portières, pare-chocs, jantes, calculateurs. "
+                + "Appelle la casse directement sur WhatsApp ou par téléphone, sans intermédiaire et sans commission. "
+                + "Pièce introuvable ? Publie une demande gratuite : les casses qui l'ont te contactent.";
+    }
 }

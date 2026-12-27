@@ -234,8 +234,9 @@ public class SeoService {
         }
 
         String image = l.getPhotos().isEmpty() ? publicUrl + "/og-image-v2.png" : absolute(l.getPhotos().get(0));
-        return new SeoPage(200, title, description, listingPath(l), image, "product", false,
-                List.of(product, breadcrumbLd(crumbs)), body.toString());
+        List<Object> ld = l.getPrice() != null && l.getPrice().signum() > 0
+                ? List.of(product, breadcrumbLd(crumbs)) : List.of(breadcrumbLd(crumbs));
+        return new SeoPage(200, title, description, listingPath(l), image, "product", false, ld, body.toString());
     }
 
     public SeoPage notFound() {
@@ -300,7 +301,8 @@ public class SeoService {
                 ? List.of(Map.entry("Accueil", "/"), Map.entry("Casses", "/casses"))
                 : List.of(Map.entry("Accueil", "/"), Map.entry("Casses", "/casses"), Map.entry(city, path));
         StringBuilder body = new StringBuilder(breadcrumbHtml(crumbs))
-                .append("<h1>Casses auto").append(esc(where)).append("</h1>");
+                .append("<h1>Casse auto").append(esc(where)).append("</h1>")
+                .append("<p>").append(esc(CassesSeo.intro(city, cards.size(), CassesSeo.pieces(cards)))).append("</p>");
         if (empty) {
             body.append("<p>Aucune casse en ligne pour le moment.</p>");
         } else {
@@ -318,6 +320,22 @@ public class SeoService {
             }
             body.append("</ul>");
         }
+        List<Listing> recent = listingRepository.findAll(
+                tn.ferraille.listing.ListingSpecifications.search(new tn.ferraille.listing.ListingSpecifications.Filter(
+                        null, null, null, null, null, null, city, null, null, null, null)),
+                PageRequest.of(0, 12, org.springframework.data.domain.Sort.by("createdAt").descending())).getContent();
+        if (!recent.isEmpty()) {
+            body.append("<h2>Dernières pièces d'occasion").append(esc(where)).append("</h2><ul>");
+            for (Listing l : recent) {
+                body.append("<li><a href=\"").append(listingPath(l)).append("\">").append(esc(l.getTitle())).append("</a>");
+                if (l.getPrice() != null && l.getPrice().signum() > 0) {
+                    body.append(" — ").append(l.getPrice().stripTrailingZeros().toPlainString()).append(" DT");
+                }
+                body.append("</li>");
+            }
+            body.append("</ul>");
+        }
+        body.append("<p><a href=\"/demandes\">Demander une pièce aux casses</a> · <a href=\"/vendre\">Vendre ses pièces gratuitement</a></p>");
         body.append(cityLinks(all));
         List<Object> ld = new ArrayList<>();
         ld.add(breadcrumbLd(crumbs));

@@ -32,4 +32,15 @@ class CassesSeoTest {
         assertThat(CassesSeo.pieces(cards)).isEqualTo(11);
         assertThat(CassesSeo.description(null, List.of("Tunis", "Sousse"))).startsWith("Trouve une casse auto près de chez toi : Tunis, Sousse…");
     }
+
+    @Test
+    void introAvecLesMotsCherchesSurGoogle() {
+        // Étant donné 3 casses à Bizerte avec 12 pièces
+        // Quand on construit l'introduction
+        // Alors elle cite la ville, les chiffres et les mots casse auto et ferrailleur
+        String intro = CassesSeo.intro("Bizerte", 3, 12);
+        assertThat(intro).startsWith("Tu cherches une casse auto à Bizerte ?")
+                .contains("3 casses auto et ferrailleurs à Bizerte, avec 12 pièces détachées d'occasion en ligne");
+        assertThat(CassesSeo.intro(null, 1, 0)).contains("1 casse auto et ferrailleur en Tunisie :");
+    }
 }
