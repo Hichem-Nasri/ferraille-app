@@ -19,7 +19,7 @@ import tn.ferraille.whatsapp.WhatsAppClient;
 @Component
 public class QrPosterWhatsAppJob {
 
-    static final String TEMPLATE = "affiche_vendeur";
+    static final String TEMPLATE = "affiche_vendeur_v2";
     static final int FROM_HOUR = 9;
     static final int UNTIL_HOUR = 20;
     private static final Logger log = LoggerFactory.getLogger(QrPosterWhatsAppJob.class);
@@ -56,6 +56,14 @@ public class QrPosterWhatsAppJob {
     }
 
     /**
+     * @param sellerId l'identifiant du vendeur
+     * @return la fin d'URL du bouton « Télécharger l'affiche », après https://ferraille-tn.com/api/sellers/
+     */
+    static String downloadButton(Long sellerId) {
+        return sellerId + "/affiche.png";
+    }
+
+    /**
      * Traite les vendeurs en attente dans la file, au plus 10 par passage.
      */
     @Scheduled(fixedDelayString = "PT1M", initialDelayString = "PT2M")
@@ -89,7 +97,8 @@ public class QrPosterWhatsAppJob {
         }
         try {
             WhatsAppClient.Result result = whatsApp.sendImageTemplate(to, TEMPLATE,
-                    publicUrl + "/api/sellers/" + sellerId + "/affiche.png", List.of(greetingName(name)));
+                    publicUrl + "/api/sellers/" + sellerId + "/affiche.png", List.of(greetingName(name)),
+                    downloadButton(sellerId));
             if (result.sent()) {
                 jdbc.update("insert into whatsapp_messages (wa_id, direction, body) values (?, 'OUT', ?)", to,
                         "[" + TEMPLATE + "] affiche QR");

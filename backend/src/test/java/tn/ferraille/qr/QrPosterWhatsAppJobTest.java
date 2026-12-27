@@ -26,4 +26,12 @@ class QrPosterWhatsAppJobTest {
         assertThat(QrPosterWhatsAppJob.greetingName("  *Mounir*  Ben Ali")).isEqualTo("Mounir");
         assertThat(QrPosterWhatsAppJob.greetingName(null)).isEqualTo("صديقنا");
     }
+
+    @Test
+    void leBoutonTelechargeLAfficheDuVendeur() {
+        // Étant donné un vendeur
+        // Quand on prépare le bouton de téléchargement
+        // Alors il pointe vers l'image de son affiche
+        assertThat(QrPosterWhatsAppJob.downloadButton(286L)).isEqualTo("286/affiche.png");
+    }
 }

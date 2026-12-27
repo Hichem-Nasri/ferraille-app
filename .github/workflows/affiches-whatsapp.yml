@@ -39,18 +39,19 @@ jobs:
             H=$(curl -s -X POST "https://graph.facebook.com/v21.0/$SESSION" -H "Authorization: OAuth $TOKEN" -H "file_offset: 0" --data-binary @ex.png | jq -r '.h // empty')
             [ -n "$H" ] || { echo "out: image d'exemple refusée"; exit 1; }
             jq -n --arg h "$H" '{
-              name: "affiche_vendeur", language: "ar", category: "MARKETING",
+              name: "affiche_vendeur_v2", language: "ar", category: "MARKETING",
               components: [
                 {type: "HEADER", format: "IMAGE", example: {header_handle: [$h]}},
-                {type: "BODY", text: "عسلامة {{1}} 👋\nهذي الأفيش متاعك من Ferraille، فيها QR code يوصّل لصفحتك وللقطايع الكل اللي نشرتهم.\nطبعها وعلّقها في الحانوت ولا ابعثها للحرفاء: يسكانيو ويكلّموك ديراكت، بلاش عمولة.",
+                {type: "BODY", text: "عسلامة {{1}} 👋\nالتصويرة اللي فوق هي الأفيش متاعك من Ferraille 🖨️\nاطبعها A4 وعلّقها في الحانوت : الحريف يسكاني الـ QR code ويلقى القطايع الكل اللي نشرتهم، ويكلّمك ديراكت على الواتساب 📲\nتنجم زادة تنشرها على الفيسبوك متاعك باش يشوفوها الحرفاء.",
                  example: {body_text: [["Mounir"]]}},
-                {type: "FOOTER", text: "فريق Ferraille"}
+                {type: "FOOTER", text: "فريق Ferraille"},
+                {type: "BUTTONS", buttons: [{type: "URL", text: "حمّل الأفيش", url: "https://ferraille-tn.com/api/sellers/{{1}}", example: ["https://ferraille-tn.com/api/sellers/432/affiche.png"]}]}
               ]}' > body.json
             curl -s -X POST "https://graph.facebook.com/v21.0/$WABA/message_templates" \
               -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data @body.json \
               | jq -c '{id, status, category, erreur: (.error.error_user_msg // .error.message)}' | sed 's/^/out: /'
           fi
-          curl -s "https://graph.facebook.com/v21.0/$WABA/message_templates?name=affiche_vendeur&fields=name,status,category,rejected_reason" \
+          curl -s "https://graph.facebook.com/v21.0/$WABA/message_templates?name=affiche_vendeur_v2&fields=name,status,category,rejected_reason" \
             -H "Authorization: Bearer $TOKEN" | jq -c '.data[]? // .error.message' | sed 's/^/out: modele /'
           curl -s "https://graph.facebook.com/v21.0/$WABA/message_templates?name=suivi_achat&fields=name,status,category,rejected_reason" \
             -H "Authorization: Bearer $TOKEN" | jq -c '.data[]? // .error.message' | sed 's/^/out: modele /'

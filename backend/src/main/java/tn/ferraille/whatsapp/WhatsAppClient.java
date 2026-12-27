@@ -152,13 +152,28 @@ public class WhatsAppClient {
      * @return le résultat de l'envoi
      */
     public Result sendImageTemplate(String to, String template, String imageUrl, List<String> bodyParams) {
+        return sendImageTemplate(to, template, imageUrl, bodyParams, null);
+    }
+
+    /**
+     * Envoie un message modèle dont l'en-tête est une image, avec un bouton lien dynamique.
+     *
+     * @param to          le numéro au format international, chiffres uniquement
+     * @param template    le nom du modèle validé
+     * @param imageUrl    l'adresse publique de l'image
+     * @param bodyParams  les variables du corps du message
+     * @param buttonParam la fin d'URL du bouton lien, ou {@code null} si le modèle n'a pas de bouton dynamique
+     * @return le résultat de l'envoi
+     */
+    public Result sendImageTemplate(String to, String template, String imageUrl, List<String> bodyParams,
+                                    String buttonParam) {
         if (!enabled()) {
             return new Result(false, "non configuré");
         }
         List<Map<String, Object>> components = new java.util.ArrayList<>();
         components.add(Map.of("type", "header", "parameters",
                 List.of(Map.of("type", "image", "image", Map.of("link", imageUrl)))));
-        components.addAll(components(bodyParams, List.of(), null));
+        components.addAll(components(bodyParams, List.of(), buttonParam));
         Map<String, Object> payload = Map.of(
                 "messaging_product", "whatsapp",
                 "to", to,
