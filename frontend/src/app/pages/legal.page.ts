@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-const CONTACT_EMAIL = 'nasri.hichem.pro@gmail.com';
+const CONTACT_EMAIL = 'contact@ferraille-tn.com';
 
 @Component({
   selector: 'fr-privacy-page',

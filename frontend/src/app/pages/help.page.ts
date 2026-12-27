@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FACEBOOK_PAGE } from '../shared/site-footer.component';
 
-const CONTACT_EMAIL = 'nasri.hichem.pro@gmail.com';
+const CONTACT_EMAIL = 'contact@ferraille-tn.com';
 
 interface Faq {
   q: string;
