@@ -11,7 +11,7 @@ export const routes: Routes = [
   { path: 'mot-de-passe-oublie', data: { title: 'Mot de passe oublié', noindex: true }, loadComponent: () => import('./pages/forgot-password.page').then((m) => m.ForgotPasswordPage) },
   { path: 'mot-de-passe/:token', data: { title: 'Nouveau mot de passe', noindex: true }, loadComponent: () => import('./pages/reset-password.page').then((m) => m.ResetPasswordPage) },
   { path: 'inscription', data: { title: "Créer un compte", noindex: true }, loadComponent: () => import('./pages/register.page').then((m) => m.RegisterPage) },
-  { path: 'vendre', data: { title: "Vendre une pièce", noindex: true }, loadComponent: () => import('./pages/sell.page').then((m) => m.SellPage) },
+  { path: 'vendre', data: { title: "Vendre ses pièces auto d'occasion gratuitement", description: "Vends tes pièces détachées auto d'occasion gratuitement : annonce en 1 minute, 0 % de commission, les acheteurs de toute la Tunisie te contactent sur WhatsApp." }, loadComponent: () => import('./pages/sell.page').then((m) => m.SellPage) },
   { path: 'vendre/lot', data: { title: 'Publication express', noindex: true }, canActivate: [authGuard], loadComponent: () => import('./pages/sell-batch.page').then((m) => m.SellBatchPage) },
   { path: 'pieces-auto/:marque/:modele', loadComponent: () => import('./pages/vehicle.page').then((m) => m.VehiclePage) },
   { path: 'pieces-auto/:marque', loadComponent: () => import('./pages/vehicle.page').then((m) => m.VehiclePage) },

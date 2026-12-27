@@ -422,6 +422,27 @@ public class SeoService {
                 "/demandes", publicUrl + "/og-image-v2.png", "website", false, List.of(breadcrumbLd(crumbs)), body.toString());
     }
 
+    /**
+     * Page d'accueil des vendeurs (/vendre), lisible par Google : vendre ses pièces auto d'occasion gratuitement.
+     */
+    public SeoPage sell() {
+        List<Map.Entry<String, String>> crumbs = List.of(Map.entry("Accueil", "/"), Map.entry("Vendre", "/vendre"));
+        String body = breadcrumbHtml(crumbs)
+                + "<h1>Vendre ses pièces auto d'occasion gratuitement en Tunisie</h1>"
+                + "<p>Particulier ou casse auto : publie tes pièces détachées d'occasion sur Ferraille en 1 minute, "
+                + "avec une photo et un prix. L'annonce est gratuite, sans commission, et les acheteurs te contactent "
+                + "directement sur WhatsApp ou par téléphone.</p>"
+                + "<ul><li>Annonce gratuite, 0 % de commission</li>"
+                + "<li>Moteurs, boîtes de vitesses, phares, carrosserie, jantes, intérieur…</li>"
+                + "<li>Les demandes des acheteurs qui cherchent une pièce t'arrivent sur WhatsApp</li>"
+                + "<li>Une page vitrine pour ta casse, avec toutes tes pièces</li></ul>"
+                + "<p dir=\"rtl\" lang=\"ar\">بيع القطايع متاع الكراهب مجانا على Ferraille : حط تصويرة وسوم، والحرفاء يكلموك ديراكت على الواتساب.</p>"
+                + "<p><a href=\"/casses\">Voir les casses auto de Tunisie</a> · <a href=\"/demandes\">Voir les demandes de pièces</a></p>";
+        return new SeoPage(200, "Vendre ses pièces auto d'occasion gratuitement en Tunisie | " + SITE_NAME,
+                "Vends tes pièces détachées auto d'occasion gratuitement : annonce en 1 minute, 0 % de commission, les acheteurs de toute la Tunisie te contactent sur WhatsApp.",
+                "/vendre", publicUrl + "/og-image-v2.png", "website", false, List.of(breadcrumbLd(crumbs)), body);
+    }
+
     @Transactional(readOnly = true)
     public Optional<SeoPage> vehicle(String makeSlug, String modelSlug) {
         List<tn.ferraille.community.VehicleIndex.VehicleEntry> all = vehicleIndex.all();
@@ -515,6 +536,7 @@ public class SeoService {
             xml.append(url(v.path(), null, "daily", v.model() == null ? "0.8" : "0.7", List.of()));
         }
         xml.append(url("/demandes", null, "daily", "0.6", List.of()));
+        xml.append(url("/vendre", null, "weekly", "0.7", List.of()));
         xml.append(url("/diagnostic", null, "monthly", "0.6", List.of()));
         for (String slug : DIAGNOSTIC_SLUGS) {
             xml.append(url("/diagnostic/" + slug, null, "monthly", "0.5", List.of()));
@@ -579,7 +601,7 @@ public class SeoService {
                 Disallow: /commandes
                 Disallow: /portefeuille
                 Disallow: /mes-annonces
-                Disallow: /vendre
+                Disallow: /vendre/
                 Disallow: /connexion
                 Disallow: /inscription
                 Disallow: /publier/

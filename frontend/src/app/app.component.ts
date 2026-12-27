@@ -39,7 +39,7 @@ export class AppComponent {
         }
         const title = route.data['title'] as string | undefined;
         if (title) {
-          this.seo.set({ title: `${title} | ${SITE_NAME}`, noindex: route.data['noindex'] === true });
+          this.seo.set({ title: `${title} | ${SITE_NAME}`, description: route.data['description'] as string | undefined, noindex: route.data['noindex'] === true });
         }
       });
   }

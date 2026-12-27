@@ -79,6 +79,11 @@ public class SeoController {
         return html(seoService.requests());
     }
 
+    @GetMapping("/seo/vendre")
+    public ResponseEntity<String> sell() {
+        return html(seoService.sell());
+    }
+
     @GetMapping(value = "/seo/sitemap.xml", produces = MediaType.APPLICATION_XML_VALUE)
     public ResponseEntity<String> sitemap() {
         return ResponseEntity.ok()

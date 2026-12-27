@@ -257,8 +257,8 @@ function missingCar(title: string, make?: string, model?: string): string {
                   <fr-icon name="chat" [size]="20" />Messenger
                 </a>
               }
-              @if (l.seller.phone) {
-                <a class="btn contact call dup" [href]="call(l.seller.phone)" (click)="track(l, 'appel')">
+              @if (l.seller.phone || waNumber(l)) {
+                <a class="btn contact call dup" [href]="call(l.seller.phone || waNumber(l)!)" (click)="track(l, 'appel')">
                   <fr-icon name="phone" [size]="20" />Appeler
                 </a>
               }
@@ -384,8 +384,8 @@ function missingCar(title: string, make?: string, model?: string): string {
           @if (l.seller.facebookUrl) {
             <a class="btn contact messenger icon-only" [href]="l.seller.facebookUrl" target="_blank" rel="noopener" (click)="track(l, 'messenger')" aria-label="Écrire sur Messenger"><fr-icon name="chat" [size]="20" /></a>
           }
-          @if (l.seller.phone) {
-            <a class="btn btn-ghost icon-only" [href]="call(l.seller.phone)" (click)="track(l, 'appel')" aria-label="Appeler le vendeur"><fr-icon name="phone" [size]="20" /></a>
+          @if (l.seller.phone || waNumber(l)) {
+            <a class="btn btn-ghost icon-only" [href]="call(l.seller.phone || waNumber(l)!)" (click)="track(l, 'appel')" aria-label="Appeler le vendeur"><fr-icon name="phone" [size]="20" /></a>
           }
           @if (waNumber(l)) {
             <button type="button" class="btn btn-ghost icon-only chat-icon" (click)="openChat(l)" aria-label="Discuter avec le vendeur">💬</button>
