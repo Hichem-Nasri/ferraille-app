@@ -1,0 +1,65 @@
+name: Conversion des fiches pièces
+
+on:
+  workflow_dispatch:
+    inputs:
+      jours:
+        description: Nombre de jours
+        required: false
+        default: "7"
+      annonce:
+        description: Id d'une annonce à détailler (facultatif)
+        required: false
+        default: "0"
+
+jobs:
+  conversion:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Visiteurs, contacts et qualité des fiches les plus vues, sans données perso
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          JOURS: ${{ inputs.jours }}
+          ANNONCE: ${{ inputs.annonce }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: JOURS,ANNONCE
+          command_timeout: 10m
+          script: |
+            cd /opt/ferraille
+            J=$(printf '%s' "$JOURS" | tr -cd '0-9'); J=${J:-7}
+            A=$(printf '%s' "$ANNONCE" | tr -cd '0-9'); A=${A:-0}
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "$1" | sed 's/^/out: /'; }
+            Q "with v as (select substring(path from '^/piece/([0-9]+)')::bigint id, visitor, source from page_visits
+                          where path ~ '^/piece/[0-9]+' and created_at > now() - interval '$J days'
+                            and visitor not in (select distinct visitor from page_visits where path like '/admin%')),
+                    c as (select listing_id id, count(*) n from contact_events where created_at > now() - interval '$J days' group by 1)
+               select l.id, left(l.title, 35) titre, l.price::int prix, l.negotiable nego, l.part_condition etat,
+                      (select count(*) from listing_photos p where p.listing_id = l.id) photos,
+                      length(coalesce(l.description,'')) desc_len,
+                      count(distinct v.visitor) visiteurs,
+                      count(distinct v.visitor) filter (where v.source like 'fb-catalogue%') via_catalogue,
+                      coalesce(max(c.n), 0) contacts,
+                      round(100.0 * coalesce(max(c.n), 0) / nullif(count(distinct v.visitor), 0), 1) taux,
+                      l.seller_id vendeur, u.seller_type type,
+                      (coalesce(u.whatsapp,'') <> '') a_wa, (coalesce(u.phone,'') <> '') a_tel, l.status statut
+               from v join listings l on l.id = v.id join users u on u.id = l.seller_id left join c on c.id = l.id
+               group by l.id, u.id order by visiteurs desc limit 25;"
+            Q "select 'global' quoi, count(distinct visitor) visiteurs_fiches,
+                      (select count(*) from contact_events where created_at > now() - interval '$J days') contacts
+               from page_visits where path ~ '^/piece/[0-9]+' and created_at > now() - interval '$J days';"
+            Q "select 'pages_par_visiteur_catalogue' quoi, round(avg(n), 2) moyenne, count(*) filter (where n = 1) une_seule_page, count(*) total
+               from (select visitor, count(*) n from page_visits where visitor in (select visitor from page_visits where source like 'fb-catalogue%' and created_at > now() - interval '$J days') and created_at > now() - interval '$J days' group by 1) t;"
+            if [ "$A" != "0" ]; then
+              Q "select l.id, l.title, l.price, l.negotiable, l.part_condition, l.city, l.status, l.views, l.contact_clicks, l.featured,
+                        to_char(l.created_at,'DD/MM/YYYY') cree, regexp_replace(coalesce(l.description,''), '[\r\n]+', ' / ', 'g') description,
+                        (select string_agg(f.make||' '||coalesce(f.model,''), ', ') from listing_fits f where f.listing_id = l.id) vehicules,
+                        (select count(*) from listing_photos p where p.listing_id = l.id) photos
+                 from listings l where l.id = $A;"
+              Q "select channel, count(*), max(to_char(created_at at time zone 'Africa/Tunis','DD/MM HH24:MI')) dernier from contact_events where listing_id = $A group by 1;"
+              Q "select coalesce(source,'-') src, count(distinct visitor) visiteurs from page_visits where path like '/piece/$A/%' or path = '/piece/$A' group by 1 order by 2 desc limit 10;"
+            fi
