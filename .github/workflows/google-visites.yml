@@ -23,18 +23,18 @@ jobs:
               with g as (select visitor, path, device, created_at at time zone 'Africa/Tunis' as t from page_visits
                          where referrer ilike '%google%' and created_at >= now() - interval '14 days'),
               firsts as (select distinct on (visitor) visitor, path, device, t from g order by visitor, t)
-              select 'jour', to_char(t,'DD/MM'), count(*) from firsts group by 1, to_char(t,'DD/MM'), date_trunc('day',t) order by date_trunc('day',t);" | sed 's/^/out: /'
+              select 'jour', to_char(t,'DD/MM'), count(*) from firsts group by 1, to_char(t,'DD/MM'), date_trunc('day',t) order by date_trunc('day',t);" | sed -E 's#/(c|mot-de-passe|publier|suivi|ma-demande|n|r)/[A-Za-z0-9_-]+#/\1/…#g; s/^/out: /'
             docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
               with g as (select visitor, path, created_at from page_visits where referrer ilike '%google%' and created_at >= now() - interval '14 days'),
               firsts as (select distinct on (visitor) visitor, path from g order by visitor, created_at)
-              select 'entree', split_part(path,'?',1), count(*) from firsts group by 2 order by 3 desc limit 25;" | sed 's/^/out: /'
+              select 'entree', split_part(path,'?',1), count(*) from firsts group by 2 order by 3 desc limit 25;" | sed -E 's#/(c|mot-de-passe|publier|suivi|ma-demande|n|r)/[A-Za-z0-9_-]+#/\1/…#g; s/^/out: /'
             docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
               with gv as (select distinct visitor from page_visits where referrer ilike '%google%' and created_at >= now() - interval '14 days')
               select 'parcours', count(distinct p.visitor), count(*), round(count(*)::numeric / nullif(count(distinct p.visitor),0), 1),
                      count(distinct p.visitor) filter (where p.path like '/piece/%')
-              from page_visits p where p.visitor in (select visitor from gv) and p.created_at >= now() - interval '14 days';" | sed 's/^/out: /'
+              from page_visits p where p.visitor in (select visitor from gv) and p.created_at >= now() - interval '14 days';" | sed -E 's#/(c|mot-de-passe|publier|suivi|ma-demande|n|r)/[A-Za-z0-9_-]+#/\1/…#g; s/^/out: /'
             docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
-              select 'device', device, count(distinct visitor) from page_visits where referrer ilike '%google%' and created_at >= now() - interval '14 days' group by 2;" | sed 's/^/out: /'
+              select 'device', device, count(distinct visitor) from page_visits where referrer ilike '%google%' and created_at >= now() - interval '14 days' group by 2;" | sed -E 's#/(c|mot-de-passe|publier|suivi|ma-demande|n|r)/[A-Za-z0-9_-]+#/\1/…#g; s/^/out: /'
             docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
               with gv as (select distinct visitor from page_visits where referrer ilike '%google%'
                           and created_at >= date_trunc('day', now() at time zone 'Africa/Tunis') at time zone 'Africa/Tunis')
@@ -43,13 +43,13 @@ jobs:
                      string_agg(split_part(p.path,'?',1), ' > ' order by p.created_at)
               from page_visits p where p.visitor in (select visitor from gv)
                 and p.created_at >= date_trunc('day', now() at time zone 'Africa/Tunis') at time zone 'Africa/Tunis'
-              group by p.visitor order by min(p.created_at);" | sed 's/^/out: /'
+              group by p.visitor order by min(p.created_at);" | sed -E 's#/(c|mot-de-passe|publier|suivi|ma-demande|n|r)/[A-Za-z0-9_-]+#/\1/…#g; s/^/out: /'
             docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
               select 'contacts_auj', channel, coalesce(source,'-'), count(*) from contact_events
-              where not is_test and created_at >= date_trunc('day', now() at time zone 'Africa/Tunis') at time zone 'Africa/Tunis' group by 2,3;" | sed 's/^/out: /'
+              where not is_test and created_at >= date_trunc('day', now() at time zone 'Africa/Tunis') at time zone 'Africa/Tunis' group by 2,3;" | sed -E 's#/(c|mot-de-passe|publier|suivi|ma-demande|n|r)/[A-Za-z0-9_-]+#/\1/…#g; s/^/out: /'
             docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "
               with gv as (select distinct visitor from page_visits where referrer ilike '%google%' and created_at > now() - interval '6 hours')
               select 'recent', left(p.visitor,6), min(p.device), to_char(min(p.created_at) at time zone 'Africa/Tunis','DD/MM HH24:MI'),
                      count(*), string_agg(split_part(p.path,'?',1), ' > ' order by p.created_at)
               from page_visits p where p.visitor in (select visitor from gv) and p.created_at > now() - interval '6 hours'
-              group by p.visitor order by min(p.created_at);" | sed 's/^/out: /'
+              group by p.visitor order by min(p.created_at);" | sed -E 's#/(c|mot-de-passe|publier|suivi|ma-demande|n|r)/[A-Za-z0-9_-]+#/\1/…#g; s/^/out: /'

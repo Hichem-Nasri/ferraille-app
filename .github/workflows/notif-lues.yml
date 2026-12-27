@@ -17,7 +17,7 @@ jobs:
           port: ${{ secrets.VPS_PORT || 22 }}
           script: |
             cd /opt/ferraille
-            Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "$1" | sed 's/^/out: /'; }
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "$1" | sed -E 's#/(c|mot-de-passe|publier|suivi|ma-demande|n|r)/[A-Za-z0-9_-]+#/\1/…#g; s/^/out: /'; }
             Q "select 'notif', regexp_replace(coalesce(url,'-'), '[0-9a-f-]{8,}|[0-9]+', 'X', 'g') page, left(title,40) titre,
                       count(*) total, count(read_at) lues, max(to_char(read_at at time zone 'Africa/Tunis','DD/MM HH24:MI')) derniere_lecture
                from user_notifications where created_at > now() - interval '7 days' group by 2,3 order by 4 desc limit 25;"

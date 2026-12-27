@@ -28,4 +28,4 @@ jobs:
                      coalesce(max(referrer),'-') as ref,
                      (array_agg(path order by created_at))[1] as entree,
                      string_agg(distinct split_part(path,'?',1), ' ' ) as chemins
-              from today group by visitor, device order by min(created_at);" | cut -c1-400 | sed 's/^/out: /'
+              from today group by visitor, device order by min(created_at);" | cut -c1-400 | sed -E 's#/(c|mot-de-passe|publier|suivi|ma-demande|n|r)/[A-Za-z0-9_-]+#/\1/…#g; s/^/out: /'

@@ -22,6 +22,7 @@ public class AnalyticsService {
     private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
     private static final Pattern BOT = Pattern.compile(
             "(?i)bot|crawl|spider|slurp|facebookexternalhit|whatsapp|preview|headless|lighthouse|curl|wget|python|java/|go-http|monitor");
+    private static final Pattern TOKEN_PATH = Pattern.compile("^/(c|mot-de-passe|publier|suivi|ma-demande|n|r)/.*$");
 
     public record Summary(long visitsToday, long visitorsToday, long visits7d, long visitors7d, long visits30d,
                           long visitors30d, long visitsTotal, long buyersToday, long buyers7d,
@@ -47,7 +48,7 @@ public class AnalyticsService {
         if (path == null || path.isBlank() || !path.startsWith("/") || userAgent == null || BOT.matcher(userAgent).find()) {
             return;
         }
-        String cleanPath = path.split("[?#]")[0];
+        String cleanPath = maskTokens(path.split("[?#]")[0]);
         if (cleanPath.length() > 300) {
             cleanPath = cleanPath.substring(0, 300);
         }
@@ -59,6 +60,14 @@ public class AnalyticsService {
         }
         jdbc.update("insert into page_visits (path, visitor, referrer, device, source) values (?, ?, ?, ?, ?)",
                 cleanPath, visitorHash(ip, userAgent), referrerHost(referrer), device, cleanSource);
+    }
+
+    /**
+     * Remplace le jeton secret d'un lien personnel (connexion, mot de passe, demande…) par « … »,
+     * pour qu'il ne soit jamais stocké dans les statistiques de visites.
+     */
+    static String maskTokens(String path) {
+        return TOKEN_PATH.matcher(path).replaceFirst("/$1/…");
     }
 
     public Summary summary() {

@@ -31,7 +31,7 @@ jobs:
             cd /opt/ferraille
             S=$(printf '%s' "$SRC" | tr -cd 'a-zA-Z0-9_-')
             D=$(printf '%s' "$DEPUIS" | tr -cd '0-9: -')
-            Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "$1" | sed 's/^/out: /'; }
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "$1" | sed -E 's#/(c|mot-de-passe|publier|suivi|ma-demande|n|r)/[A-Za-z0-9_-]+#/\1/…#g; s/^/out: /'; }
             V="select distinct visitor from page_visits where source = '$S' and created_at >= (timestamp '$D' at time zone 'Africa/Tunis')"
             Q "select count(distinct visitor) visiteurs, count(*) pages from page_visits where visitor in ($V) and created_at >= (timestamp '$D' at time zone 'Africa/Tunis');"
             Q "select to_char(min(created_at) at time zone 'Africa/Tunis','DD/MM HH24:MI') arrivee, count(*) pages, string_agg(distinct split_part(path,'?',1), ' ') chemins from page_visits where visitor in ($V) and created_at >= (timestamp '$D' at time zone 'Africa/Tunis') group by visitor order by 1;"

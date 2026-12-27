@@ -36,7 +36,7 @@ jobs:
                      string_agg(distinct coalesce(source, '-'), ',') as sources,
                      string_agg(distinct coalesce(nullif(referrer, ''), 'direct'), ',') as referrers,
                      min(to_char(created_at at time zone 'Africa/Tunis','HH24:MI')) as debut,
-                     string_agg(regexp_replace(path, '/[0-9]+/.*', '/…'), ' > ' order by created_at) as parcours
+                     string_agg(regexp_replace(regexp_replace(path, '^/(c|mot-de-passe|publier|suivi|ma-demande|n|r)/.*', '/\1/…'), '/[0-9]+/.*', '/…'), ' > ' order by created_at) as parcours
               from v group by visitor, device
               having bool_or(path like '/vendre%' or path like '/inscription%' or path like '/publier%' or path like '/mes-annonces%')
               order by debut;"
