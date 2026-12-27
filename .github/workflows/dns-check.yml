@@ -1,0 +1,14 @@
+name: Vérification DNS du domaine
+
+on:
+  workflow_dispatch:
+
+jobs:
+  dns:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enregistrements publics de ferraille-tn.com
+        run: |
+          for t in NS MX TXT; do dig +short ferraille-tn.com $t | sed "s/^/out: $t /"; done
+          dig +short _dmarc.ferraille-tn.com TXT | sed 's/^/out: DMARC /'
+          whois ferraille-tn.com 2>/dev/null | grep -iE "registrar:|name server" | head -5 | sed 's/^/out: whois /' || true
