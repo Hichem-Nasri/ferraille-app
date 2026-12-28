@@ -1,0 +1,54 @@
+name: Story de l'équipe Ferraille
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "verif (compte admin) ou publier"
+        required: true
+        default: "verif"
+      asset:
+        description: "Image sur la branche promo-assets, par exemple stories/defi.png"
+        required: false
+        default: "stories/defi.png"
+      caption:
+        description: "Légende de la story"
+        required: false
+        default: ""
+
+jobs:
+  story:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publier une story au nom du compte administrateur
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          MODE: ${{ inputs.mode }}
+          ASSET: ${{ inputs.asset }}
+          CAPTION: ${{ inputs.caption }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: MODE,ASSET,CAPTION
+          script: |
+            cd /opt/ferraille
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -t -F ' | ' -c "$1" | sed 's/^/out: /'; }
+            Q "select 'admin', id, seller_type, (shop_name = 'Ferraille') as boutique_ferraille, (select count(*) from listings l where l.seller_id = u.id and l.status = 'ACTIVE') as annonces from users u where role = 'ADMIN' order by id;"
+            Q "select 'stories_actives', count(*) from stories where status = 'READY' and expires_at > now();"
+            [ "$MODE" = "publier" ] || exit 0
+            ASSET=$(printf '%s' "$ASSET" | tr -cd 'A-Za-z0-9._/-')
+            case "$ASSET" in *..*|"") echo "out: asset invalide"; exit 1;; esac
+            EXT="${ASSET##*.}"
+            case "$EXT" in png|jpg|jpeg) ;; *) echo "out: format refuse"; exit 1;; esac
+            TMP=$(mktemp)
+            curl -fsSL "https://raw.githubusercontent.com/Hichem-Nasri/ferraille-app/promo-assets/$ASSET" -o "$TMP" || { echo "out: telechargement impossible"; exit 1; }
+            NAME="$(cat /proc/sys/kernel/random/uuid).$EXT"
+            DIR="stories/$(date +%Y-%m)"
+            docker compose exec -T backend sh -c "mkdir -p /app/uploads/$DIR && cat > /app/uploads/$DIR/$NAME" < "$TMP"
+            rm -f "$TMP"
+            CAP=$(printf '%s' "$CAPTION" | sed "s/'/''/g" | cut -c1-140)
+            ADMIN=$(docker compose exec -T db psql -U ferraille -d ferraille -A -t -c "select id from users where role = 'ADMIN' order by id limit 1;" | tr -cd '0-9')
+            Q "insert into stories (seller_id, kind, status, media_url, caption, expires_at) values ($ADMIN, 'PHOTO', 'READY', '/uploads/$DIR/$NAME', nullif('$CAP', ''), now() + interval '1 day') returning 'story', id;"
