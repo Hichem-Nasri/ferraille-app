@@ -158,6 +158,9 @@ export interface ListingFilter {
   sellerId?: number;
   proOnly?: boolean;
   sort?: 'recent' | 'price_asc' | 'price_desc';
+  minPrice?: number;
+  maxPrice?: number;
+  days?: number;
   page?: number;
   size?: number;
 }

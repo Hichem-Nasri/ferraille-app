@@ -174,9 +174,7 @@ function missingCar(title: string, make?: string, model?: string): string {
         @if (l.oemReference) {
           <span class="muted">Réf. constructeur : <strong>{{ l.oemReference }}</strong></span>
         }
-        @if (l.views >= 5) {
-          <span class="muted small views">👁 {{ l.views }} vues</span>
-        }
+        <span class="muted small views">📅 Publiée {{ publishedLabel(l.createdAt) }}@if (l.views >= 5) { · 👁 {{ l.views }} vues }</span>
 
         @if (l.description) {
           <p class="description">{{ l.description }}</p>
@@ -634,6 +632,21 @@ export class ListingDetailPage implements OnInit, OnChanges {
   }
 
   readonly meta = computed(() => categoryMeta(this.listing()!.category));
+
+  publishedLabel(createdAt: string): string {
+    const date = new Date(createdAt);
+    const now = new Date();
+    const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const diff = Math.round((day(now) - day(date)) / 86400000);
+    const time = date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    if (diff <= 0) {
+      return `aujourd'hui à ${time}`;
+    }
+    if (diff === 1) {
+      return `hier à ${time}`;
+    }
+    return `le ${date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })}`;
+  }
   readonly condition = computed(() => conditionLabel(this.listing()!.condition));
   readonly isOwner = computed(() => this.auth.user()?.id === this.listing()?.seller.id);
 

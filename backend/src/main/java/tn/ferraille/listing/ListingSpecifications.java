@@ -21,6 +21,28 @@ public final class ListingSpecifications {
                          Boolean proOnly, Long sellerId) {
     }
 
+    /**
+     * @param days nombre de jours en arrière, ou {@code null} pour ne pas filtrer
+     * @param now  l'instant présent
+     * @return la date à partir de laquelle garder les annonces, ou {@code null}
+     */
+    public static java.time.Instant since(Integer days, java.time.Instant now) {
+        if (days == null || days <= 0) {
+            return null;
+        }
+        return now.minus(java.time.Duration.ofDays(Math.min(days, 365)));
+    }
+
+    /**
+     * @param f     les critères de recherche
+     * @param since la date minimale de publication, ou {@code null}
+     * @return la recherche, limitée aux annonces publiées depuis {@code since}
+     */
+    public static Specification<Listing> search(Filter f, java.time.Instant since) {
+        Specification<Listing> base = search(f);
+        return since == null ? base : base.and((root, query, cb) -> cb.greaterThanOrEqualTo(root.get("createdAt"), since));
+    }
+
     public static Specification<Listing> search(Filter f) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();

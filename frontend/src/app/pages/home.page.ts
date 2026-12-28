@@ -12,9 +12,9 @@ import { I18nService, TranslatePipe } from '../core/i18n';
 import { FavoritesService } from '../core/favorites.service';
 import { NotifService } from '../core/notif.service';
 import { slugify } from '../core/slug';
-import { CATEGORIES, MAKES, categoryBySlug } from '../core/labels';
+import { CATEGORIES, CONDITIONS, MAKES, categoryBySlug } from '../core/labels';
 import { DEFAULT_DESCRIPTION, SITE_NAME, SeoService } from '../core/seo.service';
-import { Category, ListingFilter, ListingSummary } from '../core/models';
+import { Category, ListingFilter, ListingSummary, PartCondition } from '../core/models';
 import { BottomNavComponent } from '../shared/bottom-nav.component';
 import { IconComponent } from '../shared/icon.component';
 import { ListingCardComponent } from '../shared/listing-card.component';
@@ -192,6 +192,42 @@ function canonicalMake(raw: string | null | undefined): string | null {
           <h2 class="section-title">{{ sectionTitle() }}</h2>
           <span class="muted">{{ total() }} pièce{{ total() > 1 ? 's' : '' }}</span>
         </div>
+        <div class="filters" role="group" aria-label="Filtres">
+          <label class="f">
+            <span>Trier</span>
+            <select name="sort" [(ngModel)]="sort" (ngModelChange)="search()">
+              <option value="recent">Plus récentes</option>
+              <option value="price_asc">Prix croissant</option>
+              <option value="price_desc">Prix décroissant</option>
+            </select>
+          </label>
+          <label class="f">
+            <span>Publiées</span>
+            <select name="days" [(ngModel)]="days" (ngModelChange)="search()">
+              <option [ngValue]="null">Toutes</option>
+              <option [ngValue]="1">Aujourd'hui</option>
+              <option [ngValue]="7">7 derniers jours</option>
+              <option [ngValue]="30">30 derniers jours</option>
+            </select>
+          </label>
+          <label class="f">
+            <span>État</span>
+            <select name="condition" [(ngModel)]="condition" (ngModelChange)="search()">
+              <option [ngValue]="null">Tous</option>
+              @for (c of conditions; track c.value) { <option [ngValue]="c.value">{{ c.label }}</option> }
+            </select>
+          </label>
+          <label class="f price">
+            <span>Prix (DT)</span>
+            <span class="pair">
+              <input type="number" name="minPrice" inputmode="numeric" min="0" placeholder="min" [(ngModel)]="minPrice" (ngModelChange)="search()" />
+              <input type="number" name="maxPrice" inputmode="numeric" min="0" placeholder="max" [(ngModel)]="maxPrice" (ngModelChange)="search()" />
+            </span>
+          </label>
+          @if (hasFilters()) {
+            <button type="button" class="reset" (click)="resetFilters()">Effacer</button>
+          }
+        </div>
         @if (loading() && listings().length === 0) {
           <div class="empty">{{ 'Chargement…' | t }}</div>
         } @else if (listings().length === 0) {
@@ -265,6 +301,12 @@ function canonicalMake(raw: string | null | undefined): string | null {
     .login { height: 44px; font-size: 14px; }
     .search { flex: 1; height: 52px; border-radius: 16px; background: var(--white); border: 1px solid var(--line); display: flex; align-items: center; gap: 10px; padding: 0 16px; color: var(--muted); }
     .search input { border: 0; outline: none; flex: 1; font-size: 15px; font-family: inherit; color: var(--ink); background: transparent; min-width: 0; }
+    .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+    .filters .f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted, #6b6f66); }
+    .filters select, .filters input { height: 40px; border-radius: 12px; border: 1px solid var(--line, #e3e5df); background: var(--white, #fff); padding: 0 10px; font-size: 14px; color: var(--ink); }
+    .filters .pair { display: flex; gap: 6px; }
+    .filters .pair input { width: 84px; }
+    .filters .reset { height: 40px; border: 0; background: none; color: var(--forest); font-weight: 700; cursor: pointer; text-decoration: underline; }
     .filter { width: 52px; height: 52px; border-radius: 16px; background: var(--forest); color: var(--white); border: 0; }
     .garage-icon { width: 40px; height: 40px; border-radius: 12px; background: var(--green-soft); color: var(--green); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; color: var(--muted); }
@@ -357,6 +399,12 @@ export class HomePage implements OnInit {
   readonly total = signal(0);
   readonly loading = signal(false);
   readonly category = signal<Category | null>(null);
+  readonly conditions = CONDITIONS;
+  sort: 'recent' | 'price_asc' | 'price_desc' = 'recent';
+  days: number | null = null;
+  condition: PartCondition | null = null;
+  minPrice: number | null = null;
+  maxPrice: number | null = null;
   readonly garageOpen = signal(false);
   private readonly page = signal(0);
   private readonly totalPages = signal(0);
@@ -582,6 +630,19 @@ export class HomePage implements OnInit {
     this.searches.next({ filter: this.filter(0), append: false });
   }
 
+  hasFilters(): boolean {
+    return this.sort !== 'recent' || this.days !== null || this.condition !== null || this.minPrice !== null || this.maxPrice !== null;
+  }
+
+  resetFilters(): void {
+    this.sort = 'recent';
+    this.days = null;
+    this.condition = null;
+    this.minPrice = null;
+    this.maxPrice = null;
+    this.search();
+  }
+
   loadMore(): void {
     this.searches.next({ filter: this.filter(this.page() + 1), append: true });
   }
@@ -675,6 +736,11 @@ export class HomePage implements OnInit {
       make: v ? v.make : this.brand()?.make,
       model: v ? v.model : this.model()?.model ?? undefined,
       year: v?.year,
+      sort: this.sort,
+      days: this.days ?? undefined,
+      condition: this.condition ?? undefined,
+      minPrice: this.minPrice ?? undefined,
+      maxPrice: this.maxPrice ?? undefined,
       page,
       size: 20,
     };

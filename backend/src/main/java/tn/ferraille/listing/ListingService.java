@@ -34,23 +34,36 @@ public class ListingService {
     }
 
     /**
+     * @param filter   les critères de recherche
+     * @param since    la date minimale de publication, ou {@code null}
+     * @param pageable la page et le tri
+     * @return la page d'annonces
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<ListingSummary> search(ListingSpecifications.Filter filter, java.time.Instant since, Pageable pageable) {
+        Page<Listing> page = listingRepository.findAll(ListingSpecifications.search(filter, since), pageable);
+        return PageResponse.of(page, ListingSummary::from);
+    }
+
+    /**
      * Recherche triée de la plus récente à la plus ancienne. Sur la première page, quelques annonces
      * « À la une » tirées au hasard passent en tête, pour que les nouvelles annonces restent visibles.
      *
      * @param filter   les critères de recherche
+     * @param since    la date minimale de publication, ou {@code null}
      * @param pageable la page demandée, sans tri
      * @return la page d'annonces
      */
     @Transactional(readOnly = true)
-    public PageResponse<ListingSummary> searchRecent(ListingSpecifications.Filter filter, Pageable pageable) {
+    public PageResponse<ListingSummary> searchRecent(ListingSpecifications.Filter filter, java.time.Instant since, Pageable pageable) {
         Pageable byDate = org.springframework.data.domain.PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
                 org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Order.desc("createdAt")));
-        Page<Listing> page = listingRepository.findAll(ListingSpecifications.search(filter), byDate);
+        Page<Listing> page = listingRepository.findAll(ListingSpecifications.search(filter, since), byDate);
         PageResponse<ListingSummary> response = PageResponse.of(page, ListingSummary::from);
         if (page.getNumber() != 0) {
             return response;
         }
-        org.springframework.data.jpa.domain.Specification<Listing> featuredSpec = ListingSpecifications.search(filter)
+        org.springframework.data.jpa.domain.Specification<Listing> featuredSpec = ListingSpecifications.search(filter, since)
                 .and((root, query, cb) -> cb.isTrue(root.get("featured")));
         java.util.List<ListingSummary> featured = listingRepository.findAll(featuredSpec,
                 org.springframework.data.domain.PageRequest.of(0, 30)).getContent().stream().map(ListingSummary::from).toList();

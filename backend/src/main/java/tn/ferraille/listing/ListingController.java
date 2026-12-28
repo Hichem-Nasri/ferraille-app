@@ -46,16 +46,18 @@ public class ListingController {
             @RequestParam(required = false) BigDecimal maxPrice,
             @RequestParam(required = false) Boolean proOnly,
             @RequestParam(required = false) Long sellerId,
+            @RequestParam(required = false) Integer days,
             @RequestParam(defaultValue = "recent") String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         var filter = new ListingSpecifications.Filter(q, category, condition, make, model, year, city, minPrice, maxPrice, proOnly, sellerId);
         int safePage = Math.max(page, 0);
         int safeSize = Math.min(Math.max(size, 1), 50);
+        java.time.Instant since = ListingSpecifications.since(days, java.time.Instant.now());
         return switch (sort) {
-            case "price_asc" -> listingService.search(filter, PageRequest.of(safePage, safeSize, Sort.by(Sort.Order.asc("price").nullsLast())));
-            case "price_desc" -> listingService.search(filter, PageRequest.of(safePage, safeSize, Sort.by(Sort.Order.desc("price").nullsLast())));
-            default -> listingService.searchRecent(filter, PageRequest.of(safePage, safeSize));
+            case "price_asc" -> listingService.search(filter, since, PageRequest.of(safePage, safeSize, Sort.by(Sort.Order.asc("price").nullsLast())));
+            case "price_desc" -> listingService.search(filter, since, PageRequest.of(safePage, safeSize, Sort.by(Sort.Order.desc("price").nullsLast())));
+            default -> listingService.searchRecent(filter, since, PageRequest.of(safePage, safeSize));
         };
     }
 
