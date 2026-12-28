@@ -49,13 +49,14 @@ public class ListingController {
             @RequestParam(defaultValue = "recent") String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        Sort order = switch (sort) {
-            case "price_asc" -> Sort.by(Sort.Order.asc("price").nullsLast());
-            case "price_desc" -> Sort.by(Sort.Order.desc("price").nullsLast());
-            default -> Sort.by(Sort.Order.desc("featured"), Sort.Order.desc("createdAt"));
-        };
         var filter = new ListingSpecifications.Filter(q, category, condition, make, model, year, city, minPrice, maxPrice, proOnly, sellerId);
-        return listingService.search(filter, PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 50), order));
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 1), 50);
+        return switch (sort) {
+            case "price_asc" -> listingService.search(filter, PageRequest.of(safePage, safeSize, Sort.by(Sort.Order.asc("price").nullsLast())));
+            case "price_desc" -> listingService.search(filter, PageRequest.of(safePage, safeSize, Sort.by(Sort.Order.desc("price").nullsLast())));
+            default -> listingService.searchRecent(filter, PageRequest.of(safePage, safeSize));
+        };
     }
 
     @GetMapping("/batch")
