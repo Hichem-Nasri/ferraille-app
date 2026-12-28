@@ -1,0 +1,15 @@
+name: Annonces en ligne par marque
+
+on:
+  workflow_dispatch:
+
+jobs:
+  marques:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Compte public des annonces par marque et modèle
+        run: |
+          curl -fsS https://ferraille-tn.com/api/vehicles -o v.json
+          jq -r 'group_by(.makeSlug) | map({m: .[0].make, s: .[0].makeSlug, n: (map(.count) | add)}) | sort_by(-.n) | .[] | "out: \(.n) | \(.m) | \(.s)"' v.json
+          echo "out: --- modèles ---"
+          jq -r 'map(select(.model != null)) | sort_by(-.count) | .[:25] | .[] | "out: \(.count) | \(.make) \(.model) | \(.makeSlug)/\(.modelSlug)"' v.json
