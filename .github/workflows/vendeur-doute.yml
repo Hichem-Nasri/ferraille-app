@@ -7,7 +7,7 @@ on:
         description: "Identifiant du vendeur"
         required: true
       action:
-        description: "doute ou retablir"
+        description: "doute, retablir ou pause (arrête seulement les demandes)"
         required: true
         default: "doute"
 
@@ -32,7 +32,9 @@ jobs:
             SID=$(printf '%s' "$SID" | tr -cd '0-9')
             [ -z "$SID" ] && { echo "res vendeur manquant"; exit 1; }
             Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "$1" | sed 's/^/out: /'; }
-            if [ "$ACT" = "retablir" ]; then
+            if [ "$ACT" = "pause" ]; then
+              Q "update users set requests_paused = true where id = $SID;"
+            elif [ "$ACT" = "retablir" ]; then
               Q "update request_dispatches set answer = 'YES' where seller_id = $SID and answer = 'DOUTE';"
               Q "update users set requests_paused = false where id = $SID;"
             else
