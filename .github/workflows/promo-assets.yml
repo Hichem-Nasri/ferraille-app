@@ -9,6 +9,9 @@ on:
       ids:
         description: Annonces précises (ex. 119,158)
         default: ""
+      make:
+        description: Marque (ex. BMW), toutes ses annonces en ligne
+        default: ""
 
 permissions:
   contents: write
@@ -21,9 +24,15 @@ jobs:
         env:
           COUNT: ${{ inputs.count }}
           IDS: ${{ inputs.ids }}
+          MAKE: ${{ inputs.make }}
         run: |
           mkdir -p out/photos
           : > ids.txt
+          if [ -n "$MAKE" ]; then
+            M=$(printf '%s' "$MAKE" | tr -cd 'A-Za-z0-9 -')
+            curl -fsS -G "https://ferraille-tn.com/api/listings" --data-urlencode "make=$M" -d sort=recent -d size=50 -o list.json
+            IDS=$(jq -r '[.content[].id] | join(",")' list.json)
+          fi
           if [ -n "$IDS" ]; then echo "$IDS" | tr ',' '\n' | tr -cd '0-9\n' > ids.txt; COUNT=0; fi
           page=0
           while [ "$(wc -l < ids.txt)" -lt "$COUNT" ] && [ "$page" -lt 10 ]; do
