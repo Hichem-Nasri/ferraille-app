@@ -625,3 +625,34 @@ export interface FollowUpView {
   piece: string;
   answer: 'BOUGHT' | 'ANSWERED' | 'NO_ANSWER' | null;
 }
+
+export type StoryKind = 'PHOTO' | 'VIDEO';
+
+export interface StoryItem {
+  id: number;
+  kind: StoryKind;
+  mediaUrl: string;
+  posterUrl?: string;
+  caption?: string;
+  listingId?: number;
+  createdAt: string;
+}
+
+export interface SellerStories {
+  sellerId: number;
+  sellerName: string;
+  avatarUrl?: string;
+  stories: StoryItem[];
+}
+
+export interface MyStory {
+  id: number;
+  kind: StoryKind;
+  status: 'PROCESSING' | 'READY' | 'FAILED';
+  mediaUrl?: string;
+  posterUrl?: string;
+  caption?: string;
+  views: number;
+  createdAt: string;
+  expiresAt: string;
+}

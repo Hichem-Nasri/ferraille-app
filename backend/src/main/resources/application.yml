@@ -21,8 +21,8 @@ spring:
     enabled: true
   servlet:
     multipart:
-      max-file-size: 8MB
-      max-request-size: 40MB
+      max-file-size: 80MB
+      max-request-size: 80MB
   jackson:
     default-property-inclusion: non_null
   mail:

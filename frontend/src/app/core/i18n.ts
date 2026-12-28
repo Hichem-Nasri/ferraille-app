@@ -6,6 +6,23 @@ export type Lang = 'fr' | 'ar';
 const LANG_KEY = 'ferraille.lang';
 
 const AR: Record<string, string> = {
+  'Ma story': 'الستوري متاعي',
+  'Voir la pièce': 'شوف القطعة',
+  'Vitrine': 'صفحة البيّاع',
+  'Signaler': 'بلّغ',
+  'Nouvelle story': 'ستوري جديدة',
+  'Photo ou vidéo de 30 s maximum': 'تصويرة ولّا فيديو (30 ثانية ماكسيموم)',
+  'Choisir un fichier': 'اختار ملف',
+  'Légende (facultatif)': 'كلمة على الستوري (اختياري)',
+  'Lier à une annonce (facultatif)': 'اربطها بإعلان (اختياري)',
+  'Aucune': 'حتى واحد',
+  'Publier la story': 'انشر الستوري',
+  'Annuler': 'إلغاء',
+  "Visible 24 h en haut de l'accueil": 'تبان 24 ساعة في أول الصفحة',
+  'Vidéo en préparation, elle apparaîtra dans une minute': 'الفيديو يتحضّر، يبان بعد دقيقة',
+  'Story publiée': 'الستوري تنشرت',
+  'Seules les 30 premières secondes seront gardées': 'كان أول 30 ثانية باش يتحطّو',
+  'vues': 'مشاهدة',
   'Pièces': 'القطع',
   'Accueil': 'الرئيسية',
   'Mon espace': 'فضائي',

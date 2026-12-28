@@ -30,6 +30,8 @@ public class UploadController {
             "image/png", "png",
             "image/webp", "webp");
 
+    private static final long MAX_PHOTO_BYTES = 10L * 1024 * 1024;
+
     private final FerrailleProperties properties;
     private final ImageVariants imageVariants;
 
@@ -47,6 +49,9 @@ public class UploadController {
         Files.createDirectories(dir);
         List<String> urls = new ArrayList<>();
         for (MultipartFile file : files) {
+            if (file.getSize() > MAX_PHOTO_BYTES) {
+                throw ApiException.badRequest("Photo trop lourde (10 Mo maximum)");
+            }
             String extension = EXTENSIONS.get(file.getContentType());
             if (extension == null || !looksLikeImage(file)) {
                 throw ApiException.badRequest("Format accepté : JPG, PNG ou WebP");

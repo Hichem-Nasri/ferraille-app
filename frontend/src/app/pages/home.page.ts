@@ -20,6 +20,7 @@ import { IconComponent } from '../shared/icon.component';
 import { ListingCardComponent } from '../shared/listing-card.component';
 import { PartIconComponent } from '../shared/part-icon.component';
 import { QuickRequestComponent } from '../shared/quick-request.component';
+import { StoriesBarComponent } from '../shared/stories-bar.component';
 
 const VIN = /^[A-HJ-NPR-Z0-9]{17}$/;
 
@@ -36,7 +37,7 @@ function canonicalMake(raw: string | null | undefined): string | null {
 @Component({
   selector: 'fr-home-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslatePipe, IconComponent, PartIconComponent, ListingCardComponent, BottomNavComponent, QuickRequestComponent],
+  imports: [FormsModule, RouterLink, TranslatePipe, IconComponent, PartIconComponent, ListingCardComponent, BottomNavComponent, QuickRequestComponent, StoriesBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page wide">
@@ -65,6 +66,8 @@ function canonicalMake(raw: string | null | undefined): string | null {
           }
         </div>
       </header>
+
+      <fr-stories-bar />
 
       <div class="search-zone">
       <form class="row" (ngSubmit)="search()">

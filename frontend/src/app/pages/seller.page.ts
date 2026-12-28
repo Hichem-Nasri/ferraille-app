@@ -15,10 +15,12 @@ import { IconComponent } from '../shared/icon.component';
 import { ListingCardComponent } from '../shared/listing-card.component';
 import { ShareComponent } from '../shared/share.component';
 
+import { StoriesBarComponent } from '../shared/stories-bar.component';
+
 @Component({
   selector: 'fr-seller-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe, TranslatePipe, IconComponent, ListingCardComponent, BottomNavComponent, ShareComponent, QuickRequestComponent],
+  imports: [FormsModule, RouterLink, DatePipe, TranslatePipe, IconComponent, ListingCardComponent, BottomNavComponent, ShareComponent, QuickRequestComponent, StoriesBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page wide">
@@ -65,6 +67,7 @@ import { ShareComponent } from '../shared/share.component';
             <button type="button" class="btn btn-ghost admin" (click)="toggleVerified(s)">{{ s.verified ? 'Retirer le badge vérifié' : 'Marquer comme casse vérifiée' }}</button>
           }
         </section>
+        <fr-stories-bar [sellerId]="s.id" />
 
         <section class="stack gap">
           <h2 class="section-title">{{ 'Pièces en vente' | t }} ({{ total() }})</h2>

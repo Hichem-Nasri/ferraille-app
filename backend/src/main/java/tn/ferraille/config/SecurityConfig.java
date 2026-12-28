@@ -54,6 +54,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/requests/{id:\\d+}/offers", "/api/requests/offer-counts", "/api/requests/{id:\\d+}/sellers", "/api/requests/{id:\\d+}/matches").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/requests/{id:\\d+}/sellers/{sellerId:\\d+}/contact").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/feedback").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/stories", "/api/sellers/{id:\\d+}/stories").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/stories/{id:\\d+}/vue", "/api/stories/{id:\\d+}/signaler").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/uploads/demande").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/vin/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/requests/quick").permitAll()

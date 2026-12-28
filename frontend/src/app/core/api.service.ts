@@ -1,4 +1,4 @@
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpEvent, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, from, map, switchMap } from 'rxjs';
 import { shrinkImage } from './image-resize';
@@ -42,6 +42,8 @@ import {
   FollowUpView,
   VinInfo,
   MyRequest,
+  MyStory,
+  SellerStories,
 } from './models';
 
 export interface ProfileUpdate {
@@ -105,6 +107,47 @@ export class ApiService {
 
   archiveListing(id: number): Observable<void> {
     return this.http.delete<void>(`/api/listings/${id}`);
+  }
+
+  stories(): Observable<SellerStories[]> {
+    return this.http.get<SellerStories[]>('/api/stories');
+  }
+
+  sellerStories(sellerId: number): Observable<SellerStories[]> {
+    return this.http.get<SellerStories[]>(`/api/sellers/${sellerId}/stories`);
+  }
+
+  myStories(): Observable<MyStory[]> {
+    return this.http.get<MyStory[]>('/api/stories/mine');
+  }
+
+  createStory(file: File, caption: string, listingId: number | null): Observable<HttpEvent<MyStory>> {
+    const prepared = file.type.startsWith('image/') ? from(shrinkImage(file)) : from(Promise.resolve(file));
+    return prepared.pipe(
+      switchMap((f) => {
+        const form = new FormData();
+        form.append('file', f);
+        if (caption.trim()) {
+          form.append('caption', caption.trim());
+        }
+        if (listingId) {
+          form.append('listingId', String(listingId));
+        }
+        return this.http.post<MyStory>('/api/stories', form, { reportProgress: true, observe: 'events' });
+      }),
+    );
+  }
+
+  deleteStory(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/stories/${id}`);
+  }
+
+  viewStory(id: number): Observable<void> {
+    return this.http.post<void>(`/api/stories/${id}/vue`, {});
+  }
+
+  reportStory(id: number): Observable<void> {
+    return this.http.post<void>(`/api/stories/${id}/signaler`, {});
   }
 
   uploadPhotos(files: File[]): Observable<string[]> {
