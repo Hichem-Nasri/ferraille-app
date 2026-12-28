@@ -1,0 +1,38 @@
+name: Contacts acheteurs vers vendeurs depuis une demande
+
+on:
+  workflow_dispatch:
+    inputs:
+      jours:
+        description: Nombre de jours
+        default: "1"
+
+jobs:
+  contacts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clics WhatsApp ou appel depuis la page de suivi d'une demande, sans numéros
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          JOURS: ${{ inputs.jours }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: JOURS
+          command_timeout: 10m
+          script: |
+            cd /opt/ferraille
+            J=$(printf '%s' "$JOURS" | tr -cd '0-9'); J=${J:-1}
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "$1" | sed -E 's/[0-9]{8,}/[num]/g; s/^/out: /'; }
+            Q "select to_char(c.created_at at time zone 'Africa/Tunis','DD/MM HH24:MI') quand, c.request_id demande,
+                      left(coalesce(r.make,'') || ' ' || coalesce(r.model,''), 30) vehicule, left(r.description, 40) piece,
+                      c.seller_id vendeur, left(coalesce(nullif(u.shop_name,''), u.full_name), 30) nom_vendeur,
+                      c.channel canal, coalesce(c.source,'-') source,
+                      coalesce((select d.answer from request_dispatches d where d.request_id = c.request_id and d.seller_id = c.seller_id order by d.id desc limit 1), '-') reponse_vendeur,
+                      r.status statut_demande
+               from seller_contacts c join part_requests r on r.id = c.request_id join users u on u.id = c.seller_id
+               where not c.is_test and c.created_at >= now() - interval '$J days'
+               order by c.created_at desc limit 50;"
