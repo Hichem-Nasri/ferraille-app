@@ -38,6 +38,7 @@ jobs:
             Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -t -F ' | ' -c "$1" | sed 's/^/out: /'; }
             Q "select 'admin', id, seller_type, (shop_name = 'Ferraille') as boutique_ferraille, (select count(*) from listings l where l.seller_id = u.id and l.status = 'ACTIVE') as annonces from users u where role = 'ADMIN' order by id;"
             Q "select 'stories_actives', count(*) from stories where status = 'READY' and expires_at > now();"
+            Q "select 'stories_24h', kind, status, count(*), coalesce(sum(views), 0) as vues, coalesce(sum(reports), 0) as signalements from stories where created_at > now() - interval '1 day' group by kind, status;"
             if [ "$MODE" = "ferraille" ]; then
               Q "update users set seller_type = 'PRO', shop_name = 'Ferraille' where id = (select id from users where role = 'ADMIN' order by id limit 1) returning 'renomme', id, seller_type;"
             elif [ "$MODE" != "publier" ]; then
