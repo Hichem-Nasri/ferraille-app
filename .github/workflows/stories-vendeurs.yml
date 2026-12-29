@@ -1,0 +1,85 @@
+name: WhatsApp - lancer les stories auprès des vendeurs
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "etat, modele (soumettre à Meta), liste ou envoyer"
+        required: true
+        default: etat
+      ids:
+        description: "Identifiants des vendeurs pour envoyer, séparés par des virgules"
+        required: false
+        default: ''
+
+jobs:
+  modele:
+    if: inputs.mode == 'modele' || inputs.mode == 'etat'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Modèle story_vendeur
+        env:
+          TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          WABA=1757170165994846
+          if [ "$MODE" = "modele" ]; then
+            jq -n '{
+              name: "story_vendeur", language: "ar", category: "MARKETING",
+              components: [
+                {type: "BODY", text: "السلام {{1}} 👋\nجديد في Ferraille: الستوري 🎬\n\nتنجم توّا تحطّ فيديو ولّا تصويرة للقطايع متاعك، تبان في أول صفحة الموقع 24 ساعة و الناس الكل تشوفها 👀\n\nكيفاش؟\n1️⃣ ادخل للموقع و انت كونيكتي\n2️⃣ في الفوق انزل على ➕ «الستوري متاعي»\n3️⃣ صوّر فيديو قصير (30 ثانية) ولّا تصويرة\n4️⃣ اربطها بالإعلان متاع القطعة، و اللي يشوفها يكلّمك مباشرة 📲\n\n💡 صوّر القطعة من كل جيهة و قول الكرهبة و السوم بصوتك، تبيع أسرع 💪\nبلاش، و ما فماش عمولة.",
+                 example: {body_text: [["نجم"]]}},
+                {type: "FOOTER", text: "فريق Ferraille"},
+                {type: "BUTTONS", buttons: [{type: "URL", text: "حطّ ستوري", url: "https://ferraille-tn.com/?src=wa-story"}]}
+              ]}' > body.json
+            curl -s -X POST "https://graph.facebook.com/v21.0/$WABA/message_templates" \
+              -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data @body.json \
+              | jq -c '{id, status, category, erreur: (.error.error_user_msg // .error.message)}' | sed 's/^/out: /'
+          fi
+          curl -s "https://graph.facebook.com/v21.0/$WABA/message_templates?name=story_vendeur&fields=name,status,category,rejected_reason" \
+            -H "Authorization: Bearer $TOKEN" | jq -c '.data[]? // .error.message' | sed 's/^/out: modele /'
+
+  vendeurs:
+    if: inputs.mode == 'liste' || inputs.mode == 'envoyer'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Liste ou envoi sans données perso dans les journaux
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          MODE: ${{ inputs.mode }}
+          IDS: ${{ inputs.ids }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: MODE,IDS
+          command_timeout: 10m
+          script: |
+            cd /opt/ferraille
+            set -a; . ./.env; set +a
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -t -F ' | ' -c "$1" | tr -d '\r'; }
+            NUM="regexp_replace(coalesce(nullif(u.whatsapp,''), u.phone, ''), '[^0-9]', '', 'g')"
+            NOM="case when u.seller_type = 'PRO' and coalesce(trim(u.shop_name),'') <> '' then u.shop_name else split_part(trim(u.full_name), ' ', 1) end"
+            ELIG="u.role <> 'ADMIN' and not coalesce(u.requests_paused, false) and length($NUM) >= 8
+              and lower(coalesce(u.full_name,'') || ' ' || coalesce(u.shop_name,'')) not like '%agrebi%'
+              and lower(coalesce(u.full_name,'') || ' ' || coalesce(u.shop_name,'')) not like '%argoubi%'"
+            if [ "$MODE" = "liste" ]; then
+              Q "select u.id, left($NOM, 25) nom, u.city, count(l.id) filter (where l.created_at > now() - interval '7 days') pub_7j, count(l.id) en_ligne from users u join listings l on l.seller_id = u.id and l.status = 'ACTIVE' where $ELIG group by u.id order by pub_7j desc, en_ligne desc limit 25;" | sed 's/^/out: /'
+              Q "select 'najem', u.id, left($NOM, 25) from users u where $ELIG and lower(coalesce(u.full_name,'') || ' ' || coalesce(u.shop_name,'')) like '%najem%';" | sed 's/^/out: /'
+              exit 0
+            fi
+            IDS=$(printf '%s' "$IDS" | tr -cd '0-9,' | sed 's/,,*/,/g; s/^,//; s/,$//')
+            [ -n "$IDS" ] || { echo "out: aucun identifiant"; exit 1; }
+            esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+            Q "select u.id, $NUM, $NOM from users u where u.id in ($IDS) and $ELIG;" | while IFS='|' read -r ID TEL NAME; do
+              ID=$(printf '%s' "$ID" | tr -cd '0-9'); TEL=$(printf '%s' "$TEL" | tr -cd '0-9'); NAME=$(printf '%s' "$NAME" | sed 's/^ *//; s/ *$//')
+              [ ${#TEL} -eq 8 ] && TEL="216$TEL"
+              BODY="{\"messaging_product\":\"whatsapp\",\"to\":\"$TEL\",\"type\":\"template\",\"template\":{\"name\":\"story_vendeur\",\"language\":{\"code\":\"ar\"},\"components\":[{\"type\":\"body\",\"parameters\":[{\"type\":\"text\",\"text\":\"$(esc "${NAME:-صديقنا}")\"}]}]}}"
+              CODE=$(curl -s -o /tmp/wa.json -w '%{http_code}' -X POST "https://graph.facebook.com/v21.0/$WHATSAPP_PHONE_ID/messages" -H "Authorization: Bearer $WHATSAPP_TOKEN" -H "Content-Type: application/json" -d "$BODY")
+              ERR=$(jq -r '.error.code // empty' /tmp/wa.json 2>/dev/null)
+              echo "out: vendeur $ID -> $CODE $ERR"
+              sleep 1
+            done
+            rm -f /tmp/wa.json
