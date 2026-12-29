@@ -1,0 +1,68 @@
+name: Analyse - pourquoi peu de contacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      jours:
+        description: "Période en jours"
+        default: "14"
+
+jobs:
+  analyse:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Entonnoir acheteurs sans données perso
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          J: ${{ inputs.jours }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: J
+          script: |
+            cd /opt/ferraille
+            J=$(printf '%s' "$J" | tr -cd '0-9'); J=${J:-14}
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "$1" | sed 's/^/out: /'; }
+            P="created_at > now() - interval '$J days'"
+            echo "out: === 1. Taux de contact par source"
+            Q "with v as (select coalesce(source,'direct') s, count(distinct visitor) vis from page_visits where $P and path like '/piece/%' group by 1),
+                   c as (select coalesce(source,'direct') s, count(*) n from contact_events where $P and not is_test group by 1)
+               select v.s source, v.vis visiteurs_fiche, coalesce(c.n,0) contacts, round(100.0*coalesce(c.n,0)/nullif(v.vis,0),2) taux from v left join c using (s) where v.vis >= 10 order by v.vis desc;"
+            echo "out: === 2. Profondeur des visites par source"
+            Q "with t as (select visitor, min(coalesce(source,'direct')) s, count(*) n, count(distinct date(created_at)) jours, extract(epoch from max(created_at)-min(created_at)) d from page_visits where $P group by visitor)
+               select s source, count(*) visiteurs, round(avg(n),1) pages_moy, round(100.0*count(*) filter (where n=1)/count(*)) pct_une_page, round(100.0*count(*) filter (where jours>1)/count(*)) pct_revenus, round(percentile_cont(0.5) within group (order by d)) duree_med_s from t group by 1 having count(*) >= 20 order by 2 desc;"
+            echo "out: === 3. Contact selon le prix"
+            Q "with v as (select substring(path from '^/piece/([0-9]+)')::bigint id, count(distinct visitor) vis from page_visits where $P and path ~ '^/piece/[0-9]+' group by 1),
+                   c as (select listing_id id, count(*) n from contact_events where $P and not is_test group by 1)
+               select case when l.price is null or l.price = 0 then '0 sans prix' when l.price < 100 then '1 <100' when l.price < 300 then '2 100-300' when l.price < 1000 then '3 300-1000' else '4 1000+' end tranche,
+                      count(*) annonces, sum(v.vis) visiteurs, sum(coalesce(c.n,0)) contacts, round(100.0*sum(coalesce(c.n,0))/nullif(sum(v.vis),0),2) taux
+               from v join listings l on l.id = v.id left join c on c.id = v.id group by 1 order by 1;"
+            echo "out: === 4. Contact selon le nombre de photos et la description"
+            Q "with v as (select substring(path from '^/piece/([0-9]+)')::bigint id, count(distinct visitor) vis from page_visits where $P and path ~ '^/piece/[0-9]+' group by 1),
+                   c as (select listing_id id, count(*) n from contact_events where $P and not is_test group by 1),
+                   f as (select l.id, (select count(*) from listing_photos p where p.listing_id = l.id) ph, length(coalesce(l.description,'')) dl, l.seller_id from listings l)
+               select case when f.ph <= 1 then '1 photo' when f.ph <= 3 then '2-3 photos' else '4+ photos' end photos, case when f.dl < 40 then 'desc courte' else 'desc detaillee' end descr,
+                      count(*) annonces, sum(v.vis) visiteurs, sum(coalesce(c.n,0)) contacts, round(100.0*sum(coalesce(c.n,0))/nullif(sum(v.vis),0),2) taux
+               from v join f on f.id = v.id left join c on c.id = v.id group by 1,2 order by 1,2;"
+            echo "out: === 5. Vendeur pro ou particulier"
+            Q "with v as (select substring(path from '^/piece/([0-9]+)')::bigint id, count(distinct visitor) vis from page_visits where $P and path ~ '^/piece/[0-9]+' group by 1),
+                   c as (select listing_id id, count(*) n from contact_events where $P and not is_test group by 1)
+               select u.seller_type, count(*) annonces, sum(v.vis) visiteurs, sum(coalesce(c.n,0)) contacts, round(100.0*sum(coalesce(c.n,0))/nullif(sum(v.vis),0),2) taux
+               from v join listings l on l.id = v.id join users u on u.id = l.seller_id left join c on c.id = v.id group by 1;"
+            echo "out: === 6. Que font les visiteurs catalogue apres la fiche"
+            Q "with e as (select visitor, path, created_at, row_number() over (partition by visitor order by created_at) r from page_visits where $P and source = 'fb-catalogue')
+               select case when path ~ '^/piece/' then 'autre fiche' when path = '/' then 'accueil' when path ~ '^/pieces' then 'categorie/marque' when path ~ '^/casse' then 'vitrine vendeur' when path ~ '^/demandes' then 'demandes' else 'autre' end page2, count(*) from e where r = 2 group by 1 order by 2 desc;"
+            echo "out: === 7. Demandes de pieces : reponses et contacts"
+            Q "select count(*) demandes, count(*) filter (where exists (select 1 from request_dispatches d where d.request_id = r.id and d.sent_at is not null)) envoyees_vendeurs,
+                      count(*) filter (where exists (select 1 from request_dispatches d where d.request_id = r.id and d.answer = 'YES')) un_vendeur_a_oui,
+                      count(*) filter (where exists (select 1 from seller_contacts s where s.request_id = r.id and not s.is_test)) acheteur_a_contacte
+               from part_requests r where $P;"
+            echo "out: === 8. Contacts par heure (Tunis)"
+            Q "select extract(hour from created_at at time zone 'Africa/Tunis')::int h, count(*) from contact_events where $P and not is_test group by 1 order by 1;"
+            echo "out: === 9. Fiches tres vues sans contact"
+            Q "with v as (select substring(path from '^/piece/([0-9]+)')::bigint id, count(distinct visitor) vis from page_visits where $P and path ~ '^/piece/[0-9]+' group by 1),
+                   c as (select listing_id id, count(*) n from contact_events where $P and not is_test group by 1)
+               select count(*) filter (where v.vis >= 50) fiches_50plus, count(*) filter (where v.vis >= 50 and c.n is null) dont_zero_contact, sum(v.vis) filter (where v.vis >= 50 and c.n is null) visiteurs_perdus from v left join c on c.id = v.id;"
