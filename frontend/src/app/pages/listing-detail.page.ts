@@ -376,19 +376,15 @@ function missingCar(title: string, make?: string, model?: string): string {
         </div>
       } @else if (l.status === 'ACTIVE') {
         <div class="bottom-bar wide mobile-only">
+          <button type="button" class="btn contact chat-btn grow" (click)="openChat(l)">💬 {{ savedChat() ? 'Reprendre' : 'Discuter' }}</button>
           @if (waNumber(l)) {
-            <a class="btn contact whatsapp grow" [href]="whatsapp(l)" [attr.target]="inApp ? null : '_blank'" rel="noopener" (click)="track(l, 'whatsapp')">WhatsApp{{ l.price != null ? ' · ' + (l.price | dinar) : '' }}</a>
+            <a class="btn contact whatsapp grow" [href]="whatsapp(l)" [attr.target]="inApp ? null : '_blank'" rel="noopener" (click)="track(l, 'whatsapp')">WhatsApp</a>
           }
           @if (l.seller.facebookUrl) {
             <a class="btn contact messenger icon-only" [href]="l.seller.facebookUrl" target="_blank" rel="noopener" (click)="track(l, 'messenger')" aria-label="Écrire sur Messenger"><fr-icon name="chat" [size]="20" /></a>
           }
           @if (l.seller.phone || waNumber(l)) {
             <a class="btn btn-ghost icon-only" [href]="call(l.seller.phone || waNumber(l)!)" (click)="track(l, 'appel')" aria-label="Appeler le vendeur"><fr-icon name="phone" [size]="20" /></a>
-          }
-          @if (waNumber(l)) {
-            <button type="button" class="btn btn-ghost icon-only chat-icon" (click)="openChat(l)" aria-label="Discuter avec le vendeur">💬</button>
-          } @else {
-            <button type="button" class="btn btn-primary grow" (click)="openChat(l)">💬 Discuter avec le vendeur</button>
           }
         </div>
       }
@@ -409,6 +405,7 @@ function missingCar(title: string, make?: string, model?: string): string {
     .phone-num { font-size: 22px; font-weight: 800; letter-spacing: .5px; color: inherit; text-decoration: none; }
     .chat-btn { width: 100%; background: #0e3b2e; color: #fff; font-weight: 800; font-size: 16px; justify-content: center; }
     .chat-icon { font-size: 20px; }
+    .bottom-bar .chat-btn { width: auto; font-size: 15px; }
     .chips { display: flex; gap: 6px; flex-wrap: wrap; }
     .chip { border: 1px solid var(--line); background: var(--white); border-radius: 999px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
     .relay { margin-top: 10px; background: #fff8e6; border: 1px solid #f1d58a; }
