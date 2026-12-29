@@ -1,0 +1,44 @@
+name: Bilan d'une journée
+
+on:
+  workflow_dispatch:
+    inputs:
+      jour:
+        description: "Date AAAA-MM-JJ (heure de Tunis), vide = hier"
+        default: ""
+
+jobs:
+  bilan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Chiffres agrégés sans données perso
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          JOUR: ${{ inputs.jour }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: JOUR
+          script: |
+            cd /opt/ferraille
+            JOUR=$(printf '%s' "$JOUR" | tr -cd '0-9-')
+            [ -n "$JOUR" ] || JOUR=$(TZ=Africa/Tunis date -d yesterday +%F)
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "$1" | sed 's/^/out: /'; }
+            W="created_at >= '$JOUR'::date at time zone 'Africa/Tunis' and created_at < ('$JOUR'::date + 1) at time zone 'Africa/Tunis'"
+            echo "out: === jour $JOUR"
+            Q "select 'visiteurs', count(distinct visitor), count(*) pages from page_visits where $W;"
+            Q "select 'source', coalesce(source,'direct') s, count(distinct visitor) v, count(*) p from page_visits where $W group by 1,2 order by 3 desc limit 15;"
+            Q "select 'inscrits', count(*) from users where $W;"
+            Q "select 'annonces', count(*) from listings where $W;"
+            Q "select 'en_ligne', count(*) from listings where status = 'ACTIVE';"
+            Q "select 'contacts', channel, coalesce(source,'direct'), count(*) from contact_events where $W and not is_test group by 2,3 order by 4 desc;"
+            Q "select 'demandes', count(*) from part_requests where $W;"
+            Q "select 'demandes_contact_vendeur', count(*) from seller_contacts where $W and not is_test;"
+            Q "select 'discussions', count(*) from conversations where $W;"
+            Q "select 'messages_chat', count(*) from chat_messages where $W;"
+            Q "select 'stories', kind, status, count(*), coalesce(sum(views),0) from stories where $W group by 2,3;"
+            Q "select 'stories_vues_total', coalesce(sum(views),0) from stories;"
+            Q "select 'top_fiches', path, count(distinct visitor) from page_visits where $W and path like '/piece/%' group by 2 order by 3 desc limit 6;"
