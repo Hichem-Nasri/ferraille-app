@@ -1,3 +1,4 @@
+import { watchSlowInteractions } from './core/slow-interactions';
 import { HttpClient } from '@angular/common/http';
 import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -25,6 +26,7 @@ export class AppComponent {
   private firstVisit = true;
 
   constructor() {
+    watchSlowInteractions();
     this.pixel.start();
     this.router.events
       .pipe(

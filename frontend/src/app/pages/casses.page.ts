@@ -123,7 +123,7 @@ export class CassesPage implements OnInit {
         ? `Casses auto à ${city} et pièces d'occasion disponibles près de chez toi. Moteurs, boîtes de vitesses, phares, carrosserie. Appelle la casse directement sur WhatsApp, sans commission.`
         : `Trouve une casse auto près de chez toi : Tunis, Sfax, Sousse, Bizerte… Moteurs, boîtes de vitesses, phares, carrosserie. Appelle la casse directement sur WhatsApp, sans commission.`;
     this.seo.set({
-      title: city ? `Casse auto ${city} : pièces d'occasion | ${SITE_NAME}` : `Casse auto Tunisie : pièces d'occasion | ${SITE_NAME}`,
+      title: city ? `Casse auto ${city} : pièces d'occasion | ${SITE_NAME}` : `Casse auto Tunisie près de chez toi | ${SITE_NAME}`,
       description,
       path: city ? `/casses/${slugify(city)}` : '/casses',
     });
@@ -135,9 +135,9 @@ export class CassesPage implements OnInit {
         if (list.length > 0) {
           const pieces = list.reduce((sum, c) => sum + (c.listingsCount ?? 0), 0);
           const count = `${list.length} casse${list.length > 1 ? 's' : ''}`;
-          const parts = pieces > 0 ? `, ${pieces} pièce${pieces > 1 ? 's' : ''} d'occasion` : '';
+          const parts = pieces > 0 ? `, ${pieces} pièce${pieces > 1 ? 's' : ''}${city ? " d'occasion" : ''}` : '';
           this.seo.set({
-            title: `Casse auto ${city ?? 'Tunisie'} : ${count}${parts} | ${SITE_NAME}`,
+            title: city ? `Casse auto ${city} : ${count}${parts} | ${SITE_NAME}` : `Casse auto Tunisie près de chez toi : ${count}${parts} | ${SITE_NAME}`,
             description,
             path: city ? `/casses/${slugify(city)}` : '/casses',
           });

@@ -17,7 +17,11 @@ public class AnalyticsController {
     public record VisitRequest(String path, String referrer, String source) {
     }
 
+    public record SlowInteraction(String path, String target, String event, int ms) {
+    }
+
     private final AnalyticsService analyticsService;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     @PostMapping("/api/visits")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -25,6 +29,18 @@ public class AnalyticsController {
         String forwarded = http.getHeader("X-Forwarded-For");
         String ip = forwarded != null && !forwarded.isBlank() ? forwarded.split(",")[0].trim() : http.getRemoteAddr();
         analyticsService.record(request.path(), request.referrer(), request.source(), ip, http.getHeader(HttpHeaders.USER_AGENT));
+    }
+
+    @PostMapping("/api/lenteurs")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void slow(@RequestBody SlowInteraction body, HttpServletRequest http) {
+        if (body == null || body.ms() < 200) {
+            return;
+        }
+        jdbc.update("insert into slow_interactions (path, target, event, duration_ms, device) values (?, ?, ?, ?, ?)",
+                SlowInteractionRules.cleanPath(body.path()), SlowInteractionRules.cleanTarget(body.target()),
+                SlowInteractionRules.cleanEvent(body.event()), SlowInteractionRules.cleanDuration(body.ms()),
+                SlowInteractionRules.device(http.getHeader(HttpHeaders.USER_AGENT)));
     }
 
     @GetMapping("/api/admin/visits")

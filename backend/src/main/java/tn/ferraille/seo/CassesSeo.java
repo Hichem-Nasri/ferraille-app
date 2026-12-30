@@ -30,6 +30,10 @@ public final class CassesSeo {
             return "Casse auto " + where + " : pièces d'occasion | " + siteName;
         }
         String count = casses + " casse" + (casses > 1 ? "s" : "");
+        if (city == null) {
+            String parts = pieces > 0 ? ", " + pieces + " pièce" + (pieces > 1 ? "s" : "") : "";
+            return "Casse auto Tunisie près de chez toi : " + count + parts + " | " + siteName;
+        }
         String parts = pieces > 0 ? ", " + pieces + " pièce" + (pieces > 1 ? "s" : "") + " d'occasion" : "";
         return "Casse auto " + where + " : " + count + parts + " | " + siteName;
     }
@@ -88,6 +92,7 @@ public final class CassesSeo {
         return "Tu cherches une casse auto " + where + " ? Retrouve sur Ferraille " + count + (casses == 0 ? "" : " " + where) + stock
                 + " : moteurs, boîtes de vitesses, phares, portières, pare-chocs, jantes, calculateurs. "
                 + "Appelle la casse directement sur WhatsApp ou par téléphone, sans intermédiaire et sans commission. "
-                + "Pièce introuvable ? Publie une demande gratuite : les casses qui l'ont te contactent.";
+                + "Pièce introuvable ? Publie une demande gratuite : les casses qui l'ont te contactent."
+                + (city == null ? " Pour trouver une casse auto autour de toi, choisis ta ville : Tunis, Sfax, Sousse, Bizerte, Nabeul, Monastir…" : "");
     }
 }

@@ -17,7 +17,7 @@ class CassesSeoTest {
         // Étant donné 84 casses et 290 pièces
         // Quand on construit le titre
         // Alors il cite les chiffres
-        assertThat(CassesSeo.title(null, 84, 290, "Ferraille")).isEqualTo("Casse auto Tunisie : 84 casses, 290 pièces d'occasion | Ferraille");
+        assertThat(CassesSeo.title(null, 84, 290, "Ferraille")).isEqualTo("Casse auto Tunisie près de chez toi : 84 casses, 290 pièces | Ferraille");
         assertThat(CassesSeo.title("Sfax", 1, 1, "Ferraille")).isEqualTo("Casse auto Sfax : 1 casse, 1 pièce d'occasion | Ferraille");
         assertThat(CassesSeo.title("Gafsa", 0, 0, "Ferraille")).isEqualTo("Casse auto Gafsa : pièces d'occasion | Ferraille");
     }

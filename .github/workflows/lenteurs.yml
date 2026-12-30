@@ -1,0 +1,34 @@
+name: Lenteurs au toucher
+
+on:
+  workflow_dispatch:
+    inputs:
+      jours:
+        description: "Période en jours"
+        default: "7"
+
+jobs:
+  lenteurs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Interactions lentes, sans données perso
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          J: ${{ inputs.jours }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: J
+          script: |
+            cd /opt/ferraille
+            J=$(printf '%s' "$J" | tr -cd '0-9'); J=${J:-7}
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "$1" | sed 's/^/out: /'; }
+            P="created_at > now() - interval '$J days'"
+            echo "out: === par élément (page | élément | appareil | fois | médiane ms | max ms)"
+            Q "select path, target, device, count(*), percentile_cont(0.5) within group (order by duration_ms)::int, max(duration_ms)
+               from slow_interactions where $P group by 1,2,3 order by count(*) desc, 5 desc limit 30;"
+            echo "out: === par page"
+            Q "select path, count(*), percentile_cont(0.75) within group (order by duration_ms)::int p75 from slow_interactions where $P group by 1 order by 2 desc limit 15;"
