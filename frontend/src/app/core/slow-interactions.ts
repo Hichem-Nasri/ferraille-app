@@ -7,7 +7,7 @@ function describe(node: Node | null | undefined): string {
   if (!(node instanceof Element)) {
     return '?';
   }
-  const own = node.tagName.toLowerCase() + [...node.classList].slice(0, 2).map((c) => '.' + c).join('');
+  const own = node.tagName.toLowerCase() + Array.from({ length: Math.min(node.classList.length, 2) }, (_, i) => node.classList.item(i) ?? '').map((c) => '.' + c).join('');
   let host: Element | null = node;
   while (host && !host.tagName.toLowerCase().startsWith('fr-')) {
     host = host.parentElement;
