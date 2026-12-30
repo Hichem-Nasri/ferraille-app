@@ -1,0 +1,55 @@
+name: Vérifier les contacts du jour
+
+on:
+  workflow_dispatch:
+    inputs:
+      jour:
+        description: "Date AAAA-MM-JJ (heure de Tunis), vide = aujourd'hui"
+        default: ""
+
+jobs:
+  verif:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Contacts du jour recoupés avec les visites, sans données perso
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          D: ${{ inputs.jour }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: D
+          script: |
+            cd /opt/ferraille
+            D=$(printf '%s' "$D" | tr -cd '0-9-')
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "$1" | sed 's/^/out: /'; }
+            if [ -z "$D" ]; then DAY="(now() at time zone 'Africa/Tunis')::date"; else DAY="'$D'::date"; fi
+            W="(e.created_at at time zone 'Africa/Tunis')::date = $DAY and not e.is_test and e.channel <> 'message'"
+            echo "out: === contacts recoupés (heure | annonce | canal | source | appareil | visiteur | equipe | pages_vues_avant | secondes_depuis_contact_precedent_meme_annonce)"
+            Q "with e as (
+                 select e.id, e.created_at, e.listing_id, e.channel, coalesce(e.source,'direct') s,
+                        extract(epoch from e.created_at - lag(e.created_at) over (partition by e.listing_id order by e.created_at))::int gap
+                 from contact_events e where $W),
+               v as (
+                 select distinct on (e.id) e.id, p.visitor, p.device
+                 from e join page_visits p on p.path like '/piece/' || e.listing_id || '/%'
+                   and p.created_at between e.created_at - interval '30 minutes' and e.created_at + interval '1 minute'
+                 order by e.id, p.created_at desc)
+               select to_char(e.created_at at time zone 'Africa/Tunis','HH24:MI'), e.listing_id, e.channel, e.s,
+                      coalesce(v.device,'?'), coalesce(left(md5(v.visitor),6),'aucun'),
+                      case when v.visitor is null then '?' when exists (select 1 from page_visits a where a.visitor = v.visitor and a.path like '/admin%') then 'OUI' else 'non' end,
+                      (select count(*) from page_visits b where b.visitor = v.visitor and b.created_at <= e.created_at + interval '1 minute'
+                         and b.created_at > e.created_at - interval '6 hours'),
+                      coalesce(e.gap::text,'-')
+               from e left join v on v.id = e.id order by e.created_at;"
+            echo "out: === synthese"
+            Q "with e as (select e.id, e.created_at, e.listing_id from contact_events e where $W),
+               v as (select distinct on (e.id) e.id, p.visitor from e join page_visits p on p.path like '/piece/' || e.listing_id || '/%'
+                       and p.created_at between e.created_at - interval '30 minutes' and e.created_at + interval '1 minute' order by e.id, p.created_at desc)
+               select count(*) contacts, count(distinct v.visitor) personnes_distinctes,
+                      count(*) filter (where v.visitor is not null and exists (select 1 from page_visits a where a.visitor = v.visitor and a.path like '/admin%')) par_equipe,
+                      count(*) filter (where v.visitor is null) sans_visite_trouvee
+               from e left join v on v.id = e.id;"
