@@ -732,7 +732,7 @@ export class ListingDetailPage implements OnInit, OnChanges {
   private loadWanted(l: ListingDetail): void {
     this.wanted.set([]);
     const me = this.auth.user();
-    if (!me || l.status !== 'ACTIVE' || looksWanted(l) || (me.id !== l.seller.id && me.role !== 'ADMIN')) {
+    if (!me || l.status !== 'ACTIVE' || this.looksWanted(l) || (me.id !== l.seller.id && me.role !== 'ADMIN')) {
       return;
     }
     this.api.wantedForListing(l.id).subscribe({ next: (list) => this.wanted.set(list), error: () => this.wanted.set([]) });
