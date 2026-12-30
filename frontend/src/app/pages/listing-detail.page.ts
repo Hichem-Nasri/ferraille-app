@@ -15,6 +15,7 @@ import { SITE_NAME, SeoService } from '../core/seo.service';
 import { displayPhone, inAppBrowser, phoneLink, whatsappAppLink, whatsappLink } from '../core/contact';
 import { ListingDetail, ListingSummary, SellerProfile } from '../core/models';
 import { slugify } from '../core/slug';
+import { looksWanted } from '../core/wanted';
 import { IconComponent } from '../shared/icon.component';
 import { ListingCardComponent } from '../shared/listing-card.component';
 import { ShareImageSheetComponent } from '../shared/share-image-sheet.component';
@@ -108,7 +109,21 @@ function missingCar(title: string, make?: string, model?: string): string {
             }
           </div>
         }
-        @if (justPublished() && isOwner() && l.status === 'ACTIVE') {
+        @if ((isOwner() || isAdmin()) && l.status === 'ACTIVE' && looksWanted(l)) {
+          <section class="card card-pad stack gap8 wanted">
+            <span class="strong">🔎 Tu cherches cette pièce ?</span>
+            <span class="small">Ton annonce ressemble à une <b>recherche</b>. Transforme-la en <b>demande</b> : elle sera envoyée aux vendeurs qui ont des pièces pour ta voiture, et ils te contacteront directement.</span>
+            @if (convertError()) { <span class="small error">{{ convertError() }}</span> }
+            <button type="button" class="btn btn-primary" [disabled]="converting()" (click)="convertToRequest(l)">{{ converting() ? 'Transformation…' : 'Transformer en demande' }}</button>
+          </section>
+        }
+        @if (converted()) {
+          <section class="card card-pad stack gap8 published">
+            <span class="strong">✅ Demande créée, l'annonce est retirée du catalogue</span>
+            <span class="small">Les vendeurs concernés sont prévenus.</span>
+          </section>
+        }
+        @if (justPublished() && isOwner() && l.status === 'ACTIVE' && !looksWanted(l)) {
           <section class="card card-pad stack gap8 published">
             <span class="strong">🎉 Ta pièce est en ligne !</span>
             <span class="small">Mets-la sur ton <b>statut WhatsApp</b> et dans les <b>groupes Facebook</b> : les clients te contactent directement.</span>
@@ -405,6 +420,7 @@ function missingCar(title: string, make?: string, model?: string): string {
     .phone-num { font-size: 22px; font-weight: 800; letter-spacing: .5px; color: inherit; text-decoration: none; }
     .chat-btn { width: 100%; background: #0e3b2e; color: #fff; font-weight: 800; font-size: 16px; justify-content: center; }
     .chat-icon { font-size: 20px; }
+    .wanted { border: 2px solid #f0b429; background: #fff8e6; }
     .bottom-bar .chat-btn { width: auto; font-size: 15px; }
     .chips { display: flex; gap: 6px; flex-wrap: wrap; }
     .chip { border: 1px solid var(--line); background: var(--white); border-radius: 999px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
@@ -1075,6 +1091,36 @@ export class ListingDetailPage implements OnInit, OnChanges {
 
   readonly contacted = signal(false);
   readonly isAdmin = computed(() => this.auth.user()?.role === 'ADMIN');
+  readonly converting = signal(false);
+  readonly converted = signal(false);
+  readonly convertError = signal<string | null>(null);
+
+  looksWanted(l: ListingDetail): boolean {
+    return looksWanted(`${l.title} ${l.description ?? ''}`);
+  }
+
+  convertToRequest(l: ListingDetail): void {
+    if (this.converting()) {
+      return;
+    }
+    this.converting.set(true);
+    this.convertError.set(null);
+    this.api.convertListingToRequest(l.id).subscribe({
+      next: (r) => {
+        this.converting.set(false);
+        if (this.isOwner() && r.followToken) {
+          void this.router.navigate(['/ma-demande', r.followToken]);
+          return;
+        }
+        this.converted.set(true);
+        this.listing.update((cur) => (cur ? { ...cur, status: 'ARCHIVED' } : cur));
+      },
+      error: (e) => {
+        this.converting.set(false);
+        this.convertError.set(errorMessage(e));
+      },
+    });
+  }
 
   sellerSlug(l: ListingDetail): string {
     return slugify(l.seller.displayName);

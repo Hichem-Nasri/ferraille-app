@@ -136,6 +136,48 @@ public class CommunityService {
     }
 
     /**
+     * Transforme une annonce qui est en fait une recherche en demande de pièce, puis retire l'annonce du catalogue.
+     *
+     * @param userId    utilisateur connecté
+     * @param admin     vrai si l'utilisateur est administrateur
+     * @param listingId annonce à transformer
+     * @return la demande créée au nom de l'auteur de l'annonce
+     */
+    @Transactional
+    public PartRequestView convertListing(Long userId, boolean admin, Long listingId) {
+        Listing listing = listingRepository.findById(listingId)
+                .orElseThrow(() -> ApiException.notFound("Annonce introuvable"));
+        if (!admin && !listing.getSeller().getId().equals(userId)) {
+            throw ApiException.forbidden("Cette annonce n'est pas à toi");
+        }
+        if (listing.getStatus() != ListingStatus.ACTIVE) {
+            throw ApiException.conflict("Cette annonce n'est plus en ligne");
+        }
+        String make = listing.getFits().isEmpty() ? null : listing.getFits().get(0).getMake();
+        String model = listing.getFits().isEmpty() ? null : listing.getFits().get(0).getModel();
+        Integer year = listing.getFits().isEmpty() ? null : listing.getFits().get(0).getYearFrom();
+        String text = listing.getTitle().trim();
+        String extra = listing.getDescription() == null ? "" : listing.getDescription().trim();
+        if (!extra.isEmpty() && !extra.equalsIgnoreCase(text) && !extra.toLowerCase(Locale.ROOT).startsWith(text.toLowerCase(Locale.ROOT))) {
+            text = text + " — " + extra;
+        } else if (extra.length() > text.length()) {
+            text = extra;
+        }
+        if (text.length() > 500) {
+            text = text.substring(0, 500);
+        }
+        if (text.length() < 5) {
+            text = text + " (pièce recherchée)";
+        }
+        String photo = listing.getPhotos().isEmpty() ? null : listing.getPhotos().get(0);
+        PartRequestCreate body = new PartRequestCreate(notBlank(make) ? make : "Autre", notBlank(model) ? model : "Autre",
+                year != null && year >= 1950 ? year : null, listing.getCategory(), text, listing.getCity(), photo, null);
+        PartRequestView view = createRequest(listing.getSeller().getId(), body);
+        listing.setStatus(ListingStatus.ARCHIVED);
+        return view;
+    }
+
+    /**
      * Crée une demande de pièce sans compte : le visiteur laisse son nom et son WhatsApp,
      * un compte invité est réutilisé ou créé pour ce numéro.
      */

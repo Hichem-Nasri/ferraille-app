@@ -70,6 +70,25 @@ public class CommunityController {
         return view;
     }
 
+    /**
+     * Transforme une annonce de recherche en demande de pièce, envoyée ensuite aux vendeurs.
+     *
+     * @param user utilisateur connecté, auteur de l'annonce ou administrateur
+     * @param id   annonce à transformer
+     * @return la demande créée
+     */
+    @PostMapping("/listings/{id:\\d+}/en-demande")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PartRequestView convertListing(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id) {
+        PartRequestView view = service.convertListing(user.id(), "ADMIN".equals(user.role()), id);
+        try {
+            dispatchService.dispatch(view.id());
+        } catch (RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger(CommunityController.class).warn("Dispatch impossible pour la demande {}", view.id(), e);
+        }
+        return view;
+    }
+
     @PostMapping("/requests/quick")
     @ResponseStatus(HttpStatus.CREATED)
     public PartRequestView createQuick(@Valid @RequestBody CommunityDtos.QuickRequestCreate body) {

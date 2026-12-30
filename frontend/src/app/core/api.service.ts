@@ -339,6 +339,10 @@ export class ApiService {
     return this.http.post<PartRequest>('/api/requests/quick', body);
   }
 
+  convertListingToRequest(listingId: number): Observable<PartRequest> {
+    return this.http.post<PartRequest>(`/api/listings/${listingId}/en-demande`, {});
+  }
+
   createRequest(body: PartRequestCreate): Observable<PartRequest> {
     return this.http.post<PartRequest>('/api/requests', body);
   }
