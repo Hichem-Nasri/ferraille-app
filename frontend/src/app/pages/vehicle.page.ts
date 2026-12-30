@@ -53,6 +53,12 @@ import { ShareComponent } from '../shared/share.component';
           }
         }
 
+        <div class="after-list">
+          <fr-quick-request [presetMake]="e.make" [presetModel]="e.model ?? null"
+                            [headline]="'\u2067ما لقيتش القطعة متاع ' + label() + '؟ حطّ طلبك\u2069'"
+                            subtitle="⁧البيّاعة اللي عندهم القطعة يكلموك مباشرة، بلاش و بلا حساب⁩ · Gratuit, sans compte." />
+        </div>
+
         @if (priceRanges().length) {
           <section class="card card-pad stack gap8">
             <h2 class="h3">Prix des pièces {{ label() }} d'occasion</h2>
