@@ -2,6 +2,7 @@ package tn.ferraille.match;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -9,6 +10,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import tn.ferraille.match.RequestMatchService.MatchedListing;
 import tn.ferraille.match.RequestMatchService.PendingMatch;
+import tn.ferraille.security.AuthenticatedUser;
 
 import java.util.List;
 import java.util.Map;
@@ -25,6 +27,12 @@ public class RequestMatchController {
     @GetMapping("/api/requests/{id:\\d+}/matches")
     public List<MatchedListing> forRequest(@PathVariable Long id) {
         return service.forRequest(id);
+    }
+
+    @GetMapping("/api/listings/{id:\\d+}/demandes")
+    public List<RequestMatchService.WantedForListing> wanted(@AuthenticationPrincipal AuthenticatedUser user,
+                                                             @PathVariable Long id) {
+        return service.wantedForListing(id, user.id(), "ADMIN".equals(user.role()));
     }
 
     @GetMapping("/api/admin/matches")

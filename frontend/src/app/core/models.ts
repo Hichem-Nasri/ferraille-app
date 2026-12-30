@@ -656,3 +656,17 @@ export interface MyStory {
   createdAt: string;
   expiresAt: string;
 }
+
+export interface WantedForListing {
+  id: number;
+  make: string;
+  model: string;
+  year: number | null;
+  description: string;
+  city: string | null;
+  buyerName: string;
+  whatsapp: string | null;
+  phone: string | null;
+  createdAt: string;
+  samePart: boolean;
+}

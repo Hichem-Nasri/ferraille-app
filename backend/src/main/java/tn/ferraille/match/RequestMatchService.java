@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
+import tn.ferraille.common.ApiException;
 import tn.ferraille.listing.ListingPublished;
 import tn.ferraille.push.PushService;
 import tn.ferraille.seo.Slugs;
@@ -35,6 +36,28 @@ public class RequestMatchService {
                                String requestText, Long listingId, String listingTitle, String listingSlug,
                                BigDecimal price, String city, boolean strong, Instant createdAt) {
     }
+
+    /**
+     * Demande ouverte qui pourrait être servie par une annonce, vue par son vendeur.
+     *
+     * @param id          demande
+     * @param make        marque demandée
+     * @param model       modèle demandé
+     * @param year        année demandée, ou {@code null}
+     * @param description pièce recherchée
+     * @param city        ville de l'acheteur
+     * @param buyerName   prénom de l'acheteur
+     * @param whatsapp    numéro WhatsApp de l'acheteur
+     * @param phone       numéro de téléphone de l'acheteur
+     * @param createdAt   date de la demande
+     * @param samePart    vrai si la pièce demandée correspond à l'annonce, faux si seule la voiture correspond
+     */
+    public record WantedForListing(Long id, String make, String model, Integer year, String description, String city,
+                                   String buyerName, String whatsapp, String phone, Instant createdAt,
+                                   boolean samePart) {
+    }
+
+    private static final int MAX_WANTED = 12;
 
     private final JdbcTemplate jdbc;
     private final PushService push;
@@ -119,6 +142,81 @@ public class RequestMatchService {
             }
         }
         return created;
+    }
+
+    /**
+     * Liste, pour le vendeur d'une annonce, les demandes ouvertes qu'il pourrait servir : d'abord celles qui
+     * cherchent la même pièce, puis celles qui cherchent une autre pièce pour la même voiture.
+     *
+     * @param listingId annonce
+     * @param userId    utilisateur connecté
+     * @param admin     vrai si l'utilisateur est administrateur
+     * @return au plus douze demandes joignables
+     */
+    public List<WantedForListing> wantedForListing(Long listingId, Long userId, boolean admin) {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                select l.title, coalesce(l.description, '') as description, l.category, l.seller_id, l.status,
+                       f.make, f.model, f.year_from, f.year_to
+                from listings l left join listing_fits f on f.listing_id = l.id
+                where l.id = ?""", listingId);
+        if (rows.isEmpty()) {
+            throw ApiException.notFound("Annonce introuvable");
+        }
+        Map<String, Object> listing = rows.get(0);
+        Long sellerId = ((Number) listing.get("seller_id")).longValue();
+        if (!admin && !sellerId.equals(userId)) {
+            throw ApiException.forbidden("Cette annonce n'est pas à toi");
+        }
+        if (!"ACTIVE".equals(listing.get("status")) || listing.get("make") == null) {
+            return List.of();
+        }
+        String listText = listing.get("title") + " " + listing.get("description");
+        List<Map<String, Object>> requests = jdbc.queryForList("""
+                select r.id, r.make, r.model, r.year, r.category, r.description, r.city, r.created_at,
+                       u.full_name, nullif(u.whatsapp, '') as whatsapp, nullif(u.phone, '') as phone
+                from part_requests r join users u on u.id = r.user_id
+                where r.status = 'OPEN' and r.created_at > now() - interval '90 days' and r.user_id <> ?
+                  and (coalesce(u.whatsapp, '') <> '' or coalesce(u.phone, '') <> '')
+                  and lower(r.make) in (select lower(f.make) from listing_fits f where f.listing_id = ?)
+                order by r.created_at desc limit 200""", sellerId, listingId);
+        List<WantedForListing> same = new java.util.ArrayList<>();
+        List<WantedForListing> car = new java.util.ArrayList<>();
+        for (Map<String, Object> r : requests) {
+            boolean carMatch = false;
+            boolean partMatch = false;
+            for (Map<String, Object> fit : rows) {
+                if (!RequestMatching.normalize((String) r.get("make")).equals(RequestMatching.normalize((String) fit.get("make")))
+                        || !RequestMatching.modelMatches((String) r.get("model"), (String) fit.get("model"))
+                        || !RequestMatching.yearMatches(integer(r.get("year")), integer(fit.get("year_from")), integer(fit.get("year_to")))) {
+                    continue;
+                }
+                carMatch = true;
+                if (RequestMatching.compare((String) r.get("make"), (String) r.get("model"), integer(r.get("year")),
+                        (String) r.get("category"), (String) r.get("description"), (String) fit.get("make"),
+                        (String) fit.get("model"), integer(fit.get("year_from")), integer(fit.get("year_to")),
+                        (String) listing.get("category"), listText) == RequestMatching.Verdict.STRONG) {
+                    partMatch = true;
+                }
+            }
+            if (!carMatch) {
+                continue;
+            }
+            WantedForListing w = new WantedForListing(((Number) r.get("id")).longValue(), (String) r.get("make"),
+                    (String) r.get("model"), integer(r.get("year")), (String) r.get("description"), (String) r.get("city"),
+                    firstName((String) r.get("full_name")), (String) r.get("whatsapp"), (String) r.get("phone"),
+                    instant((Timestamp) r.get("created_at")), partMatch);
+            (partMatch ? same : car).add(w);
+        }
+        List<WantedForListing> result = new java.util.ArrayList<>(same);
+        result.addAll(car);
+        return result.size() > MAX_WANTED ? result.subList(0, MAX_WANTED) : result;
+    }
+
+    static String firstName(String fullName) {
+        if (fullName == null || fullName.isBlank()) {
+            return "Acheteur";
+        }
+        return fullName.trim().split("\\s+")[0];
     }
 
     /**

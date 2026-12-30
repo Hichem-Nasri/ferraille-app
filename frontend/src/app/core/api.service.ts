@@ -43,8 +43,7 @@ import {
   VinInfo,
   MyRequest,
   MyStory,
-  SellerStories,
-} from './models';
+  SellerStories, WantedForListing } from './models';
 
 export interface ProfileUpdate {
   fullName: string;
@@ -337,6 +336,10 @@ export class ApiService {
 
   createQuickRequest(body: PartRequestCreate & { name: string; whatsapp: string }): Observable<PartRequest> {
     return this.http.post<PartRequest>('/api/requests/quick', body);
+  }
+
+  wantedForListing(listingId: number): Observable<WantedForListing[]> {
+    return this.http.get<WantedForListing[]>(`/api/listings/${listingId}/demandes`);
   }
 
   convertListingToRequest(listingId: number): Observable<PartRequest> {

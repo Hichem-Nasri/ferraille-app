@@ -13,7 +13,7 @@ import { GarageService } from '../core/garage.service';
 import { categoryMeta, conditionLabel } from '../core/labels';
 import { SITE_NAME, SeoService } from '../core/seo.service';
 import { displayPhone, inAppBrowser, phoneLink, whatsappAppLink, whatsappLink } from '../core/contact';
-import { ListingDetail, ListingSummary, SellerProfile } from '../core/models';
+import { ListingDetail, ListingSummary, SellerProfile, WantedForListing } from '../core/models';
 import { slugify } from '../core/slug';
 import { looksWanted } from '../core/wanted';
 import { IconComponent } from '../shared/icon.component';
@@ -128,6 +128,30 @@ function missingCar(title: string, make?: string, model?: string): string {
             <span class="strong">🎉 Ta pièce est en ligne !</span>
             <span class="small">Mets-la sur ton <b>statut WhatsApp</b> et dans les <b>groupes Facebook</b> : les clients te contactent directement.</span>
             <button type="button" class="btn btn-primary" (click)="sharing.set(true)"><fr-icon name="share" [size]="18" />Partager ma pièce</button>
+          </section>
+        }
+        @if ((isOwner() || isAdmin()) && l.status === 'ACTIVE' && wanted().length) {
+          <section class="card card-pad stack gap8 buyers">
+            <span class="strong">🙋 {{ wantedSame() ? wantedSame() + (wantedSame() > 1 ? ' personnes cherchent' : ' personne cherche') + ' cette pièce' : wanted().length + ' demande' + (wanted().length > 1 ? 's' : '') + ' pour cette voiture' }}</span>
+            <span class="small rtl">⁧ناس تلوّج على قطعة لكرهبتك. كلّمهم مباشرة و ابعثلهم رابط القطعة⁩</span>
+            @for (w of wanted(); track w.id) {
+              <div class="stack buyer" [class.same]="w.samePart">
+                <span class="small">
+                  @if (w.samePart) { <span class="tag">Même pièce</span> } @else { <span class="tag soft">Même voiture</span> }
+                  <b>{{ w.make }} {{ w.model }}@if (w.year) { {{ ' ' + w.year }} }</b>
+                </span>
+                <span class="small">« {{ w.description }} »</span>
+                <span class="muted small">{{ w.buyerName }}@if (w.city) { · {{ w.city }} } · {{ publishedLabel(w.createdAt) }}</span>
+                <div class="row actions">
+                  @if (w.whatsapp || w.phone) {
+                    <a class="btn contact whatsapp grow" [href]="wantedWa(w, l)" target="_blank" rel="noopener">{{ w.samePart ? 'J’ai la pièce' : 'Proposer' }} · WhatsApp</a>
+                  }
+                  @if (w.phone) {
+                    <a class="btn btn-ghost icon-only" [href]="call(w.phone)" aria-label="Appeler"><fr-icon name="phone" [size]="20" /></a>
+                  }
+                </div>
+              </div>
+            }
           </section>
         }
         @if (sharing()) {
@@ -421,6 +445,11 @@ function missingCar(title: string, make?: string, model?: string): string {
     .chat-btn { width: 100%; background: #0e3b2e; color: #fff; font-weight: 800; font-size: 16px; justify-content: center; }
     .chat-icon { font-size: 20px; }
     .wanted { border: 2px solid #f0b429; background: #fff8e6; }
+    .buyers { border: 2px solid var(--green); }
+    .buyers .rtl { direction: rtl; text-align: right; }
+    .buyer { gap: 4px; padding: 10px 0; border-top: 1px solid var(--line-soft); }
+    .buyer .tag { display: inline-block; background: var(--green); color: #fff; border-radius: 6px; padding: 1px 6px; margin-right: 6px; font-size: 12px; font-weight: 700; }
+    .buyer .tag.soft { background: var(--line-soft); color: var(--ink-2); }
     .bottom-bar .chat-btn { width: auto; font-size: 15px; }
     .chips { display: flex; gap: 6px; flex-wrap: wrap; }
     .chip { border: 1px solid var(--line); background: var(--white); border-radius: 999px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
@@ -662,6 +691,8 @@ export class ListingDetailPage implements OnInit, OnChanges {
   }
   readonly condition = computed(() => conditionLabel(this.listing()!.condition));
   readonly isOwner = computed(() => this.auth.user()?.id === this.listing()?.seller.id);
+  readonly wanted = signal<WantedForListing[]>([]);
+  readonly wantedSame = computed(() => this.wanted().filter((w) => w.samePart).length);
 
   readonly compatibility = computed(() => {
     const v = this.garage.vehicle();
@@ -698,6 +729,24 @@ export class ListingDetailPage implements OnInit, OnChanges {
     }
   }
 
+  private loadWanted(l: ListingDetail): void {
+    this.wanted.set([]);
+    const me = this.auth.user();
+    if (!me || l.status !== 'ACTIVE' || looksWanted(l) || (me.id !== l.seller.id && me.role !== 'ADMIN')) {
+      return;
+    }
+    this.api.wantedForListing(l.id).subscribe({ next: (list) => this.wanted.set(list), error: () => this.wanted.set([]) });
+  }
+
+  wantedWa(w: WantedForListing, l: ListingDetail): string {
+    const car = `${w.make} ${w.model}${w.year ? ' ' + w.year : ''}`;
+    const link = `${location.origin}/piece/${l.id}/${l.slug}`;
+    const text = w.samePart
+      ? `Bonjour ${w.buyerName}, j'ai vu votre demande sur Ferraille : ${car} — « ${w.description} ». J'ai la pièce, la voici : ${link}`
+      : `Bonjour ${w.buyerName}, j'ai vu votre demande sur Ferraille : ${car} — « ${w.description} ». J'ai des pièces pour cette voiture, par exemple : ${link}`;
+    return whatsappLink(w.whatsapp || w.phone || '', text);
+  }
+
   private load(): void {
     const id = Number(this.id);
     this.api.similarListings(id).subscribe({ next: (list) => this.similar.set(list), error: () => this.similar.set([]) });
@@ -712,6 +761,7 @@ export class ListingDetailPage implements OnInit, OnChanges {
           this.location.replaceState(`/piece/${l.id}/${l.slug}`);
         }
         this.updateSeo(l);
+        this.loadWanted(l);
       },
       error: (e) => {
         this.error.set(errorMessage(e));
