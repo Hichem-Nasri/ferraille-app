@@ -43,4 +43,16 @@ jobs:
                         (select to_char(min(created_at) at time zone 'Africa/Tunis','DD/MM HH24:MI') from listings l where l.seller_id = u.id),
                         (select to_char(max(created_at) at time zone 'Africa/Tunis','DD/MM HH24:MI') from listings l where l.seller_id = u.id)
                  from users u where u.id = $V;"
+              echo "out: === demandes envoyées à ce vendeur (envoyée | vue | réponse | whatsapp envoyé)"
+              Q "select to_char(d.sent_at at time zone 'Africa/Tunis','DD/MM HH24:MI'), coalesce(to_char(d.seen_at at time zone 'Africa/Tunis','DD/MM HH24:MI'),'-'), coalesce(d.answer,'-'),
+                        coalesce(to_char(d.wa_sent_at at time zone 'Africa/Tunis','DD/MM HH24:MI'),'-')
+                 from request_dispatches d where d.seller_id = $V order by d.sent_at desc limit 15;"
+              echo "out: === appareils sur les pages de publication autour de ses annonces (visiteur | heure | page | source | provenance | 1re visite | source 1re visite)"
+              Q "with w as (select min(created_at) - interval '40 minutes' a, max(created_at) + interval '5 minutes' b from listings where seller_id = $V and created_at > now() - interval '2 days')
+                 select left(md5(p.visitor),6), to_char(min(p.created_at) at time zone 'Africa/Tunis','HH24:MI'), string_agg(distinct split_part(p.path,'?',1), ' ; '),
+                        coalesce(max(p.source),'-'), coalesce(max(p.referrer),'-'),
+                        (select to_char(min(f.created_at) at time zone 'Africa/Tunis','DD/MM HH24:MI') from page_visits f where f.visitor = p.visitor),
+                        (select coalesce(f.source, f.referrer, 'direct') from page_visits f where f.visitor = p.visitor order by f.created_at limit 1)
+                 from page_visits p, w where p.created_at between w.a and w.b and (p.path like '/vendre%' or p.path like '/publier%' or p.path like '/mes-annonces%')
+                 group by p.visitor order by 2;"
             fi
