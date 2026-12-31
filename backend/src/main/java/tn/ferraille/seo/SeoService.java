@@ -461,6 +461,48 @@ public class SeoService {
                 "/vendre", publicUrl + "/og-image-v2.png", "website", false, List.of(breadcrumbLd(crumbs)), body);
     }
 
+    /**
+     * Page « De quelle année est ma plaque ? » (/annee-plaque), et sa version pour une série précise.
+     *
+     * @param series série demandée, ou {@code null} pour la page générale
+     * @return la page
+     */
+    public SeoPage plate(Integer series) {
+        List<Map.Entry<String, String>> crumbs = series == null
+                ? List.of(Map.entry("Accueil", "/"), Map.entry("Année de la plaque", "/annee-plaque"))
+                : List.of(Map.entry("Accueil", "/"), Map.entry("Année de la plaque", "/annee-plaque"),
+                        Map.entry("Série " + series, "/annee-plaque/" + series));
+        StringBuilder body = new StringBuilder(breadcrumbHtml(crumbs));
+        String title;
+        String description;
+        String path;
+        if (series == null) {
+            title = "Plaque تونس : de quelle année est ma voiture ? | " + SITE_NAME;
+            description = "Tape la série de ta plaque tunisienne (le nombre à gauche de تونس) et découvre l'année d'immatriculation de ta voiture, puis les pièces d'occasion compatibles.";
+            path = "/annee-plaque";
+            body.append("<h1>De quelle année est ma plaque تونس ?</h1>")
+                    .append("<p>Le nombre à gauche de « تونس » est la série : elle augmente d'une unité tous les 9 999 véhicules immatriculés. ")
+                    .append("Elle suffit pour dater une voiture tunisienne, au mois près depuis 2017 et à un an près avant.</p>")
+                    .append("<p dir=\"rtl\" lang=\"ar\">النومرو اللي على اليسار متاع « تونس » هو السيري. اكتبو و اعرف كرهبتك من أنا عام.</p>");
+        } else {
+            PlateYears.Estimate e = PlateYears.estimate(series);
+            title = "Plaque " + series + " تونس : quelle année ? | " + SITE_NAME;
+            description = e.label() + ". Trouve les pièces d'occasion pour ta voiture chez les casses de Tunisie, contact direct sur WhatsApp.";
+            path = "/annee-plaque/" + series;
+            body.append("<h1>Plaque ").append(series).append(" تونس : de quelle année ?</h1>")
+                    .append("<p><strong>").append(esc(e.label())).append("</strong>.</p>")
+                    .append("<p dir=\"rtl\" lang=\"ar\">سيري ").append(series).append(" تونس").append(e.year() == null ? "" : " : كرهبة متاع " + e.year()).append("</p>");
+        }
+        body.append("<h2>Séries de plaques par année</h2><ul>");
+        for (PlateYears.YearRange r : PlateYears.table()) {
+            body.append("<li>").append(r.year()).append(" : séries ").append(r.from()).append(r.from() == r.to() ? "" : " à " + r.to()).append("</li>");
+        }
+        body.append("</ul><p>Estimation indicative, calculée à partir des séries publiées. ")
+                .append("<a href=\"/\">Chercher une pièce</a> · <a href=\"/demandes\">Demander une pièce introuvable</a></p>");
+        return new SeoPage(200, title, description, path, publicUrl + "/og-image-v2.png", "website", false,
+                List.of(breadcrumbLd(crumbs)), body.toString());
+    }
+
     @Transactional(readOnly = true)
     public Optional<SeoPage> vehicle(String makeSlug, String modelSlug) {
         List<tn.ferraille.community.VehicleIndex.VehicleEntry> all = vehicleIndex.all();
@@ -555,6 +597,10 @@ public class SeoService {
         }
         xml.append(url("/demandes", null, "daily", "0.6", List.of()));
         xml.append(url("/vendre", null, "weekly", "0.7", List.of()));
+        xml.append(url("/annee-plaque", null, "monthly", "0.7", List.of()));
+        for (int s = 120; s <= PlateYears.LAST; s++) {
+            xml.append(url("/annee-plaque/" + s, null, "monthly", "0.4", List.of()));
+        }
         xml.append(url("/diagnostic", null, "monthly", "0.6", List.of()));
         for (String slug : DIAGNOSTIC_SLUGS) {
             xml.append(url("/diagnostic/" + slug, null, "monthly", "0.5", List.of()));

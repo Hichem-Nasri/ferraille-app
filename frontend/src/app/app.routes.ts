@@ -17,6 +17,8 @@ export const routes: Routes = [
   { path: 'pieces-auto/:marque', loadComponent: () => import('./pages/vehicle.page').then((m) => m.VehiclePage) },
   { path: 'favoris', data: { title: 'Mes favoris', noindex: true }, loadComponent: () => import('./pages/favorites.page').then((m) => m.FavoritesPage) },
   { path: 'demandes', loadComponent: () => import('./pages/requests.page').then((m) => m.RequestsPage) },
+  { path: 'annee-plaque', loadComponent: () => import('./pages/plate.page').then((m) => m.PlatePage) },
+  { path: 'annee-plaque/:serie', loadComponent: () => import('./pages/plate.page').then((m) => m.PlatePage) },
   { path: 'diagnostic', loadComponent: () => import('./pages/diagnostic.page').then((m) => m.DiagnosticPage) },
   { path: 'diagnostic/:slug', loadComponent: () => import('./pages/diagnostic.page').then((m) => m.DiagnosticPage) },
   { path: 'publier/:token', data: { title: 'Publier une pièce', noindex: true }, loadComponent: () => import('./pages/quick-publish.page').then((m) => m.QuickPublishPage) },

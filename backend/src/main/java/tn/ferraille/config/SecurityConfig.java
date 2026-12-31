@@ -42,6 +42,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/listings/{id:\\d+}/contact", "/api/listings/{id:\\d+}/messages",
                                 "/api/listings/{id:\\d+}/favorite", "/api/listings/{id:\\d+}/unfavorite").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/visits", "/api/lenteurs").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/plaque").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/listings/{id:\\d+}/conversations").permitAll()
                         .requestMatchers("/api/conversations/{id:\\d+}", "/api/conversations/{id:\\d+}/*").permitAll()
                         .requestMatchers("/api/r/*", "/api/n/*", "/api/ma-demande/*", "/api/ma-demande/*/**", "/api/quick/*", "/api/quick/*/**", "/api/suivi/*").permitAll()

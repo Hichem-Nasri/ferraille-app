@@ -84,6 +84,21 @@ public class SeoController {
         return html(seoService.sell());
     }
 
+    @GetMapping({"/seo/annee-plaque", "/seo/annee-plaque/{serie}"})
+    public ResponseEntity<String> plate(@org.springframework.web.bind.annotation.PathVariable(required = false) String serie) {
+        Integer series = PlateYears.parse(serie);
+        return html(seoService.plate(series));
+    }
+
+    @GetMapping("/api/plaque")
+    public java.util.Map<String, Object> plateApi(@RequestParam(required = false) String q) {
+        Integer series = PlateYears.parse(q);
+        java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
+        out.put("estimate", series == null ? null : PlateYears.estimate(series));
+        out.put("table", PlateYears.table());
+        return out;
+    }
+
     @GetMapping(value = "/seo/sitemap.xml", produces = MediaType.APPLICATION_XML_VALUE)
     public ResponseEntity<String> sitemap() {
         return ResponseEntity.ok()

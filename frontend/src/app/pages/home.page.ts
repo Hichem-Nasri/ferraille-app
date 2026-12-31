@@ -276,6 +276,11 @@ function canonicalMake(raw: string | null | undefined): string | null {
           <span class="muted small">Ta voiture patine, chauffe ou ne démarre pas ? Trouve les pièces souvent en cause.</span>
           <a class="btn btn-ghost" routerLink="/diagnostic">Faire le diagnostic</a>
         </div>
+        <div class="card card-pad stack helper">
+          <span class="helper-title">🚗 Ta plaque تونس : quelle année ?</span>
+          <span class="muted small">Tape la série de ta plaque et découvre l'année de ta voiture, pour trouver la bonne pièce.</span>
+          <a class="btn btn-ghost" routerLink="/annee-plaque">Voir l'année</a>
+        </div>
       </section>
 
       @if (popular().length) {
