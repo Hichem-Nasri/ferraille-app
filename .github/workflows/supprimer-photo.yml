@@ -1,0 +1,46 @@
+name: Supprimer une photo d'annonce
+
+on:
+  workflow_dispatch:
+    inputs:
+      annonce:
+        description: "Id de l'annonce"
+        required: true
+      fichier:
+        description: "Nom du fichier, par exemple 2026-12/uuid.jpg"
+        required: true
+
+jobs:
+  supprimer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Retire la photo de l'annonce et efface le fichier et ses variantes
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          A: ${{ inputs.annonce }}
+          F: ${{ inputs.fichier }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: A,F
+          script: |
+            set -e
+            cd /opt/ferraille
+            A=$(printf '%s' "$A" | tr -cd '0-9')
+            if ! printf '%s' "$F" | grep -Eq '^[0-9]{4}-[0-9]{2}/[0-9a-f-]{36}\.(jpg|jpeg|png|webp)$'; then echo "out: nom de fichier refusé"; exit 1; fi
+            STEM="${F%.*}"
+            URL="/uploads/$F"
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -v ON_ERROR_STOP=1 -A -t -c "$1"; }
+            N=$(Q "select count(*) from listing_photos where listing_id = $A and url = '$URL';")
+            echo "out: photos correspondantes : $N"
+            Q "begin;
+               delete from listing_photos where listing_id = $A and url = '$URL';
+               update listing_photos set position = -position - 1 where listing_id = $A;
+               update listing_photos p set position = r.rn - 1 from (select listing_id, position, row_number() over (order by position desc) rn from listing_photos where listing_id = $A) r
+                 where p.listing_id = r.listing_id and p.position = r.position;
+               commit;"
+            echo "out: photos restantes : $(Q "select count(*) from listing_photos where listing_id = $A;")"
+            docker compose exec -T backend sh -c "ls /app/uploads/${STEM}* 2>/dev/null | wc -l | sed 's/^/out: fichiers trouvés : /'; rm -f /app/uploads/${STEM}*; ls /app/uploads/${STEM}* 2>/dev/null | wc -l | sed 's/^/out: fichiers restants : /'"
