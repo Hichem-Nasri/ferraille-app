@@ -1,0 +1,46 @@
+name: Vérifier demandes et vendeur
+
+on:
+  workflow_dispatch:
+    inputs:
+      vendeur:
+        description: "Id du vendeur à vérifier"
+        default: ""
+
+jobs:
+  verif:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Demandes fermées et ancienneté d'un vendeur, sans données perso
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          V: ${{ inputs.vendeur }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: V
+          script: |
+            cd /opt/ferraille
+            V=$(printf '%s' "$V" | tr -cd '0-9')
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "$1" | sed 's/^/out: /'; }
+            echo "out: === demandes par statut"
+            Q "select status, count(*) from part_requests group by 1 order by 1;"
+            echo "out: === issues du suivi d'achat (toutes dates)"
+            Q "select coalesce(outcome,'aucune') , status, count(*) from part_requests group by 1,2 order by 3 desc;"
+            echo "out: === demandes fermées ou suivies depuis 3 jours (id | statut | issue | date issue | créée)"
+            Q "select id, status, coalesce(outcome,'-'), to_char(outcome_at at time zone 'Africa/Tunis','DD/MM HH24:MI'), to_char(created_at at time zone 'Africa/Tunis','DD/MM')
+               from part_requests where status <> 'OPEN' and (outcome_at > now() - interval '3 days' or (outcome_at is null and created_at > now() - interval '30 days')) order by outcome_at desc nulls last limit 20;"
+            echo "out: === ouvertes créées depuis 3 jours"
+            Q "select to_char(created_at at time zone 'Africa/Tunis','DD/MM'), count(*) from part_requests where created_at > now() - interval '3 days' group by 1 order by 1;"
+            if [ -n "$V" ]; then
+              echo "out: === vendeur $V (inscrit le | type | annonces totales | actives | première annonce | dernière annonce)"
+              Q "select to_char(u.created_at at time zone 'Africa/Tunis','DD/MM/YYYY'), u.seller_type,
+                        (select count(*) from listings l where l.seller_id = u.id),
+                        (select count(*) from listings l where l.seller_id = u.id and l.status='ACTIVE'),
+                        (select to_char(min(created_at) at time zone 'Africa/Tunis','DD/MM HH24:MI') from listings l where l.seller_id = u.id),
+                        (select to_char(max(created_at) at time zone 'Africa/Tunis','DD/MM HH24:MI') from listings l where l.seller_id = u.id)
+                 from users u where u.id = $V;"
+            fi
