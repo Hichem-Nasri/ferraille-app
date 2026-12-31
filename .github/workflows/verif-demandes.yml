@@ -35,6 +35,9 @@ jobs:
                from part_requests where status <> 'OPEN' and (outcome_at > now() - interval '3 days' or (outcome_at is null and created_at > now() - interval '30 days')) order by outcome_at desc nulls last limit 20;"
             echo "out: === ouvertes créées depuis 3 jours"
             Q "select to_char(created_at at time zone 'Africa/Tunis','DD/MM'), count(*) from part_requests where created_at > now() - interval '3 days' group by 1 order by 1;"
+            echo "out: === derniers retours acheteurs (date | réponse | annonce | demande | vendeur | canal | source | test)"
+            Q "select to_char(created_at at time zone 'Africa/Tunis','DD/MM HH24:MI'), answer, coalesce(listing_id::text,'-'), coalesce(request_id::text,'-'), coalesce(seller_id::text,'-'), coalesce(channel,'-'), coalesce(source,'-'), is_test
+               from contact_feedback order by created_at desc limit 12;"
             if [ -n "$V" ]; then
               echo "out: === vendeur $V (inscrit le | type | annonces totales | actives | première annonce | dernière annonce)"
               Q "select to_char(u.created_at at time zone 'Africa/Tunis','DD/MM/YYYY'), u.seller_type,
