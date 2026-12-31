@@ -1,0 +1,54 @@
+name: Contacts venus de Google
+
+on:
+  workflow_dispatch:
+    inputs:
+      jours:
+        description: "Période en jours"
+        default: "14"
+
+jobs:
+  analyse:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Contacts des visiteurs Google et pages d'arrivée, sans données perso
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          J: ${{ inputs.jours }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: J
+          script: |
+            cd /opt/ferraille
+            J=$(printf '%s' "$J" | tr -cd '0-9'); J=${J:-14}
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "$1" | sed 's/^/out: /'; }
+            P="created_at > now() - interval '$J days'"
+            echo "out: === contacts par source enregistrée"
+            Q "select coalesce(source,'direct'), count(*) from contact_events where $P and not is_test and channel <> 'message' group by 1 order by 2 desc;"
+            echo "out: === contacts dont le visiteur est arrivé par Google (date | annonce | canal | source enregistrée)"
+            Q "with g as (select distinct visitor from page_visits where referrer ilike '%google%' and $P),
+               e as (select e.* from contact_events e where e.$P and not e.is_test and e.channel <> 'message'),
+               v as (select distinct on (e.id) e.id, p.visitor from e join page_visits p on p.path like '/piece/' || e.listing_id || '/%'
+                       and p.created_at between e.created_at - interval '30 minutes' and e.created_at + interval '1 minute' order by e.id, p.created_at desc)
+               select to_char(e.created_at at time zone 'Africa/Tunis','DD/MM HH24:MI'), e.listing_id, e.channel, coalesce(e.source,'direct')
+               from e join v on v.id = e.id join g on g.visitor = v.visitor order by e.created_at;"
+            echo "out: === visiteurs Google : total | partis après 1 page | ont vu une annonce | ont ouvert une page vendeur (connexion, mes annonces…)"
+            Q "with g as (select distinct visitor from page_visits where referrer ilike '%google%' and $P),
+               s as (select g.visitor, count(p.*) n, bool_or(p.path like '/piece/%') piece,
+                            bool_or(p.path ~ '^/(connexion|mes-annonces|profil|mot-de-passe|vendre|messages|inscription)') vendeur
+                     from g join page_visits p on p.visitor = g.visitor and p.$P group by g.visitor)
+               select count(*), count(*) filter (where n = 1), count(*) filter (where piece), count(*) filter (where vendeur) from s;"
+            echo "out: === pages d'arrivée Google | visiteurs | annonces actives liées"
+            Q "with f as (select distinct on (visitor) visitor, split_part(path,'?',1) path from page_visits where referrer ilike '%google%' and $P order by visitor, created_at)
+               select f.path, count(*),
+                      case when f.path ~ '^/pieces-auto/[^/]+/[^/]+$' then (select count(distinct l.id)::text from listings l join listing_fits x on x.listing_id = l.id
+                             where l.status = 'ACTIVE' and lower(regexp_replace(x.make,'[^a-zA-Z0-9]+','-','g')) = split_part(f.path,'/',3)
+                               and lower(regexp_replace(x.model,'[^a-zA-Z0-9]+','-','g')) = split_part(f.path,'/',4))
+                           when f.path ~ '^/pieces-auto/[^/]+$' then (select count(distinct l.id)::text from listings l join listing_fits x on x.listing_id = l.id
+                             where l.status = 'ACTIVE' and lower(regexp_replace(x.make,'[^a-zA-Z0-9]+','-','g')) = split_part(f.path,'/',3))
+                           else '-' end
+               from f group by f.path order by 2 desc limit 20;"
