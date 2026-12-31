@@ -43,6 +43,14 @@ jobs:
                         (select to_char(min(created_at) at time zone 'Africa/Tunis','DD/MM HH24:MI') from listings l where l.seller_id = u.id),
                         (select to_char(max(created_at) at time zone 'Africa/Tunis','DD/MM HH24:MI') from listings l where l.seller_id = u.id)
                  from users u where u.id = $V;"
+              echo "out: === contacts reçus sur ses annonces (jour | canal | annonce)"
+              Q "select to_char(e.created_at at time zone 'Africa/Tunis','DD/MM HH24:MI'), e.channel, e.listing_id from contact_events e join listings l on l.id = e.listing_id
+                 where l.seller_id = $V and not e.is_test order by e.created_at;"
+              echo "out: === vues de ses annonces par jour"
+              Q "select to_char(p.created_at at time zone 'Africa/Tunis','DD/MM'), count(distinct p.visitor) from page_visits p
+                 where p.path ~ ('^/piece/(' || (select string_agg(id::text,'|') from listings where seller_id = $V) || ')/') group by 1 order by 1;"
+              echo "out: === publications par jour"
+              Q "select to_char(created_at at time zone 'Africa/Tunis','DD/MM'), count(*), string_agg(status, ',') from listings where seller_id = $V group by 1 order by 1;"
               echo "out: === demandes envoyées à ce vendeur (envoyée | vue | réponse | whatsapp envoyé)"
               Q "select to_char(d.sent_at at time zone 'Africa/Tunis','DD/MM HH24:MI'), coalesce(to_char(d.seen_at at time zone 'Africa/Tunis','DD/MM HH24:MI'),'-'), coalesce(d.answer,'-'),
                         coalesce(to_char(d.wa_sent_at at time zone 'Africa/Tunis','DD/MM HH24:MI'),'-')
