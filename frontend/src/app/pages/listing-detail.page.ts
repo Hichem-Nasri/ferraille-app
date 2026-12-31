@@ -10,7 +10,7 @@ import { FollowUpService } from '../core/follow-up.service';
 import { AuthService } from '../core/auth.service';
 import { DinarPipe } from '../core/dinar.pipe';
 import { GarageService } from '../core/garage.service';
-import { categoryMeta, conditionLabel } from '../core/labels';
+import { MAKES, categoryMeta, conditionLabel } from '../core/labels';
 import { SITE_NAME, SeoService } from '../core/seo.service';
 import { displayPhone, inAppBrowser, phoneLink, whatsappAppLink, whatsappLink } from '../core/contact';
 import { ListingDetail, ListingSummary, SellerProfile, WantedForListing } from '../core/models';
@@ -24,6 +24,7 @@ import { buildListingImage } from '../core/share-image';
 import { PartIconComponent } from '../shared/part-icon.component';
 import { PhotoDirective } from '../shared/photo.directive';
 import { QuickRequestComponent } from '../shared/quick-request.component';
+import { PlateYearInputComponent } from '../shared/plate-year-input.component';
 
 function guestToken(): string | null {
   try {
@@ -59,7 +60,7 @@ function missingCar(title: string, make?: string, model?: string): string {
 @Component({
   selector: 'fr-listing-detail-page',
   standalone: true,
-  imports: [PhotoDirective, FormsModule, RouterLink, DinarPipe, IconComponent, PartIconComponent, QuickRequestComponent, ShareImageSheetComponent, ListingCardComponent],
+  imports: [PhotoDirective, FormsModule, RouterLink, DinarPipe, IconComponent, PartIconComponent, QuickRequestComponent, ShareImageSheetComponent, ListingCardComponent, PlateYearInputComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (error()) {
@@ -197,8 +198,32 @@ function missingCar(title: string, make?: string, model?: string): string {
         @if (compatibility(); as c) {
           <div class="notice" [class.warn]="!c.ok">
             <fr-icon [name]="c.ok ? 'check-circle' : 'alert'" [size]="22" />
-            <span class="strong">{{ c.text }}</span>
+            <span class="stack">
+              <span class="strong">{{ c.text }}</span>
+              @if (c.note) { <span class="small">{{ c.note }}</span> }
+              <button type="button" class="link small" (click)="openCheck(l)">Changer de voiture</button>
+            </span>
           </div>
+        } @else if (!isOwner() && l.fits.length) {
+          <button type="button" class="btn btn-ghost btn-block" (click)="openCheck(l)">🚗 Compatible avec ma voiture ?</button>
+        }
+        @if (checkOpen()) {
+          <form class="card card-pad stack gap8" (ngSubmit)="saveCheck()">
+            <span class="strong">Ta voiture</span>
+            <div class="grid-2">
+              <select class="input" name="checkMake" [(ngModel)]="checkMake" required aria-label="Marque">
+                <option value="" disabled>Marque</option>
+                @for (m of checkMakes(); track m) { <option [value]="m">{{ m }}</option> }
+              </select>
+              <input class="input" name="checkModel" [(ngModel)]="checkModel" placeholder="Modèle (Golf, 208…)" aria-label="Modèle">
+            </div>
+            <input class="input" type="number" name="checkYear" [(ngModel)]="checkYear" min="1970" max="2100" placeholder="Année (2014)" aria-label="Année">
+            <fr-plate-year-input (year)="checkYear = $event" />
+            <div class="row gap8">
+              <button type="button" class="btn btn-ghost grow" (click)="checkOpen.set(false)">Annuler</button>
+              <button type="submit" class="btn btn-primary grow" [disabled]="!checkMake">Vérifier</button>
+            </div>
+          </form>
         }
 
         @if (l.fits.length) {
@@ -692,6 +717,27 @@ export class ListingDetailPage implements OnInit, OnChanges {
   readonly condition = computed(() => conditionLabel(this.listing()!.condition));
   readonly isOwner = computed(() => this.auth.user()?.id === this.listing()?.seller.id);
   readonly wanted = signal<WantedForListing[]>([]);
+  readonly checkOpen = signal(false);
+  readonly checkMakes = signal<string[]>(MAKES);
+  checkMake = '';
+  checkModel = '';
+  checkYear: number | null = null;
+
+  openCheck(l: ListingDetail): void {
+    const v = this.garage.vehicle();
+    const fit = l.fits[0];
+    this.checkMakes.set([...new Set([...l.fits.map((f) => f.make), ...MAKES])]);
+    this.checkMake = v?.make ?? fit?.make ?? '';
+    this.checkModel = v?.model ?? fit?.model ?? '';
+    this.checkYear = v?.year ?? null;
+    this.checkOpen.set(true);
+  }
+
+  saveCheck(): void {
+    const v = this.garage.vehicle();
+    this.garage.set({ make: this.checkMake, model: this.checkModel.trim() || undefined, year: this.checkYear ?? undefined, vin: v?.vin });
+    this.checkOpen.set(false);
+  }
   readonly wantedSame = computed(() => this.wanted().filter((w) => w.samePart).length);
 
   readonly compatibility = computed(() => {
@@ -700,16 +746,28 @@ export class ListingDetailPage implements OnInit, OnChanges {
     if (!v || !l) {
       return null;
     }
-    const ok = l.fits.some(
-      (f) =>
-        f.make.toLowerCase() === v.make.toLowerCase() &&
-        (!v.model || f.model.toLowerCase() === v.model.toLowerCase()) &&
-        (!v.year || ((!f.yearFrom || f.yearFrom <= v.year) && (!f.yearTo || f.yearTo >= v.year))),
-    );
+    const sameName = (a: string, b: string) => {
+      const x = a.toLowerCase().trim();
+      const y = b.toLowerCase().trim();
+      return x === y || x.split(/\s+/)[0] === y.split(/\s+/)[0];
+    };
     const label = this.garage.label(v);
-    return { ok, text: ok ? `Compatible avec ta ${label}` : `Non indiquée compatible avec ta ${label}` };
+    const carFits = l.fits.filter((f) => f.make.toLowerCase() === v.make.toLowerCase() && (!v.model || sameName(f.model, v.model)));
+    if (!carFits.length) {
+      return { ok: false, text: `Non indiquée compatible avec ta ${label}`, note: 'Demande au vendeur avant d’acheter.' };
+    }
+    if (!v.year) {
+      return { ok: true, text: `Prévue pour ta ${label}`, note: 'Ajoute l’année ou ta plaque pour vérifier la génération.' };
+    }
+    const dated = carFits.filter((f) => f.yearFrom || f.yearTo);
+    if (!dated.length) {
+      return { ok: true, text: `Même modèle que ta ${label}`, note: 'Le vendeur n’a pas indiqué les années : vérifie la génération avec lui.' };
+    }
+    const ok = dated.some((f) => (!f.yearFrom || f.yearFrom <= v.year!) && (!f.yearTo || f.yearTo >= v.year!));
+    return ok
+      ? { ok: true, text: `Compatible avec ta ${label}`, note: '' }
+      : { ok: false, text: `Années différentes de ta ${label}`, note: `Prévue pour ${dated.map((f) => this.years(f.yearFrom, f.yearTo)).join(', ')}.` };
   });
-
   ngOnInit(): void {
     this.load();
   }

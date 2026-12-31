@@ -7,6 +7,7 @@ import { EMPTY, Subject, catchError, debounceTime, map, switchMap } from 'rxjs';
 import { ApiService, errorMessage } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { GarageService } from '../core/garage.service';
+import { PlateYearInputComponent } from '../shared/plate-year-input.component';
 import { VehicleEntry } from '../core/models';
 import { I18nService, TranslatePipe } from '../core/i18n';
 import { FavoritesService } from '../core/favorites.service';
@@ -37,7 +38,7 @@ function canonicalMake(raw: string | null | undefined): string | null {
 @Component({
   selector: 'fr-home-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslatePipe, IconComponent, PartIconComponent, ListingCardComponent, BottomNavComponent, QuickRequestComponent, StoriesBarComponent],
+  imports: [FormsModule, RouterLink, TranslatePipe, IconComponent, PartIconComponent, ListingCardComponent, BottomNavComponent, QuickRequestComponent, StoriesBarComponent, PlateYearInputComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page wide">
@@ -122,6 +123,7 @@ function canonicalMake(raw: string | null | undefined): string | null {
             <label for="year">Année</label>
             <input id="year" class="input" type="number" name="year" [(ngModel)]="draftYear" min="1970" max="2100" placeholder="2017">
           </div>
+          <fr-plate-year-input (year)="draftYear = $event" />
           <div class="row">
             @if (garage.vehicle()) {
               <button type="button" class="btn btn-ghost grow" (click)="clearGarage()">Retirer</button>

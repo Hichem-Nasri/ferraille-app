@@ -338,6 +338,10 @@ export class ApiService {
     return this.http.post<PartRequest>('/api/requests/quick', body);
   }
 
+  plateYear(q: string): Observable<{ estimate: { series: number; year: number | null; month: number | null; precise: boolean; label: string } | null }> {
+    return this.http.get<{ estimate: { series: number; year: number | null; month: number | null; precise: boolean; label: string } | null }>('/api/plaque', { params: { q } });
+  }
+
   wantedForListing(listingId: number): Observable<WantedForListing[]> {
     return this.http.get<WantedForListing[]>(`/api/listings/${listingId}/demandes`);
   }
