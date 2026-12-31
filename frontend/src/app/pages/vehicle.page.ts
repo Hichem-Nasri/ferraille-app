@@ -38,9 +38,17 @@ import { ShareComponent } from '../shared/share.component';
           </div>
         }
 
-        <fr-quick-request [presetMake]="e.make" [presetModel]="e.model ?? null"
-                          [headline]="'Tu cherches une pièce pour ta ' + label() + ' ?'"
-                          subtitle="Demande-la aux casses : ceux qui l'ont te répondent, et on te prévient dès qu'elle est publiée. Gratuit." />
+        @if (thin()) {
+          <div class="thin">
+            <fr-quick-request [presetMake]="e.make" [presetModel]="e.model ?? null"
+                              [headline]="'\u2067ما لقيتش القطعة متاع ' + label() + '؟ حطّ طلبك\u2069'"
+                              [subtitle]="(total() === 0 ? 'Pas encore de pièce en ligne' : 'Seulement ' + total() + ' pièce' + (total() > 1 ? 's' : '') + ' en ligne') + ' pour ta ' + label() + ' : demande la tienne, les casses qui l’ont te contactent. Gratuit, sans compte.'" />
+          </div>
+        } @else {
+          <fr-quick-request [presetMake]="e.make" [presetModel]="e.model ?? null"
+                            [headline]="'Tu cherches une pièce pour ta ' + label() + ' ?'"
+                            subtitle="Demande-la aux casses : ceux qui l'ont te répondent, et on te prévient dès qu'elle est publiée. Gratuit." />
+        }
 
         @if (listings().length === 0 && !loading()) {
           <div class="empty card">Aucune pièce en ligne pour le moment.</div>
@@ -53,11 +61,13 @@ import { ShareComponent } from '../shared/share.component';
           }
         }
 
+        @if (!thin()) {
         <div class="after-list">
           <fr-quick-request [presetMake]="e.make" [presetModel]="e.model ?? null"
                             [headline]="'\u2067ما لقيتش القطعة متاع ' + label() + '؟ حطّ طلبك\u2069'"
                             subtitle="⁧البيّاعة اللي عندهم القطعة يكلموك مباشرة، بلاش و بلا حساب⁩ · Gratuit, sans compte." />
         </div>
+        }
 
         @if (priceRanges().length) {
           <section class="card card-pad stack gap8">
@@ -103,6 +113,7 @@ import { ShareComponent } from '../shared/share.component';
     .ok { color: var(--green); font-weight: 600; }
     .gap8 { gap: 8px; }
     .h3 { font-size: 17px; margin: 0; }
+    .thin { border-radius: 16px; box-shadow: 0 0 0 2px var(--lime); }
     .price-row { gap: 8px; font-size: 14px; padding: 4px 0; border-bottom: 1px solid var(--line-soft); }
   `,
 })
@@ -127,6 +138,7 @@ export class VehiclePage implements OnInit {
   private readonly page = signal(0);
   private readonly totalPages = signal(0);
   readonly hasMore = computed(() => this.page() + 1 < this.totalPages());
+  readonly thin = computed(() => !this.loading() && this.total() < 5);
   readonly priceRanges = computed(() => {
     const groups = new Map<string, number[]>();
     for (const l of this.listings()) {

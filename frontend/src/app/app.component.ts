@@ -49,8 +49,8 @@ export class AppComponent {
   private trackVisit(url: string): void {
     const path = url.split(/[?#]/)[0];
     const params = new URLSearchParams(url.includes('?') ? url.split('?')[1].split('#')[0] : '');
-    const src = params.get('src') ?? params.get('utm_source');
-    if (src) {
+    const src = params.get('src') ?? params.get('utm_source') ?? (this.firstVisit ? searchSource(document.referrer) : null);
+    if (src && !(this.firstVisit && !params.get('src') && !params.get('utm_source') && sessionStorage.getItem('ferraille.src'))) {
       sessionStorage.setItem('ferraille.src', src);
     }
     if (this.auth.user()?.role === 'ADMIN') {
@@ -65,4 +65,23 @@ export class AppComponent {
     this.pixel.pageView();
     this.http.post('/api/visits', { path, referrer, source }).subscribe({ error: () => undefined });
   }
+}
+
+function searchSource(referrer: string): string | null {
+  let host = '';
+  try {
+    host = referrer ? new URL(referrer).hostname.toLowerCase() : '';
+  } catch {
+    return null;
+  }
+  if (/(^|\.)google\./.test(host)) {
+    return 'google';
+  }
+  if (/(^|\.)bing\.com$/.test(host)) {
+    return 'bing';
+  }
+  if (/(^|\.)(chatgpt\.com|openai\.com)$/.test(host)) {
+    return 'chatgpt';
+  }
+  return null;
 }
