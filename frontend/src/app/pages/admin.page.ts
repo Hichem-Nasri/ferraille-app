@@ -416,11 +416,35 @@ interface PendingMatch {
             </div>
           } @else {
             <h2 class="section-title">Messages WhatsApp reçus</h2>
-            @if (waConversations().length === 0) {
-              <div class="empty card">Aucun message reçu pour l'instant.</div>
+            <input class="input wa-search" type="search" placeholder="🔎 Chercher par prénom, nom, boutique ou numéro" [ngModel]="waSearch()" (ngModelChange)="waSearch.set($event)">
+            @if (waSearch().trim().length >= 2) {
+              <div class="card card-pad stack wa-people">
+                <span class="strong small">Inscrits trouvés ({{ waPeople().length }})</span>
+                @for (u of waPeople(); track u.id) {
+                  <div class="row between wa-person">
+                    <span class="stack">
+                      <strong>{{ u.shopName || u.fullName }}</strong>
+                      <span class="muted tiny">{{ u.sellerType === 'PRO' ? 'Casse' : 'Particulier' }}@if (u.city) { · {{ u.city }} } · {{ u.activeListings }} annonce(s)</span>
+                    </span>
+                    <span class="row gap6">
+                      @if (waConvFor(u); as c) {
+                        <button type="button" class="vbtn" (click)="openWaThread(c)">Conversation{{ c.canReply ? ' ✓' : '' }}</button>
+                      }
+                      @if (u.whatsapp || u.phone) {
+                        <a class="vbtn wa" [href]="personalWa(u)" target="_blank" rel="noopener">WhatsApp perso</a>
+                      }
+                    </span>
+                  </div>
+                } @empty {
+                  <span class="muted small">Aucun inscrit ne correspond.</span>
+                }
+              </div>
+            }
+            @if (filteredWaConversations().length === 0) {
+              <div class="empty card">{{ waSearch().trim() ? 'Aucune conversation ne correspond.' : 'Aucun message reçu pour l\'instant.' }}</div>
             } @else {
               <div class="card wa-list">
-                @for (c of waConversations(); track c.waId) {
+                @for (c of filteredWaConversations(); track c.waId) {
                   <button type="button" class="wa-conv" [class.unread]="c.unread > 0" (click)="openWaThread(c)">
                     <span class="row between"><strong>{{ c.sellerName || c.name || ('+' + c.waId) }}</strong><span class="muted tiny">{{ c.lastAt | date: 'd MMM HH:mm' }}</span></span>
                     <span class="small muted">{{ c.lastDirection === 'OUT' ? 'Toi : ' : '' }}{{ c.lastBody }}</span>
@@ -689,6 +713,10 @@ interface PendingMatch {
     </div>
   `,
   styles: `
+    .wa-search { margin-bottom: 12px; }
+    .wa-people { gap: 8px; margin-bottom: 12px; }
+    .wa-person { padding: 6px 0; border-bottom: 1px solid var(--line-soft); gap: 8px; }
+    .gap6 { gap: 6px; }
     .ads-card { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
     .ads-row { display: flex; flex-wrap: wrap; gap: 8px 18px; }
     .ads-tag { background: #1877f2; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 6px; margin-right: 6px; }
@@ -827,6 +855,34 @@ export class AdminPage implements OnInit {
 
   readonly waSetup = signal<WaSetup | null>(null);
   readonly waConversations = signal<WaConversation[]>([]);
+  readonly waSearch = signal('');
+  readonly filteredWaConversations = computed(() => {
+    const q = foldText(this.waSearch());
+    if (!q) {
+      return this.waConversations();
+    }
+    return this.waConversations().filter((c) => foldText(`${c.sellerName ?? ''} ${c.name ?? ''} ${c.waId}`).includes(q));
+  });
+  readonly waPeople = computed(() => {
+    const q = foldText(this.waSearch());
+    if (q.length < 2) {
+      return [];
+    }
+    const digits = q.replace(/\D/g, '');
+    return this.users()
+      .filter((u) => foldText(`${u.fullName} ${u.shopName ?? ''}`).includes(q)
+        || (digits.length >= 4 && `${u.whatsapp ?? ''} ${u.phone ?? ''}`.replace(/\D/g, '').includes(digits)))
+      .slice(0, 8);
+  });
+
+  waConvFor(u: AdminUser): WaConversation | undefined {
+    const n = waDigits(u.whatsapp || u.phone || '');
+    return n ? this.waConversations().find((c) => c.waId === n) : undefined;
+  }
+
+  personalWa(u: AdminUser): string {
+    return whatsappLink(u.whatsapp || u.phone || '', `عسلامة ${(u.shopName || u.fullName).split(' ')[0]} 👋 معاك فريق Ferraille.`);
+  }
   readonly waThread = signal<{ waId: string; title: string; canReply: boolean; messages: WaMessage[] } | null>(null);
   readonly waSending = signal(false);
   readonly waError = signal<string | null>(null);
@@ -1205,4 +1261,16 @@ export class AdminPage implements OnInit {
         ),
     });
   }
+}
+
+function foldText(value: string): string {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
+function waDigits(number: string): string {
+  let d = number.replace(/\D/g, '');
+  if (d.startsWith('00')) {
+    d = d.slice(2);
+  }
+  return d.length === 8 ? `216${d}` : d;
 }
