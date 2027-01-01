@@ -1,0 +1,31 @@
+name: Journal du nettoyage des annonces
+
+on:
+  workflow_dispatch:
+    inputs:
+      jours:
+        description: "Période en jours"
+        default: "2"
+
+jobs:
+  journal:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Titres corrigés et doublons archivés
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          J: ${{ inputs.jours }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: J
+          script: |
+            cd /opt/ferraille
+            J=$(printf '%s' "$J" | tr -cd '0-9'); J=${J:-2}
+            Q() { docker compose exec -T db psql -U ferraille -d ferraille -A -F ' | ' -c "$1" | sed 's/^/out: /'; }
+            Q "select kind, count(*) from listing_cleanups where created_at > now() - interval '$J days' group by 1;"
+            Q "select to_char(created_at at time zone 'Africa/Tunis','DD/MM HH24:MI'), kind, listing_id, before, after from listing_cleanups
+               where created_at > now() - interval '$J days' order by id limit 200;"
