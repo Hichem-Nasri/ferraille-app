@@ -113,6 +113,13 @@ public class SeoController {
                 .body(seoService.metaCatalog());
     }
 
+    @GetMapping(value = "/seo/catalogue-google.csv", produces = "text/csv;charset=UTF-8")
+    public ResponseEntity<String> googleCatalog() {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePublic())
+                .body(seoService.googleCatalog());
+    }
+
     @GetMapping(value = "/seo/robots.txt", produces = MediaType.TEXT_PLAIN_VALUE)
     public ResponseEntity<String> robots() {
         return ResponseEntity.ok()

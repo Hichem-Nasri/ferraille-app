@@ -630,7 +630,21 @@ public class SeoService {
      */
     @Transactional(readOnly = true)
     public String metaCatalog() {
-        StringBuilder csv = new StringBuilder(MetaCatalog.HEADER).append('\n');
+        return catalog(false);
+    }
+
+    /**
+     * Flux Google Merchant Center des pièces en ligne ayant un prix et au moins une photo.
+     *
+     * @return le fichier CSV
+     */
+    @Transactional(readOnly = true)
+    public String googleCatalog() {
+        return catalog(true);
+    }
+
+    private String catalog(boolean google) {
+        StringBuilder csv = new StringBuilder(google ? MetaCatalog.GOOGLE_HEADER : MetaCatalog.HEADER).append('\n');
         for (Listing l : listingRepository.findByStatusOrderByUpdatedAtDesc(ListingStatus.ACTIVE, PageRequest.of(0, 20000))) {
             if (!MetaCatalog.eligible(l.getPrice(), l.getPhotos().size())
                     || !MetaCatalog.realSeller(l.getSeller().getRole() == Role.ADMIN, l.getSeller().getEmail())
@@ -640,10 +654,11 @@ public class SeoService {
             VehicleFit first = l.getFits().isEmpty() ? null : l.getFits().get(0);
             String title = MetaCatalog.title(l.getTitle(), first == null ? null : first.getMake(),
                     first == null ? null : first.getModel());
-            csv.append(MetaCatalog.row(new MetaCatalog.Item(l.getId(), title, l.getDescription(), l.getPrice(),
-                    publicUrl + listingPath(l) + "?src=fb-catalogue",
+            MetaCatalog.Item item = new MetaCatalog.Item(l.getId(), title, l.getDescription(), l.getPrice(),
+                    publicUrl + listingPath(l) + (google ? "?src=google-shopping" : "?src=fb-catalogue"),
                     l.getPhotos().stream().map(this::absolute).toList(),
-                    first == null ? null : first.getMake(), l.getCity()))).append('\n');
+                    first == null ? null : first.getMake(), l.getCity());
+            csv.append(google ? MetaCatalog.googleRow(item) : MetaCatalog.row(item)).append('\n');
         }
         return csv.toString();
     }

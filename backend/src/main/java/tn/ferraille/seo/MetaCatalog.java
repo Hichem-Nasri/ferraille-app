@@ -12,6 +12,9 @@ public final class MetaCatalog {
     public static final String HEADER =
             "id,title,description,availability,condition,price,link,image_link,additional_image_link,brand,google_product_category";
 
+    /** En-tête du flux Google Merchant Center : les colonnes Meta suivies de l'absence d'identifiant produit. */
+    public static final String GOOGLE_HEADER = HEADER + ",identifier_exists";
+
     private static final String CATEGORY = "5613";
 
     /**
@@ -67,6 +70,16 @@ public final class MetaCatalog {
         String brand = item.brand() == null || item.brand().isBlank() ? "Ferraille" : clean(item.brand());
         return String.join(",", csv(String.valueOf(item.id())), csv(title), csv(description), "in stock", "used",
                 csv(price), csv(item.link()), csv(item.images().get(0)), csv(extra), csv(brand), CATEGORY);
+    }
+
+    /**
+     * Construit la ligne d'une pièce pour Google Merchant Center : une pièce d'occasion n'a ni code-barres ni référence fabricant.
+     *
+     * @param item la pièce
+     * @return la ligne, sans retour à la ligne final
+     */
+    public static String googleRow(Item item) {
+        return row(item) + ",no";
     }
 
     /**

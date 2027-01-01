@@ -57,4 +57,19 @@ class MetaCatalogTest {
         assertThat(MetaCatalog.realSeller(false, "vendeur@gmail.com")).isTrue();
         assertThat(MetaCatalog.realSeller(false, null)).isTrue();
     }
+
+    @Test
+    void laLigneGoogleIndiqueQuUnePieceDOccasionNaPasDeReference() {
+        // Étant donné une pièce publiable
+        MetaCatalog.Item item = new MetaCatalog.Item(44, "Moteur 406", "", new BigDecimal("2500"),
+                "https://ferraille-tn.com/piece/44/moteur?src=google-shopping",
+                List.of("https://ferraille-tn.com/uploads/m.jpg"), "Peugeot", "Sfax");
+
+        // Quand on construit la ligne du flux Google
+        String ligne = MetaCatalog.googleRow(item);
+
+        // Alors elle reprend la ligne Meta et ajoute la colonne identifier_exists à non
+        assertThat(ligne).isEqualTo(MetaCatalog.row(item) + ",no");
+        assertThat(MetaCatalog.GOOGLE_HEADER).endsWith(",google_product_category,identifier_exists");
+    }
 }
