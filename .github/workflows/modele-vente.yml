@@ -25,7 +25,7 @@ jobs:
                 {type: "BODY", text: "عسلامة 👋\nحريف قالّنا اللي شرى القطعة متاعك «{{1}}» المنشورة في Ferraille.\n\nصحيح تباعت؟ جاوب بزرّ واحد 👇\nإذا تباعت، ننحّيو الإعلان باش ما يعيطولكش حرفاء على قطعة ما عادش موجودة.",
                  example: {body_text: [["موتور Peugeot 406"]]}},
                 {type: "FOOTER", text: "فريق Ferraille"},
-                {type: "BUTTONS", buttons: [{type: "QUICK_REPLY", text: "✅ نعم، تباعت"}, {type: "QUICK_REPLY", text: "❌ لا، مازالت عندي"}]}
+                {type: "BUTTONS", buttons: [{type: "QUICK_REPLY", text: "نعم، تباعت"}, {type: "QUICK_REPLY", text: "لا، مازالت عندي"}]}
               ]}' > body.json
             curl -s -X POST "https://graph.facebook.com/v21.0/$WABA/message_templates" \
               -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data @body.json \
