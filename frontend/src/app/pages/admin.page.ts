@@ -218,6 +218,15 @@ interface PendingMatch {
           </div>
           @if (pixelMessage()) { <span class="small">{{ pixelMessage() }}</span> }
         </div>
+        <h2 class="section-title">Google Analytics 4</h2>
+        <div class="card card-pad stack pixel">
+          <span class="muted small">ID de mesure du flux Web (Google Analytics → Administration → Flux de données). Le site envoie alors les pages vues, les vues de pièces, les contacts vendeurs, les demandes et les inscriptions.</span>
+          <div class="row pixel-row">
+            <input class="input grow" placeholder="Ex : G-AB12CD34EF" [(ngModel)]="ga4Id" aria-label="ID de mesure Google Analytics 4">
+            <button type="button" class="btn btn-primary" (click)="saveGa4()" [disabled]="ga4Saving()">Enregistrer</button>
+          </div>
+          @if (ga4Message()) { <span class="small">{{ ga4Message() }}</span> }
+        </div>
         }
         @case ('demandes') {
         @if (pendingMatches().length > 0) {
@@ -827,8 +836,11 @@ export class AdminPage implements OnInit {
   readonly pixelMessage = signal<string | null>(null);
 
   loadPixel(): void {
-    this.http.get<{ metaPixelId?: string | null }>('/api/settings').subscribe({
-      next: (s) => (this.pixelId = s.metaPixelId ?? ''),
+    this.http.get<{ metaPixelId?: string | null; ga4Id?: string | null }>('/api/settings').subscribe({
+      next: (s) => {
+        this.pixelId = s.metaPixelId ?? '';
+        this.ga4Id = s.ga4Id ?? '';
+      },
       error: () => undefined,
     });
   }
@@ -849,6 +861,30 @@ export class AdminPage implements OnInit {
       error: () => {
         this.pixelSaving.set(false);
         this.pixelMessage.set('Enregistrement impossible, réessaie.');
+      },
+    });
+  }
+
+  ga4Id = '';
+  readonly ga4Saving = signal(false);
+  readonly ga4Message = signal<string | null>(null);
+
+  saveGa4(): void {
+    const id = this.ga4Id.replace(/\s/g, '').toUpperCase();
+    if (id && !/^G-[A-Z0-9]{6,14}$/.test(id)) {
+      this.ga4Message.set('L’ID de mesure commence par « G- », par exemple G-AB12CD34EF.');
+      return;
+    }
+    this.ga4Saving.set(true);
+    this.http.put<void>('/api/admin/settings/ga4', { ga4Id: id }).subscribe({
+      next: () => {
+        this.ga4Saving.set(false);
+        this.ga4Id = id;
+        this.ga4Message.set(id ? '✅ Google Analytics enregistré : actif pour les visiteurs.' : 'Google Analytics désactivé.');
+      },
+      error: () => {
+        this.ga4Saving.set(false);
+        this.ga4Message.set('Enregistrement impossible, réessaie.');
       },
     });
   }

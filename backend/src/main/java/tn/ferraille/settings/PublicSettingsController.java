@@ -22,6 +22,7 @@ import java.util.List;
 public class PublicSettingsController {
 
     private static final String META_PIXEL = "meta.pixel";
+    private static final String GA4 = "ga4.id";
 
     private final JdbcTemplate jdbc;
 
@@ -29,8 +30,17 @@ public class PublicSettingsController {
      * Réglages lus par le site au démarrage.
      *
      * @param metaPixelId identifiant du pixel Meta, absent s'il n'est pas configuré
+     * @param ga4Id       identifiant de mesure Google Analytics 4, absent s'il n'est pas configuré
      */
-    public record PublicSettings(String metaPixelId) {
+    public record PublicSettings(String metaPixelId, String ga4Id) {
+    }
+
+    /**
+     * Nouvel identifiant de mesure Google Analytics 4 ; une valeur vide le désactive.
+     *
+     * @param ga4Id identifiant de la forme G-XXXXXXX
+     */
+    public record Ga4Update(@Pattern(regexp = "^$|^G-[A-Z0-9]{6,14}$") String ga4Id) {
     }
 
     /**
@@ -48,8 +58,7 @@ public class PublicSettingsController {
      */
     @GetMapping("/api/settings")
     public PublicSettings settings() {
-        List<String> found = jdbc.queryForList("select value from app_settings where key = ?", String.class, META_PIXEL);
-        return new PublicSettings(found.isEmpty() ? null : found.get(0));
+        return new PublicSettings(value(META_PIXEL), value(GA4));
     }
 
     /**
@@ -67,5 +76,26 @@ public class PublicSettingsController {
         }
         jdbc.update("insert into app_settings (key, value) values (?, ?) on conflict (key) do update set value = excluded.value",
                 META_PIXEL, id);
+    }
+
+    /**
+     * Enregistre ou retire l'identifiant de mesure Google Analytics 4.
+     *
+     * @param body nouvel identifiant
+     */
+    @PutMapping("/api/admin/settings/ga4")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateGa4(@jakarta.validation.Valid @RequestBody Ga4Update body) {
+        String id = body.ga4Id() == null ? "" : body.ga4Id().trim().toUpperCase(java.util.Locale.ROOT);
+        if (id.isEmpty()) {
+            jdbc.update("delete from app_settings where key = ?", GA4);
+            return;
+        }
+        jdbc.update("insert into app_settings (key, value) values (?, ?) on conflict (key) do update set value = excluded.value", GA4, id);
+    }
+
+    private String value(String key) {
+        List<String> found = jdbc.queryForList("select value from app_settings where key = ?", String.class, key);
+        return found.isEmpty() ? null : found.get(0);
     }
 }

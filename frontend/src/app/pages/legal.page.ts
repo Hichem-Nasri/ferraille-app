@@ -29,7 +29,7 @@ const CONTACT_EMAIL = 'contact@ferraille-tn.com';
       <p>Ces données servent uniquement à faire fonctionner le service : afficher tes annonces, te permettre de te connecter et permettre aux acheteurs de te joindre. Elles ne sont ni vendues ni partagées à des fins publicitaires.</p>
 
       <h2 id="cookies">Cookies et mesure d'audience</h2>
-      <p>Ferraille enregistre sur ton appareil quelques informations utiles au service : ta langue, ta voiture dans « Mon garage », tes favoris et le suivi de tes demandes. Le site compte les pages vues de façon anonyme pour améliorer le service, et utilise le pixel Meta (Facebook) pour mesurer l'efficacité de ses publicités. Tu peux effacer ces données à tout moment depuis les réglages de ton navigateur.</p>
+      <p>Ferraille enregistre sur ton appareil quelques informations utiles au service : ta langue, ta voiture dans « Mon garage », tes favoris et le suivi de tes demandes. Le site compte les pages vues de façon anonyme pour améliorer le service, et utilise Google Analytics pour mesurer l'audience et le pixel Meta (Facebook) pour mesurer l'efficacité de ses publicités. Tu peux effacer ces données à tout moment depuis les réglages de ton navigateur.</p>
 
       <h2>Conservation et suppression</h2>
       <p>Tes données sont conservées tant que ton compte existe. Tu peux supprimer ton compte et toutes tes annonces à tout moment depuis ton profil. Voir aussi <a routerLink="/suppression-donnees">la page de suppression des données</a>.</p>

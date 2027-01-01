@@ -7,6 +7,8 @@ declare global {
   interface Window {
     fbq?: Fbq;
     _fbq?: Fbq;
+    dataLayer?: unknown[];
+    gtag?: (...args: unknown[]) => void;
   }
 }
 
@@ -14,6 +16,7 @@ declare global {
 export class MetaPixelService {
   private readonly http = inject(HttpClient);
   private active = false;
+  private gaActive = false;
   private started = false;
 
   start(): void {
@@ -21,8 +24,11 @@ export class MetaPixelService {
       return;
     }
     this.started = true;
-    this.http.get<{ metaPixelId?: string | null }>('/api/settings').subscribe({
+    this.http.get<{ metaPixelId?: string | null; ga4Id?: string | null }>('/api/settings').subscribe({
       next: (s) => {
+        if (s.ga4Id && /^G-[A-Z0-9]{6,14}$/.test(s.ga4Id)) {
+          this.loadGa4(s.ga4Id);
+        }
         if (s.metaPixelId && /^[0-9]{10,20}$/.test(s.metaPixelId)) {
           this.load(s.metaPixelId);
         }
@@ -33,9 +39,11 @@ export class MetaPixelService {
 
   pageView(): void {
     this.send('track', 'PageView');
+    this.ga('page_view', { page_location: location.href, page_path: location.pathname, page_title: document.title });
   }
 
   viewContent(id: number, title: string, price: number | null): void {
+    this.ga('view_item', { currency: 'TND', value: price ?? undefined, items: [{ item_id: String(id), item_name: title, price: price ?? undefined }] });
     this.send('track', 'ViewContent', {
       content_ids: [String(id)],
       content_name: title,
@@ -58,6 +66,7 @@ export class MetaPixelService {
     };
     this.send('track', 'Contact', data);
     this.send('trackCustom', 'ContactVendeur', data);
+    this.ga('contact_vendeur', { method: channel, item_id: listing ? String(listing.id) : undefined, item_name: listing?.title });
   }
 
   registration(): void {
@@ -70,10 +79,12 @@ export class MetaPixelService {
       return;
     }
     this.send('track', 'CompleteRegistration', { content_name: 'vendeur' });
+    this.ga('sign_up', { method: 'vendeur' });
   }
 
   lead(make: string): void {
     this.send('track', 'Lead', { content_category: make });
+    this.ga('generate_lead', { item_category: make });
   }
 
   private send(...args: unknown[]): void {
@@ -81,6 +92,41 @@ export class MetaPixelService {
       return;
     }
     window.fbq(...args);
+  }
+
+  private ga(event: string, params: Record<string, unknown>): void {
+    if (!this.gaActive || this.excluded() || !window.gtag) {
+      return;
+    }
+    window.gtag('event', event, params);
+  }
+
+  private loadGa4(id: string): void {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function (...args: unknown[]) {
+      window.dataLayer!.push(args);
+    };
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = `https://www.googletagmanager.com/gtag/js?id=${id}`;
+    document.head.appendChild(script);
+    window.gtag('js', new Date());
+    const src = this.source();
+    window.gtag('config', id, {
+      send_page_view: false,
+      ...(src ? { campaign_source: src, campaign_medium: src.startsWith('fb') || src.startsWith('ferraille') ? 'social' : src.startsWith('qr') ? 'qr' : 'referral', campaign_name: src } : {}),
+    });
+    this.gaActive = true;
+    this.ga('page_view', { page_location: location.href, page_path: location.pathname, page_title: document.title });
+  }
+
+  private source(): string | null {
+    try {
+      const src = sessionStorage.getItem('ferraille.src');
+      return src && !['google', 'bing'].includes(src) ? src.slice(0, 40) : null;
+    } catch {
+      return null;
+    }
   }
 
   private excluded(): boolean {
