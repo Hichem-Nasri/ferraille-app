@@ -68,8 +68,18 @@ class MetaCatalogTest {
         // Quand on construit la ligne du flux Google
         String ligne = MetaCatalog.googleRow(item);
 
-        // Alors elle reprend la ligne Meta et ajoute la colonne identifier_exists à non
-        assertThat(ligne).isEqualTo(MetaCatalog.row(item) + ",no");
+        // Alors elle précise que c'est une pièce et ajoute la colonne identifier_exists à non
+        assertThat(ligne).startsWith("\"44\",\"Moteur 406 - pièce d'occasion\",").endsWith(",5613,no");
         assertThat(MetaCatalog.GOOGLE_HEADER).endsWith(",google_product_category,identifier_exists");
+    }
+
+    @Test
+    void unTitreQuiParleDejaDePieceNEstPasModifie() {
+        // Étant donné des titres avec et sans le mot pièce
+        // Quand on prépare le titre pour Google
+        // Alors seul celui qui ne parle pas de pièce est complété
+        assertThat(MetaCatalog.googleTitle("Bmw e 90 Série 3")).isEqualTo("Bmw e 90 Série 3 - pièce d'occasion");
+        assertThat(MetaCatalog.googleTitle("Pièces 206")).isEqualTo("Pièces 206");
+        assertThat(MetaCatalog.googleTitle("Lot de pieces Clio")).isEqualTo("Lot de pieces Clio");
     }
 }

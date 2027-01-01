@@ -79,7 +79,21 @@ public final class MetaCatalog {
      * @return la ligne, sans retour à la ligne final
      */
     public static String googleRow(Item item) {
-        return row(item) + ",no";
+        return row(new Item(item.id(), googleTitle(item.title()), item.description(), item.price(), item.link(),
+                item.images(), item.brand(), item.city())) + ",no";
+    }
+
+    /**
+     * Précise dans le titre qu'il s'agit d'une pièce, pour que Google ne prenne pas l'annonce pour un véhicule à vendre.
+     *
+     * @param title le titre de l'annonce
+     * @return le titre suivi de « - pièce d'occasion » s'il ne parle pas déjà de pièce
+     */
+    public static String googleTitle(String title) {
+        String result = clean(title);
+        String lower = java.text.Normalizer.normalize(result, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").toLowerCase(java.util.Locale.ROOT);
+        return lower.contains("piece") ? result : result + " - pièce d'occasion";
     }
 
     /**
