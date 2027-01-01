@@ -59,9 +59,11 @@ public class FeedbackService {
     }
 
     private final JdbcTemplate jdbc;
+    private final SaleConfirmation saleConfirmation;
 
-    public FeedbackService(JdbcTemplate jdbc) {
+    public FeedbackService(JdbcTemplate jdbc, SaleConfirmation saleConfirmation) {
         this.jdbc = jdbc;
+        this.saleConfirmation = saleConfirmation;
     }
 
     /**
@@ -92,11 +94,14 @@ public class FeedbackService {
             requestId = null;
         }
         String channel = body.channel() != null && CHANNELS.contains(body.channel()) ? body.channel() : null;
-        jdbc.update("""
+        Long feedbackId = jdbc.queryForObject("""
                 insert into contact_feedback (listing_id, seller_id, request_id, answer, channel, source, is_test)
-                values (?, ?, ?, ?, ?, ?, ?)""",
+                values (?, ?, ?, ?, ?, ?, ?) returning id""", Long.class,
                 body.listingId(), sellerId, requestId, body.answer(), channel,
                 MessageService.cleanSource(body.source()), test);
+        if ("BOUGHT".equals(body.answer()) && !test) {
+            saleConfirmation.queue(body.listingId(), feedbackId);
+        }
     }
 
     /**

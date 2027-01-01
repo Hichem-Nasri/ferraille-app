@@ -352,7 +352,7 @@ public class DispatchService {
      * @param hour heure de Tunis, de 0 à 23
      * @return vrai pendant les heures où aucune demande n'est envoyée sur WhatsApp, de 21 h à 8 h
      */
-    static boolean quietHour(int hour) {
+    public static boolean quietHour(int hour) {
         return hour >= QUIET_FROM || hour < QUIET_UNTIL;
     }
 
@@ -632,7 +632,7 @@ public class DispatchService {
      * @param max  la longueur maximale
      * @return le texte nettoyé
      */
-    static String templateText(String text, int max) {
+    public static String templateText(String text, int max) {
         String clean = text == null ? "" : text.replaceAll("[\\s*_~`]+", " ").trim();
         if (clean.isEmpty()) {
             return "…";
