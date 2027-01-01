@@ -54,6 +54,13 @@ jobs:
                  where p.path ~ ('^/piece/(' || (select string_agg(id::text,'|') from listings where seller_id = $V) || ')/') group by 1 order by 1;"
               echo "out: === publications par jour"
               Q "select to_char(created_at at time zone 'Africa/Tunis','DD/MM'), count(*), string_agg(status, ',') from listings where seller_id = $V group by 1 order by 1;"
+              echo "out: === WhatsApp du site avec ce vendeur (dernier message reçu de lui | dernier envoyé | fenêtre 24h ouverte)"
+              Q "with n as (select regexp_replace(coalesce(nullif(whatsapp,''), phone),'[^0-9]','','g') d from users where id = $V),
+                 w as (select case when length(d) = 8 then '216' || d else d end num from n)
+                 select coalesce(to_char(max(m.created_at) filter (where m.direction = 'IN') at time zone 'Africa/Tunis','DD/MM HH24:MI'),'jamais'),
+                        coalesce(to_char(max(m.created_at) filter (where m.direction = 'OUT') at time zone 'Africa/Tunis','DD/MM HH24:MI'),'jamais'),
+                        coalesce(bool_or(m.direction = 'IN' and m.created_at > now() - interval '24 hours'), false)
+                 from w left join whatsapp_messages m on m.wa_id = w.num;"
               echo "out: === demandes envoyées à ce vendeur (envoyée | vue | réponse | whatsapp envoyé)"
               Q "select to_char(d.sent_at at time zone 'Africa/Tunis','DD/MM HH24:MI'), coalesce(to_char(d.seen_at at time zone 'Africa/Tunis','DD/MM HH24:MI'),'-'), coalesce(d.answer,'-'),
                         coalesce(to_char(d.wa_sent_at at time zone 'Africa/Tunis','DD/MM HH24:MI'),'-')
