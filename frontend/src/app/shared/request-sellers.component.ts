@@ -52,7 +52,8 @@ export function myRequestIds(): number[] {
   template: `
     @if (matches().length) {
       <div class="stack box found">
-        <span class="lead">🔧 {{ matches().length }} annonce{{ matches().length > 1 ? 's' : '' }} pour ta demande</span>
+        <span class="lead">🎯 Bonne nouvelle : {{ matches().length }} pièce{{ matches().length > 1 ? 's' : '' }} déjà en ligne pour ta demande</span>
+        <span class="small rtl-line">⁧القطعة موجودة! حلّ الإعلان و كلّم البيّاع ديراكت 📲⁩</span>
         @for (m of matches(); track m.id) {
           <a class="match row" [href]="'/piece/' + m.id + '/' + m.slug">
             @if (m.photo) { <img [src]="m.photo" alt="" class="mthumb"> } @else { <span class="mthumb empty">🔧</span> }
@@ -89,6 +90,7 @@ export function myRequestIds(): number[] {
     }
   `,
   styles: `
+    .rtl-line { direction: rtl; text-align: right; font-weight: 600; }
     .found { background: #fff8e6; border-color: #f1d58a; margin-bottom: 8px; }
     .found .lead { color: #7a4f00; }
     .match { gap: 10px; align-items: center; text-decoration: none; color: inherit; padding-top: 8px; border-top: 1px solid #f1e3b8; }

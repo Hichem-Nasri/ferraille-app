@@ -129,6 +129,13 @@ public class DispatchService {
         this.publicUrl = publicUrl.endsWith("/") ? publicUrl.substring(0, publicUrl.length() - 1) : publicUrl;
     }
 
+    private tn.ferraille.match.RequestMatchService matches;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setMatches(tn.ferraille.match.RequestMatchService matches) {
+        this.matches = matches;
+    }
+
     @Transactional
     /**
      * Envoie une demande aux vendeurs les plus susceptibles d'avoir la pièce : ceux qui travaillent sur la marque
@@ -139,6 +146,13 @@ public class DispatchService {
      * @return le nombre de nouveaux vendeurs prévenus
      */
     public int dispatch(Long requestId) {
+        if (matches != null) {
+            try {
+                matches.matchRequest(requestId);
+            } catch (RuntimeException e) {
+                org.slf4j.LoggerFactory.getLogger(DispatchService.class).warn("Rapprochement de la demande {} : {}", requestId, e.getMessage());
+            }
+        }
         List<Map<String, Object>> rows = jdbc.queryForList(
                 "select user_id, make from part_requests where id = ?", requestId);
         if (rows.isEmpty()) {

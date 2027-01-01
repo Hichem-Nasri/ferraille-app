@@ -145,6 +145,55 @@ public class RequestMatchService {
     }
 
     /**
+     * Cherche, dès sa publication, les annonces actives qui répondent à une demande, pour les montrer tout de suite
+     * à l'acheteur.
+     *
+     * @param requestId demande juste publiée
+     * @return nombre de nouvelles correspondances
+     */
+    public int matchRequest(Long requestId) {
+        List<Map<String, Object>> found = jdbc.queryForList("""
+                select id, user_id, make, model, year, category, description from part_requests
+                where id = ? and status = 'OPEN'""", requestId);
+        if (found.isEmpty()) {
+            return 0;
+        }
+        Map<String, Object> r = found.get(0);
+        List<Map<String, Object>> fits = jdbc.queryForList("""
+                select l.id, l.title, coalesce(l.description, '') as description, l.category,
+                       f.make, f.model, f.year_from, f.year_to
+                from listings l join listing_fits f on f.listing_id = l.id
+                where l.status = 'ACTIVE' and l.seller_id <> ? and lower(f.make) = lower(?)
+                order by l.created_at desc limit 2000""", r.get("user_id"), r.get("make"));
+        java.util.Set<Long> strong = new java.util.LinkedHashSet<>();
+        for (Map<String, Object> f : fits) {
+            Long listingId = ((Number) f.get("id")).longValue();
+            if (strong.contains(listingId)) {
+                continue;
+            }
+            RequestMatching.Verdict v = RequestMatching.compare(
+                    (String) r.get("make"), (String) r.get("model"), integer(r.get("year")), (String) r.get("category"),
+                    (String) r.get("description"), (String) f.get("make"), (String) f.get("model"),
+                    integer(f.get("year_from")), integer(f.get("year_to")), (String) f.get("category"),
+                    f.get("title") + " " + f.get("description"));
+            if (v == RequestMatching.Verdict.STRONG) {
+                strong.add(listingId);
+            }
+        }
+        int created = 0;
+        for (Long listingId : strong) {
+            created += jdbc.update("""
+                    insert into request_matches (request_id, listing_id, strong) values (?, ?, true)
+                    on conflict (request_id, listing_id) do nothing""", requestId, listingId);
+        }
+        if (created > 0) {
+            push.notifyAdmins("🔧 Demande #" + requestId + " : " + created + " annonce" + (created > 1 ? "s" : "") + " déjà en ligne",
+                    r.get("make") + " " + r.get("model") + " · " + r.get("description"), "/admin?tab=demandes");
+        }
+        return created;
+    }
+
+    /**
      * Liste, pour le vendeur d'une annonce, les demandes ouvertes qu'il pourrait servir : d'abord celles qui
      * cherchent la même pièce, puis celles qui cherchent une autre pièce pour la même voiture.
      *
