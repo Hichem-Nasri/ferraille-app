@@ -22,26 +22,34 @@ public final class TitleRules {
             "airbag", "compresseur", "compresseur clim", "tableau de bord", "piece", "pieces", "jante", "jantes",
             "pompe", "turbo", "culasse", "faisceau", "calculateur", "uch", "aile", "malle", "siege", "sieges", "salon",
             "pompe a injection", "pompe a essence", "bobine", "vanne egr", "collecteur", "cardan", "cremaillere");
+    private static final Map<String, String> MAKES = Map.ofEntries(Map.entry("ford", "Ford"), Map.entry("mazda", "Mazda"),
+            Map.entry("toyota", "Toyota"), Map.entry("renault", "Renault"), Map.entry("peugeot", "Peugeot"),
+            Map.entry("citroen", "Citroën"), Map.entry("citroën", "Citroën"), Map.entry("volkswagen", "Volkswagen"),
+            Map.entry("hyundai", "Hyundai"), Map.entry("nissan", "Nissan"), Map.entry("mitsubishi", "Mitsubishi"),
+            Map.entry("isuzu", "Isuzu"), Map.entry("fiat", "Fiat"), Map.entry("opel", "Opel"), Map.entry("audi", "Audi"),
+            Map.entry("mercedes", "Mercedes"), Map.entry("dacia", "Dacia"), Map.entry("seat", "Seat"), Map.entry("skoda", "Skoda"),
+            Map.entry("suzuki", "Suzuki"), Map.entry("chery", "Chery"), Map.entry("haval", "Haval"), Map.entry("honda", "Honda"),
+            Map.entry("chevrolet", "Chevrolet"), Map.entry("mini", "Mini"), Map.entry("land", "Land"), Map.entry("rover", "Rover"));
     private static final Set<String> KEEP_UPPER = Set.of("bmw", "vw", "dci", "hdi", "tdi", "cdi", "gti", "abs", "egr",
             "uch", "esp", "gpl", "led", "xenon", "kia", "mg", "byd", "ds", "ac", "ii", "iii", "hb20");
 
     static {
-        word("mou?teure?s?|motor|moteure", "Moteur");
-        word("d[eé]mm?arr?eure?|demareur|demmareur", "Démarreur");
-        word("alternateure|alternatuer|altirnateur|alternatur", "Alternateur");
-        word("amm?orr?t[iy]ss?eure?", "Amortisseur");
-        word("radiateure|radiatur|radiatore", "Radiateur");
-        word("pare ?-?chocs?|parchocs?|parechocs?|barchoc|barchocs", "Pare-chocs");
-        word("r[eé]troviseure?|retrovisseur|retroviseur", "Rétroviseur");
-        word("embr[iy]a?y?ge|embriyage|embreillage|embrayge", "Embrayage");
-        word("injecteure|injectur", "Injecteur");
-        word("compress?eure?|compreseur", "Compresseur");
-        word("calculateure|calculatur", "Calculateur");
-        word("volan|voulant", "Volant");
-        word("c[uû]lass?e", "Culasse");
-        word("bo[iî]te (a |à )?vitess?es?", "Boîte de vitesses");
-        word("tabl[eo]au de bore?d?", "Tableau de bord");
-        word("porti[eè]re", "Portière");
+        word("mou?teure?s?|motor|moteure", "moteur");
+        word("d[eé]mm?arr?eure?|demareur|demmareur", "démarreur");
+        word("alternateure|alternatuer|altirnateur|alternatur", "alternateur");
+        word("amm?orr?t[iy]ss?eure?", "amortisseur");
+        word("radiateure|radiatur|radiatore", "radiateur");
+        word("pare ?-?chocs?|parchocs?|parechocs?|barchoc|barchocs", "pare-chocs");
+        word("r[eé]troviseure?|retrovisseur|retroviseur", "rétroviseur");
+        word("embr[iy]a?y?ge|embriyage|embreillage|embrayge", "embrayage");
+        word("injecteure|injectur|injectuer", "injecteur");
+        word("compress?eure?|compreseur", "compresseur");
+        word("calculateure|calculatur", "calculateur");
+        word("volan|voulant", "volant");
+        word("c[uû]lass?e", "culasse");
+        word("bo[iî]te (a |à )?vitess?es?", "boîte de vitesses");
+        word("tabl[eo]au de bore?d?", "tableau de bord");
+        word("porti[eè]re", "portière");
         word("arri[eè]re", "arrière");
         word("pi[eè]ces", "pièces");
         word("pi[eè]ce", "pièce");
@@ -79,11 +87,14 @@ public final class TitleRules {
         }
         t = t.replaceAll("(?i)\\byamaha(\\d+)", "Yamaha $1");
         t = Character.toUpperCase(t.charAt(0)) + t.substring(1);
-        if (isGeneric(t) && usable(make)) {
-            String car = make.trim() + (usable(model) ? " " + model.trim() : "");
-            if (!fold(t).contains(fold(make))) {
-                t = t + " " + car;
+        if (usable(make) && usable(model)) {
+            String suffix = " " + make.trim() + " " + model.trim();
+            if (t.endsWith(suffix) && fold(t.substring(0, t.length() - suffix.length())).contains(fold(model.trim()))) {
+                t = t.substring(0, t.length() - suffix.length());
             }
+        }
+        if (isGeneric(t) && usable(make) && !fold(t).contains(fold(make)) && !(usable(model) && fold(t).contains(fold(model)))) {
+            t = t + " " + make.trim() + (usable(model) ? " " + model.trim() : "");
         }
         return t.length() > MAX ? t.substring(0, MAX).trim() : t;
     }
@@ -117,7 +128,8 @@ public final class TitleRules {
         for (String w : t.split(" ")) {
             String l = w.toLowerCase(Locale.ROOT);
             String core = l.replaceAll("[^a-z0-9]", "");
-            out.append(out.isEmpty() ? "" : " ").append(KEEP_UPPER.contains(core) || core.matches(".*\\d.*") ? w : l);
+            String kept = KEEP_UPPER.contains(core) || core.matches(".*\\d.*") ? w : MAKES.getOrDefault(core, l);
+            out.append(out.isEmpty() ? "" : " ").append(kept);
         }
         return out.toString();
     }

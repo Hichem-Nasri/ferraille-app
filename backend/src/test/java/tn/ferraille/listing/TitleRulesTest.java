@@ -57,4 +57,30 @@ class TitleRulesTest {
         assertThat(TitleRules.clean(arabe, "Peugeot", "406")).isEqualTo(arabe);
         assertThat(TitleRules.key("Phare  VW-Golf !")).isEqualTo(TitleRules.key("phare vw golf"));
     }
+
+    @Test
+    void garderLesMotsEnMinusculeAuMilieuDuTitre() {
+        // Étant donné des titres où un mot corrigé est au milieu
+        String bloc = "Bloc Moteur Renault Mégane";
+        String carte = "A vendre Carte électronique du calculateur Moteur";
+
+        // Quand on les corrige
+        // Alors le mot reste en minuscule au milieu du titre
+        assertThat(TitleRules.clean(bloc, "Renault", "Mégane")).isEqualTo("Bloc moteur Renault Mégane");
+        assertThat(TitleRules.clean(carte, null, null)).isEqualTo("A vendre Carte électronique du calculateur moteur");
+    }
+
+    @Test
+    void reparerUneVoitureAjouteeEnDouble() {
+        // Étant donné un titre où la voiture a été ajoutée alors que le modèle y était déjà
+        String titre = "Pièces 206 Peugeot 206";
+
+        // Quand on le corrige
+        String corrige = TitleRules.clean(titre, "Peugeot", "206");
+
+        // Alors l'ajout en double disparaît
+        assertThat(corrige).isEqualTo("Pièces 206");
+        assertThat(TitleRules.clean("MAZDA BT50/ FORD RANGER", "Mazda", "BT50")).isEqualTo("Mazda BT50/ Ford ranger");
+        assertThat(TitleRules.clean("injectuer 1.6 hdi", null, null)).isEqualTo("Injecteur 1.6 hdi");
+    }
 }

@@ -76,8 +76,7 @@ public class ListingTidy {
                 select l.id, l.title, l.seller_id,
                        (select f.make from listing_fits f where f.listing_id = l.id order by f.make limit 1) as make,
                        (select f.model from listing_fits f where f.listing_id = l.id order by f.make limit 1) as model
-                from listings l where l.status = 'ACTIVE'
-                  and not exists (select 1 from listing_cleanups c where c.listing_id = l.id and c.kind = 'TITRE' and c.after = l.title)""");
+                from listings l where l.status = 'ACTIVE'""");
         int changed = 0;
         for (Map<String, Object> r : rows) {
             String before = (String) r.get("title");
@@ -88,7 +87,9 @@ public class ListingTidy {
             Long id = ((Number) r.get("id")).longValue();
             if (jdbc.update("update listings set title = ?, updated_at = now() where id = ? and title = ?", after, id, before) == 1) {
                 jdbc.update("insert into listing_cleanups (listing_id, kind, before, after) values (?, 'TITRE', ?, ?)", id, before, after);
-                notes.computeIfAbsent(((Number) r.get("seller_id")).longValue(), k -> new ArrayList<>()).add("« " + after + " »");
+                if (!repaired(id, after)) {
+                    notes.computeIfAbsent(((Number) r.get("seller_id")).longValue(), k -> new ArrayList<>()).add("« " + after + " »");
+                }
                 changed++;
             }
         }
@@ -135,6 +136,12 @@ public class ListingTidy {
             }
         }
         return archived;
+    }
+
+    private boolean repaired(Long id, String after) {
+        Integer n = jdbc.queryForObject("select count(*) from listing_cleanups where listing_id = ? and kind = 'TITRE' and created_at < now() - interval '1 minute'",
+                Integer.class, id);
+        return n != null && n > 1;
     }
 
     static String descriptionKey(String description) {
