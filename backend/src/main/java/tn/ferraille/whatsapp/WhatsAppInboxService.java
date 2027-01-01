@@ -46,12 +46,14 @@ public class WhatsAppInboxService {
     private final tn.ferraille.dispatch.DispatchService dispatch;
     private final WhatsAppAssistant assistant;
     private final tn.ferraille.dispatch.PurchaseFollowUp purchases;
+    private final tn.ferraille.feedback.SaleConfirmation sales;
     private final String appSecret;
     private final String publicUrl;
 
     public WhatsAppInboxService(JdbcTemplate jdbc, ObjectMapper mapper, WhatsAppClient client, PushService push,
                                 tn.ferraille.dispatch.DispatchService dispatch, WhatsAppAssistant assistant,
                                 tn.ferraille.dispatch.PurchaseFollowUp purchases,
+                                tn.ferraille.feedback.SaleConfirmation sales,
                                 @Value("${ferraille.whatsapp.app-secret:}") String appSecret,
                                 @Value("${ferraille.public-url:https://ferraille-tn.com}") String publicUrl) {
         this.jdbc = jdbc;
@@ -61,6 +63,7 @@ public class WhatsAppInboxService {
         this.dispatch = dispatch;
         this.assistant = assistant;
         this.purchases = purchases;
+        this.sales = sales;
         this.appSecret = appSecret == null ? "" : appSecret.trim();
         this.publicUrl = publicUrl == null || publicUrl.isBlank() ? "https://ferraille-tn.com" : publicUrl.replaceAll("/+$", "");
     }
@@ -163,8 +166,11 @@ public class WhatsAppInboxService {
                     body.length() > 90 ? body.substring(0, 90) + "…" : body, "/admin");
             if ("button".equals(type)) {
                 String buttonPayload = message.path("button").path("payload").asText(null);
+                java.util.Optional<SaleReply> sale = SaleReply.parse(buttonPayload);
                 java.util.Optional<PurchaseReply> purchase = PurchaseReply.parse(buttonPayload);
-                if (purchase.isPresent()) {
+                if (sale.isPresent()) {
+                    answerSale(sale.get(), from);
+                } else if (purchase.isPresent()) {
                     answerPurchase(purchase.get(), from);
                 } else {
                     ButtonReply.parse(buttonPayload)
@@ -216,6 +222,17 @@ public class WhatsAppInboxService {
             }
         } catch (RuntimeException e) {
             log.warn("WHATSAPP suivi d'achat : {}", e.getMessage());
+        }
+    }
+
+    private void answerSale(SaleReply reply, String from) {
+        try {
+            String text = sales.answer(reply, from);
+            if (text != null) {
+                send(from, text);
+            }
+        } catch (RuntimeException e) {
+            log.warn("WHATSAPP confirmation de vente : {}", e.getMessage());
         }
     }
 

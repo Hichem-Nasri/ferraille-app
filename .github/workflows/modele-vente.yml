@@ -1,0 +1,35 @@
+name: Modèle WhatsApp confirmation de vente
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "etat ou modele (soumettre à Meta)"
+        required: true
+        default: etat
+
+jobs:
+  modele:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Modèle vente_confirmation
+        env:
+          TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          WABA=1757170165994846
+          if [ "$MODE" = "modele" ]; then
+            jq -n '{
+              name: "vente_confirmation", language: "ar", category: "UTILITY",
+              components: [
+                {type: "BODY", text: "عسلامة 👋\nحريف قالّنا اللي شرى القطعة متاعك «{{1}}» المنشورة في Ferraille.\n\nصحيح تباعت؟ جاوب بزرّ واحد 👇\nإذا تباعت، ننحّيو الإعلان باش ما يعيطولكش حرفاء على قطعة ما عادش موجودة.",
+                 example: {body_text: [["موتور Peugeot 406"]]}},
+                {type: "FOOTER", text: "فريق Ferraille"},
+                {type: "BUTTONS", buttons: [{type: "QUICK_REPLY", text: "✅ نعم، تباعت"}, {type: "QUICK_REPLY", text: "❌ لا، مازالت عندي"}]}
+              ]}' > body.json
+            curl -s -X POST "https://graph.facebook.com/v21.0/$WABA/message_templates" \
+              -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data @body.json \
+              | jq -c '{id, status, category, erreur: (.error.error_user_msg // .error.message)}' | sed 's/^/out: /'
+          fi
+          curl -s "https://graph.facebook.com/v21.0/$WABA/message_templates?name=vente_confirmation&fields=name,status,category,rejected_reason" \
+            -H "Authorization: Bearer $TOKEN" | jq -c '.data[]? // .error.message' | sed 's/^/out: modele /'
