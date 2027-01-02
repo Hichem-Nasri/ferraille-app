@@ -19,7 +19,7 @@ jobs:
           script: |
             cd /opt/ferraille
             Q="with p as (select l.id, l.price, lower(unaccent(l.title)) t,
-                (select f.make || ' ' || coalesce(f.model,'') from listing_fits f where f.listing_id=l.id order by f.id limit 1) modele
+                (select f.make || ' ' || coalesce(f.model,'') from listing_fits f where f.listing_id=l.id order by f.make, f.model limit 1) modele
               from listings l join users u on u.id=l.seller_id
               where l.status='ACTIVE' and l.price is not null and l.price > 0 and u.role <> 'ADMIN'),
             k as (select *, case
