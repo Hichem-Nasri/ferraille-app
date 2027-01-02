@@ -1,0 +1,25 @@
+{
+  "id": 44,
+  "slug": "moteur-peugeot-406",
+  "title": "Moteur Peugeot 406",
+  "description": "Peugeot 406 1999 complete pour pieces / ferraille moteur carrosserie interieur",
+  "price": 2200.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Tozeur",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/8d22f2c7-cc1f-4c1f-a783-6fbf3564a6d3.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Peugeot",
+      "model": "406"
+    }
+  ],
+  "createdAt": "2026-12-02T00:37:03.303741Z",
+  "sellerId": 40,
+  "sellerName": "Salem Hbaili",
+  "sellerType": "PARTICULIER"
+}

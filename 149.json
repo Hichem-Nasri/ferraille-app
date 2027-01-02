@@ -1,0 +1,25 @@
+{
+  "id": 149,
+  "slug": "kit-embrayage-volkswagen-polo",
+  "title": "Kit embrayage Volkswagen Polo",
+  "description": "Kit embrayage polo 4 1.0 en bon état",
+  "price": 120.000,
+  "negotiable": true,
+  "category": "TRANSMISSION",
+  "condition": "BON",
+  "city": "Tunis el omrane",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/7b914d51-d28e-408e-8c65-2a34825a1dd4.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Volkswagen",
+      "model": "Polo"
+    }
+  ],
+  "createdAt": "2026-12-14T00:00:43.858820Z",
+  "sellerId": 227,
+  "sellerName": "Achref Belhadj",
+  "sellerType": "PARTICULIER"
+}

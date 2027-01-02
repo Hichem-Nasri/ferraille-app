@@ -1,0 +1,25 @@
+{
+  "id": 164,
+  "slug": "amortisseur-toyota-corolla",
+  "title": "Amortisseur Toyota Corolla",
+  "description": "Amortisseurs avants toyota corolla 2010",
+  "price": 250.000,
+  "negotiable": true,
+  "category": "AUTRE",
+  "condition": "BON",
+  "city": "Tunis",
+  "oemReference": "",
+  "photos": [
+    "/uploads/2026-12/016887f9-9805-405c-8672-cd48337faeca.jpg"
+  ],
+  "fits": [
+    {
+      "make": "Toyota",
+      "model": "Corolla"
+    }
+  ],
+  "createdAt": "2026-12-15T17:28:53.747968Z",
+  "sellerId": 263,
+  "sellerName": "Issam yengui",
+  "sellerType": "PRO"
+}
