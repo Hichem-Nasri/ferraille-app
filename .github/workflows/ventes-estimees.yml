@@ -1,0 +1,35 @@
+name: Ventes estimées
+
+on:
+  workflow_dispatch:
+    inputs:
+      depuis:
+        description: "date de début AAAA-MM-JJ"
+        required: true
+        default: "2026-12-01"
+
+jobs:
+  estimation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pièces contactées puis retirées, sans données perso
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          DEPUIS: ${{ inputs.depuis }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: DEPUIS
+          command_timeout: 10m
+          script: |
+            cd /opt/ferraille
+            Q="with c as (select e.listing_id, count(*) n, min(e.created_at) premier, max(e.created_at) dernier from contact_events e where not e.is_test and e.created_at >= '$DEPUIS' group by e.listing_id),
+            x as (select l.id, l.status, l.sold_via_ferraille, l.updated_at, l.sold_at, c.n, c.premier, c.dernier, left(l.title,40) titre, l.price, coalesce(u.shop_name,u.full_name) vendeur,
+              exists(select 1 from listing_cleanups k where k.listing_id=l.id and k.kind='DOUBLON') doublon,
+              exists(select 1 from contact_feedback f where f.listing_id=l.id and f.answer='BOUGHT' and not f.is_test) achete
+              from c join listings l on l.id=c.listing_id join users u on u.id=l.seller_id)"
+            docker compose exec -T db psql -U ferraille -d ferraille -c "$Q select status, count(*) pieces, sum(n) contacts, count(*) filter (where achete) avec_jai_achete, count(*) filter (where doublon) doublons from x group by status order by 2 desc;" 2>&1 | sed 's/^/out: /'
+            docker compose exec -T db psql -U ferraille -d ferraille -c "$Q select id, titre, price prix, vendeur, status, coalesce(sold_via_ferraille::text,'-') via, n contacts, to_char(dernier at time zone 'Africa/Tunis','DD/MM') dernier_contact, to_char(coalesce(sold_at,updated_at) at time zone 'Africa/Tunis','DD/MM') retiree, round(extract(epoch from coalesce(sold_at,updated_at)-dernier)/86400.0,1) jours_apres, achete from x where status<>'ACTIVE' and not doublon order by coalesce(sold_at,updated_at) desc;" 2>&1 | sed 's/^/out: /'
