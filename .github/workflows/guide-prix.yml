@@ -1,0 +1,43 @@
+name: Guide des prix
+
+on:
+  workflow_dispatch:
+
+jobs:
+  prix:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Prix des pièces en ligne par type et modèle, sans données perso
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          command_timeout: 10m
+          script: |
+            cd /opt/ferraille
+            Q="with p as (select l.id, l.price, lower(unaccent(l.title)) t,
+                (select f.make || ' ' || coalesce(f.model,'') from listing_fits f where f.listing_id=l.id order by f.id limit 1) modele
+              from listings l join users u on u.id=l.seller_id
+              where l.status='ACTIVE' and l.price is not null and l.price > 0 and u.role <> 'ADMIN'),
+            k as (select *, case
+                when t ~ 'boite|boîte|bvm|bva' then 'boite'
+                when t ~ 'moteur|bloc' then 'moteur'
+                when t ~ 'phare|optique|feu avant|feux avant' then 'phare'
+                when t ~ 'feu arriere|feux arriere|stop|feu rouge' then 'feu_arriere'
+                when t ~ 'alternateur' then 'alternateur'
+                when t ~ 'demarreur' then 'demarreur'
+                when t ~ 'compresseur' then 'compresseur'
+                when t ~ 'jante' then 'jantes'
+                when t ~ 'portiere|porte' then 'portiere'
+                when t ~ 'retroviseur' then 'retroviseur'
+                when t ~ 'calculateur' then 'calculateur'
+                when t ~ 'turbo' then 'turbo'
+                when t ~ 'radiateur' then 'radiateur'
+                when t ~ 'tableau de bord' then 'tableau'
+                else null end typ from p)"
+            docker compose exec -T db psql -U ferraille -d ferraille -c "create extension if not exists unaccent;" >/dev/null 2>&1
+            docker compose exec -T db psql -U ferraille -d ferraille -c "$Q select typ, count(*) n, min(price)::int mini, percentile_cont(0.5) within group (order by price)::int mediane, max(price)::int maxi from k where typ is not null group by typ order by n desc;" 2>&1 | sed 's/^/out: /'
+            docker compose exec -T db psql -U ferraille -d ferraille -c "$Q select typ, modele, count(*) n, min(price)::int mini, percentile_cont(0.5) within group (order by price)::int mediane, max(price)::int maxi from k where typ in ('moteur','boite','phare','alternateur','compresseur','retroviseur','feu_arriere') and modele is not null group by typ, modele order by typ, n desc, modele;" 2>&1 | sed 's/^/out: /'
