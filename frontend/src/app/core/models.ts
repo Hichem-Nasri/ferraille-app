@@ -627,7 +627,7 @@ export interface FollowUpView {
 }
 
 export type OrderMode = 'LIVRAISON' | 'LOUAGE' | 'RETRAIT';
-export type OrderStatus = 'NEW' | 'ACCEPTED' | 'REFUSED' | 'CANCELLED' | 'DONE' | 'NOT_DONE';
+export type PieceOrderStatus = 'NEW' | 'ACCEPTED' | 'REFUSED' | 'CANCELLED' | 'DONE' | 'NOT_DONE';
 
 export interface PieceOrderView {
   listingId: number;
@@ -643,7 +643,7 @@ export interface PieceOrderView {
   mode: OrderMode;
   finalMode: OrderMode | null;
   note: string | null;
-  status: OrderStatus;
+  status: PieceOrderStatus;
   createdAt: string;
 }
 
@@ -654,7 +654,7 @@ export interface AdminPieceOrder {
   seller: string;
   city: string;
   mode: OrderMode;
-  status: OrderStatus;
+  status: PieceOrderStatus;
   sellerSent: boolean;
   source: string | null;
   createdAt: string;
