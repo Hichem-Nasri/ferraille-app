@@ -1,0 +1,35 @@
+name: Modèle WhatsApp point dispo
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "etat ou modele (soumettre à Meta)"
+        required: true
+        default: etat
+
+jobs:
+  modele:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Modèle point_dispo
+        env:
+          TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          WABA=1757170165994846
+          if [ "$MODE" = "modele" ]; then
+            jq -n '{
+              name: "point_dispo", language: "ar", category: "UTILITY",
+              components: [
+                {type: "BODY", text: "عسلامة {{1}} 👋\nهالجمعة حرفاء من Ferraille تواصلو معاك على {{2}} قطعة من القطع المنشورة متاعك.\n\nباش ما يعيطولكش على قطعة تباعت، حدّث القائمة متاعك في دقيقة من الرابط اللوطاني 👇",
+                 example: {body_text: [["Salem", "3"]]}},
+                {type: "FOOTER", text: "فريق Ferraille"},
+                {type: "BUTTONS", buttons: [{type: "URL", text: "نحدّث القطع", url: "https://ferraille-tn.com/dispo/{{1}}", example: ["https://ferraille-tn.com/dispo/3f9a1c2b7d4e5f60718293a4"]}]}
+              ]}' > body.json
+            curl -s -X POST "https://graph.facebook.com/v21.0/$WABA/message_templates" \
+              -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data @body.json \
+              | jq -c '{id, status, category, erreur: (.error.error_user_msg // .error.message)}' | sed 's/^/out: /'
+          fi
+          curl -s "https://graph.facebook.com/v21.0/$WABA/message_templates?name=point_dispo&fields=name,status,category,rejected_reason" \
+            -H "Authorization: Bearer $TOKEN" | jq -c '.data[]? // .error.message' | sed 's/^/out: modele /'

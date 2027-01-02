@@ -40,6 +40,7 @@ import {
   WalletSummary,
   WalletTransaction,
   FollowUpView,
+  AvailabilityView,
   VinInfo,
   MyRequest,
   MyStory,
@@ -224,6 +225,14 @@ export class ApiService {
 
   followUp(token: string): Observable<FollowUpView> {
     return this.http.get<FollowUpView>(`/api/suivi/${encodeURIComponent(token)}`);
+  }
+
+  availability(token: string): Observable<AvailabilityView> {
+    return this.http.get<AvailabilityView>(`/api/dispo/${encodeURIComponent(token)}`);
+  }
+
+  availabilityAnswer(token: string, listingId: number, sold: boolean, via: boolean | null): Observable<AvailabilityView> {
+    return this.http.post<AvailabilityView>(`/api/dispo/${encodeURIComponent(token)}/${listingId}`, { sold, via });
   }
 
   followUpAnswer(token: string, answer: 'BOUGHT' | 'ANSWERED' | 'NO_ANSWER'): Observable<FollowUpView> {

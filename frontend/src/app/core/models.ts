@@ -626,6 +626,21 @@ export interface FollowUpView {
   answer: 'BOUGHT' | 'ANSWERED' | 'NO_ANSWER' | null;
 }
 
+export interface AvailabilityPiece {
+  id: number;
+  title: string;
+  price: number | null;
+  photo: string | null;
+  contacts: number;
+  answer: 'SOLD' | 'AVAILABLE' | null;
+  via: boolean | null;
+}
+
+export interface AvailabilityView {
+  sellerName: string;
+  pieces: AvailabilityPiece[];
+}
+
 export type StoryKind = 'PHOTO' | 'VIDEO';
 
 export interface StoryItem {
