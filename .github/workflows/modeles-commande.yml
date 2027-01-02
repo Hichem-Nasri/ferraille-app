@@ -30,12 +30,12 @@ jobs:
             jq -n '{
               name: "commande_reponse", language: "ar", category: "UTILITY",
               components: [
-                {type: "BODY", text: "عسلامة {{1}} 👋\nالطلبية متاعك على Ferraille «{{2}}»:\n{{3}}",
+                {type: "BODY", text: "عسلامة {{1}} 👋\nعندنا خبر جديد على الطلبية اللي عملتها في موقع Ferraille على القطعة «{{2}}».\n\n{{3}}\n\nتنجم تشوف كل التفاصيل متاع الطلبية و رقم البيّاع من الرابط اللوطاني 👇",
                  example: {body_text: [["Mohamed", "موتور Peugeot 406", "البيّاع قبلها ✅ التسليم: تتبعث في لواج. كلّمو باش تتفاهمو."]]}},
                 {type: "FOOTER", text: "فريق Ferraille"},
                 {type: "BUTTONS", buttons: [{type: "URL", text: "نشوف الطلبية", url: "https://ferraille-tn.com/commande/{{1}}", example: ["https://ferraille-tn.com/commande/3f9a1c2b7d4e5f60718293a4"]}]}
               ]}' > r.json
-            for f in v.json r.json; do
+            for f in r.json; do
               curl -s -X POST "https://graph.facebook.com/v21.0/$WABA/message_templates" \
                 -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data @$f \
                 | jq -c '{id, status, category, erreur: (.error.error_user_msg // .error.message)}' | sed 's/^/out: /'
