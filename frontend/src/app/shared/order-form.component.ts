@@ -13,7 +13,7 @@ import { OrderMode } from '../core/models';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (!open()) {
-      <button type="button" class="btn btn-primary btn-block order-btn" (click)="start()">🛒 Commander cette pièce</button>
+      <button type="button" class="btn btn-ghost btn-block order-btn" (click)="start()">🛒 Commander cette pièce</button>
       <span class="small muted center">Sans paiement en ligne · le vendeur confirme et tu paies à la remise</span>
     } @else {
       <form class="card card-pad stack gap8 order-form" id="order-form" (ngSubmit)="submit()">
@@ -52,7 +52,7 @@ import { OrderMode } from '../core/models';
     }
   `,
   styles: [`
-    .order-btn { font-size: 17px; padding: 14px; }
+    .order-btn { font-size: 15px; padding: 10px; }
     .center { text-align: center; display: block; }
     .gap2 { gap: 2px; } .gap4 { gap: 4px; } .gap8 { gap: 8px; }
     .modes { display: flex; flex-direction: column; gap: 8px; }
