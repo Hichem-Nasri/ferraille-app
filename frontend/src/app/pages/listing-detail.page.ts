@@ -293,7 +293,7 @@ function missingCar(title: string, make?: string, model?: string): string {
         @if (!isOwner() && l.status === 'ACTIVE') {
           <section class="stack gap8">
             <h2 class="section-title">Contacter le vendeur</h2>
-            <fr-order-form [listingId]="l.id" [title]="l.title" />
+            <fr-order-form [listingId]="l.id" [title]="l.title" [price]="l.price" />
             @if (waNumber(l)) {
               <div class="card card-pad stack gap8 phone-box" [class.inapp]="inApp">
                 <span class="small muted">Numéro du vendeur</span>

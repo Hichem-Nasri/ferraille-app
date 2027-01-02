@@ -658,6 +658,16 @@ export interface AdminPieceOrder {
   sellerSent: boolean;
   source: string | null;
   createdAt: string;
+  sellerPhone: string | null;
+  sellerToken: string;
+  buyerToken: string;
+  buyerName: string;
+  sellerError: string | null;
+  openedAt: string | null;
+  answeredAt: string | null;
+  buyerSent: boolean;
+  doneAt: string | null;
+  test: boolean;
 }
 
 export interface AvailabilityPiece {

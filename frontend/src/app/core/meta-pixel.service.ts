@@ -69,6 +69,31 @@ export class MetaPixelService {
     this.ga('contact_vendeur', { method: channel, item_id: listing ? String(listing.id) : undefined, item_name: listing?.title });
   }
 
+  orderStart(listing: { id: number; title: string; price: number | null }): void {
+    this.send('track', 'AddToCart', {
+      content_ids: [String(listing.id)],
+      content_name: listing.title,
+      content_type: 'product',
+      ...(listing.price ? { value: listing.price, currency: 'TND' } : {}),
+    });
+    this.ga('add_to_cart', { currency: 'TND', value: listing.price ?? undefined, items: [{ item_id: String(listing.id), item_name: listing.title, price: listing.price ?? undefined }] });
+  }
+
+  order(listing: { id: number; title: string; price: number | null }, mode: string, token: string): void {
+    const data = {
+      content_ids: [String(listing.id)],
+      content_name: listing.title,
+      content_type: 'product',
+      content_category: mode,
+      num_items: 1,
+      value: listing.price ?? 0,
+      currency: 'TND',
+    };
+    this.send('track', 'Purchase', data, { eventID: `commande-${token}` });
+    this.send('trackCustom', 'Commande', data);
+    this.ga('purchase', { transaction_id: token, currency: 'TND', value: listing.price ?? 0, items: [{ item_id: String(listing.id), item_name: listing.title, price: listing.price ?? undefined, item_variant: mode }] });
+  }
+
   registration(): void {
     try {
       if (localStorage.getItem('ferraille.pixelRegistered')) {

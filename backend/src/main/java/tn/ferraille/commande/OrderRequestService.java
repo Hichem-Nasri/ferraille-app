@@ -84,9 +84,21 @@ public class OrderRequestService {
      * @param sellerSent {@code true} si le vendeur a été prévenu sur WhatsApp
      * @param source    la source de la visite
      * @param createdAt la date de la commande
+     * @param sellerPhone le numéro WhatsApp du vendeur, pour le prévenir à la main
+     * @param sellerToken le jeton de la page du vendeur
+     * @param buyerToken  le jeton de la page de l'acheteur
+     * @param buyerName   le prénom de l'acheteur
+     * @param sellerError l'erreur du dernier envoi WhatsApp au vendeur
+     * @param openedAt    la date d'ouverture du lien par le vendeur
+     * @param answeredAt  la date de la réponse du vendeur
+     * @param buyerSent   {@code true} si l'acheteur a été prévenu de la réponse
+     * @param doneAt      la date de la réception ou de l'annulation
+     * @param test        {@code true} pour une commande de l'équipe
      */
     public record AdminRow(long id, long listingId, String piece, String seller, String city, String mode, String status,
-                           boolean sellerSent, String source, Instant createdAt) {
+                           boolean sellerSent, String source, Instant createdAt, String sellerPhone, String sellerToken,
+                           String buyerToken, String buyerName, String sellerError, Instant openedAt, Instant answeredAt,
+                           boolean buyerSent, Instant doneAt, boolean test) {
     }
 
     /**
@@ -282,12 +294,18 @@ public class OrderRequestService {
         return jdbc.query("""
                 select o.id, o.listing_id, l.title, coalesce(nullif(u.shop_name, ''), u.full_name) as seller, o.city,
                        coalesce(o.final_mode, o.mode) as mode, o.status, o.seller_sent_at is not null as sent, o.source,
-                       o.created_at
+                       o.created_at, coalesce(nullif(u.whatsapp, ''), u.phone) as seller_phone, o.seller_token,
+                       o.buyer_token, o.buyer_name, o.seller_error, o.seller_opened_at, o.answered_at,
+                       o.buyer_sent_at is not null as buyer_sent, o.done_at, o.is_test
                 from piece_orders o join listings l on l.id = o.listing_id join users u on u.id = o.seller_id
                 order by o.id desc limit 100""",
                 (rs, i) -> new AdminRow(rs.getLong("id"), rs.getLong("listing_id"), rs.getString("title"),
                         rs.getString("seller"), rs.getString("city"), rs.getString("mode"), rs.getString("status"),
-                        rs.getBoolean("sent"), rs.getString("source"), rs.getTimestamp("created_at").toInstant()));
+                        rs.getBoolean("sent"), rs.getString("source"), rs.getTimestamp("created_at").toInstant(),
+                        rs.getString("seller_phone"), rs.getString("seller_token"), rs.getString("buyer_token"),
+                        OrderRules.firstName(rs.getString("buyer_name")), rs.getString("seller_error"),
+                        instant(rs.getTimestamp("seller_opened_at")), instant(rs.getTimestamp("answered_at")),
+                        rs.getBoolean("buyer_sent"), instant(rs.getTimestamp("done_at")), rs.getBoolean("is_test")));
     }
 
     /**
@@ -392,6 +410,10 @@ public class OrderRequestService {
         jdbc.update("insert into whatsapp_messages (wa_id, direction, body) values (?, 'OUT', ?)", to,
                 "[" + SELLER_TEMPLATE + "] " + o.get("title"));
         return true;
+    }
+
+    private static Instant instant(java.sql.Timestamp t) {
+        return t == null ? null : t.toInstant();
     }
 
     private Map<String, Object> row(String column, String token) {

@@ -680,15 +680,36 @@ interface PendingMatch {
         }
         @case ('commandes') {
           <h2 class="section-title">Commandes ({{ orders().length }})</h2>
+          <div class="stats">
+            <div class="card stat"><span class="value">{{ orderCount('NEW') }}</span><span class="muted small">En attente</span></div>
+            <div class="card stat"><span class="value">{{ orderCount('ACCEPTED') }}</span><span class="muted small">Acceptées</span></div>
+            <div class="card stat"><span class="value">{{ orderCount('DONE') }}</span><span class="muted small">Livrées 💰</span></div>
+            <div class="card stat"><span class="value">{{ orderCount('REFUSED') + orderCount('CANCELLED') + orderCount('NOT_DONE') }}</span><span class="muted small">Refusées / annulées</span></div>
+          </div>
           @if (!orders().length) {
             <div class="card card-pad muted">Aucune commande pour l'instant.</div>
           }
           @for (o of orders(); track o.id) {
-            <a class="card card-pad stack gap6 order-row" [href]="'/piece/' + o.listingId" target="_blank" rel="noopener">
-              <span class="row gap6"><b>{{ orderStatus(o.status) }}</b><span class="muted small">{{ o.createdAt.slice(0, 16).replace('T', ' ') }}</span></span>
-              <span>#{{ o.listingId }} {{ o.piece }}</span>
-              <span class="muted small">{{ o.seller }} → {{ o.city }} · {{ o.mode }}{{ o.source ? ' · ' + o.source : '' }}{{ o.sellerSent ? '' : ' · ⚠️ vendeur pas encore prévenu' }}</span>
-            </a>
+            <div class="card card-pad stack gap6">
+              <span class="row gap6"><b>{{ orderStatus(o.status) }}</b>@if (o.test) {<span class="muted small">test</span>}<span class="muted small">{{ when(o.createdAt) }}</span></span>
+              <a [href]="'/piece/' + o.listingId" target="_blank" rel="noopener">#{{ o.listingId }} {{ o.piece }}</a>
+              <span class="muted small">{{ o.buyerName }} ({{ o.city }}) → {{ o.seller }} · {{ o.mode }}{{ o.source ? ' · ' + o.source : '' }}</span>
+              <span class="small">
+                {{ o.sellerSent ? '📨 vendeur prévenu' : '⚠️ vendeur pas prévenu' }}
+                · {{ o.openedAt ? '👀 lien ouvert ' + when(o.openedAt) : 'lien pas ouvert' }}
+                @if (o.answeredAt) { · réponse {{ when(o.answeredAt) }} }
+                @if (o.answeredAt) { · {{ o.buyerSent ? 'acheteur prévenu' : '⚠️ acheteur pas prévenu' }} }
+                @if (o.doneAt) { · clôturée {{ when(o.doneAt) }} }
+              </span>
+              @if (o.sellerError) { <span class="muted small">Erreur WhatsApp : modèle pas encore validé ou numéro invalide</span> }
+              <div class="row gap6 wrap">
+                @if (o.sellerPhone && (o.status === 'NEW' || o.status === 'ACCEPTED')) {
+                  <a class="btn btn-primary small-btn" [href]="sellerWa(o)" target="_blank" rel="noopener">📲 Prévenir le vendeur</a>
+                }
+                <a class="btn btn-ghost small-btn" [href]="'/commande/v/' + o.sellerToken" target="_blank" rel="noopener">Page vendeur</a>
+                <a class="btn btn-ghost small-btn" [href]="'/commande/' + o.buyerToken" target="_blank" rel="noopener">Page acheteur</a>
+              </div>
+            </div>
           }
         }
         @case ('visites') {
@@ -739,7 +760,8 @@ interface PendingMatch {
     .wa-people { gap: 8px; margin-bottom: 12px; }
     .wa-person { padding: 6px 0; border-bottom: 1px solid var(--line-soft); gap: 8px; }
     .gap6 { gap: 6px; }
-    .order-row { color: inherit; text-decoration: none; }
+    .small-btn { padding: 6px 10px; font-size: 13px; }
+    .wrap { flex-wrap: wrap; }
     .ads-card { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
     .ads-row { display: flex; flex-wrap: wrap; gap: 8px 18px; }
     .ads-tag { background: #1877f2; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 6px; margin-right: 6px; }
@@ -846,6 +868,23 @@ export class AdminPage implements OnInit {
   readonly orders = signal<AdminPieceOrder[]>([]);
 
   orderStatus(status: string): string {
+    return this.orderLabel(status);
+  }
+
+  orderCount(status: string): number {
+    return this.orders().filter((o) => o.status === status && !o.test).length;
+  }
+
+  when(iso: string): string {
+    return new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Tunis' });
+  }
+
+  sellerWa(o: AdminPieceOrder): string {
+    const text = `عسلامة 👋 معاك فريق Ferraille.\nجاتك طلبية جديدة على «${o.piece}» من حريف في ${o.city} 🛒\nاقبل ولا ارفض من هنا 👇\nhttps://ferraille-tn.com/commande/v/${o.sellerToken}`;
+    return `https://wa.me/${waDigits(o.sellerPhone ?? '')}?text=${encodeURIComponent(text)}`;
+  }
+
+  private orderLabel(status: string): string {
     return ({ NEW: '⏳ En attente', ACCEPTED: '✅ Acceptée', REFUSED: '❌ Refusée', CANCELLED: 'Annulée', DONE: '💰 Livrée', NOT_DONE: '⚠️ Non reçue' } as Record<string, string>)[status] ?? status;
   }
   readonly unreadMessages = computed(() => (this.contacts()?.messages ?? []).filter((m) => m.managedSeller && !m.read).length);

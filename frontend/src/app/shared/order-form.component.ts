@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ApiService, errorMessage } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
+import { MetaPixelService } from '../core/meta-pixel.service';
 import { OrderMode } from '../core/models';
 
 @Component({
@@ -64,10 +65,12 @@ import { OrderMode } from '../core/models';
 export class OrderFormComponent {
   @Input({ required: true }) listingId!: number;
   @Input() title = '';
+  @Input() price: number | null = null;
 
   private readonly api = inject(ApiService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly pixel = inject(MetaPixelService);
 
   readonly open = signal(false);
   readonly busy = signal(false);
@@ -92,6 +95,7 @@ export class OrderFormComponent {
       this.phone = this.phone || u.whatsapp || u.phone || '';
     }
     this.open.set(true);
+    this.pixel.orderStart({ id: this.listingId, title: this.title, price: this.price });
     setTimeout(() => document.getElementById('order-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
   }
 
@@ -108,7 +112,10 @@ export class OrderFormComponent {
       source = null;
     }
     this.api.createPieceOrder({ listingId: this.listingId, name: this.name, phone: this.phone, city: this.city, mode: this.mode, note: this.note, source }).subscribe({
-      next: (r) => this.router.navigate(['/commande', r.token]),
+      next: (r) => {
+        this.pixel.order({ id: this.listingId, title: this.title, price: this.price }, this.mode, r.token);
+        this.router.navigate(['/commande', r.token]);
+      },
       error: (e) => { this.error.set(errorMessage(e)); this.busy.set(false); },
     });
   }
