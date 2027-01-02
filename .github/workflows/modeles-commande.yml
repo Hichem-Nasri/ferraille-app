@@ -1,0 +1,47 @@
+name: Modèles WhatsApp commandes
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "etat ou modele (soumettre à Meta)"
+        required: true
+        default: etat
+
+jobs:
+  modeles:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Modèles commande_vendeur et commande_reponse
+        env:
+          TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          WABA=1757170165994846
+          if [ "$MODE" = "modele" ]; then
+            jq -n '{
+              name: "commande_vendeur", language: "ar", category: "UTILITY",
+              components: [
+                {type: "BODY", text: "عسلامة 👋\nجاتك طلبية جديدة على Ferraille 🛒\n\nالقطعة: {{1}}\nالحريف من: {{2}}\nالتسليم: {{3}}\n\nالحريف يستنى جوابك، اقبل ولا ارفض من الرابط 👇",
+                 example: {body_text: [["موتور Peugeot 406", "Sfax", "تتبعث في لواج"]]}},
+                {type: "FOOTER", text: "فريق Ferraille"},
+                {type: "BUTTONS", buttons: [{type: "URL", text: "نشوف الطلبية", url: "https://ferraille-tn.com/commande/v/{{1}}", example: ["https://ferraille-tn.com/commande/v/3f9a1c2b7d4e5f60718293a4"]}]}
+              ]}' > v.json
+            jq -n '{
+              name: "commande_reponse", language: "ar", category: "UTILITY",
+              components: [
+                {type: "BODY", text: "عسلامة {{1}} 👋\nالطلبية متاعك على Ferraille «{{2}}»:\n{{3}}",
+                 example: {body_text: [["Mohamed", "موتور Peugeot 406", "البيّاع قبلها ✅ التسليم: تتبعث في لواج. كلّمو باش تتفاهمو."]]}},
+                {type: "FOOTER", text: "فريق Ferraille"},
+                {type: "BUTTONS", buttons: [{type: "URL", text: "نشوف الطلبية", url: "https://ferraille-tn.com/commande/{{1}}", example: ["https://ferraille-tn.com/commande/3f9a1c2b7d4e5f60718293a4"]}]}
+              ]}' > r.json
+            for f in v.json r.json; do
+              curl -s -X POST "https://graph.facebook.com/v21.0/$WABA/message_templates" \
+                -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data @$f \
+                | jq -c '{id, status, category, erreur: (.error.error_user_msg // .error.message)}' | sed 's/^/out: /'
+            done
+          fi
+          for n in commande_vendeur commande_reponse; do
+            curl -s "https://graph.facebook.com/v21.0/$WABA/message_templates?name=$n&fields=name,status,category,rejected_reason" \
+              -H "Authorization: Bearer $TOKEN" | jq -c '.data[]? // .error.message' | sed 's/^/out: modele /'
+          done

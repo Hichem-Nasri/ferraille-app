@@ -25,6 +25,7 @@ import { PartIconComponent } from '../shared/part-icon.component';
 import { PhotoDirective } from '../shared/photo.directive';
 import { QuickRequestComponent } from '../shared/quick-request.component';
 import { PlateYearInputComponent } from '../shared/plate-year-input.component';
+import { OrderFormComponent } from '../shared/order-form.component';
 
 function guestToken(): string | null {
   try {
@@ -60,7 +61,7 @@ function missingCar(title: string, make?: string, model?: string): string {
 @Component({
   selector: 'fr-listing-detail-page',
   standalone: true,
-  imports: [PhotoDirective, FormsModule, RouterLink, DinarPipe, IconComponent, PartIconComponent, QuickRequestComponent, ShareImageSheetComponent, ListingCardComponent, PlateYearInputComponent],
+  imports: [PhotoDirective, FormsModule, RouterLink, DinarPipe, IconComponent, PartIconComponent, QuickRequestComponent, ShareImageSheetComponent, ListingCardComponent, PlateYearInputComponent, OrderFormComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (error()) {
@@ -292,6 +293,7 @@ function missingCar(title: string, make?: string, model?: string): string {
         @if (!isOwner() && l.status === 'ACTIVE') {
           <section class="stack gap8">
             <h2 class="section-title">Contacter le vendeur</h2>
+            <fr-order-form [listingId]="l.id" [title]="l.title" />
             @if (waNumber(l)) {
               <div class="card card-pad stack gap8 phone-box" [class.inapp]="inApp">
                 <span class="small muted">Numéro du vendeur</span>

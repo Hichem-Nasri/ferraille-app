@@ -6,7 +6,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { errorMessage } from '../core/api.service';
 import { whatsappLink } from '../core/contact';
 import { AdminConversation, ChatService } from '../core/chat';
-import { AdminContacts, AdminDispatch, TrackedRequest, TrackedSeller, AdminMessage, DispatchAnswerItem, DispatchQueueItem, FeedbackSummary } from '../core/models';
+import { AdminContacts, AdminDispatch, TrackedRequest, TrackedSeller, AdminMessage, DispatchAnswerItem, DispatchQueueItem, FeedbackSummary, AdminPieceOrder } from '../core/models';
 import { PushPromptComponent } from '../shared/push-prompt.component';
 
 interface VisitSummary {
@@ -96,7 +96,7 @@ interface WaMessage {
   mediaType?: string | null;
 }
 
-type AdminTab = 'resume' | 'demandes' | 'discussions' | 'whatsapp' | 'messages' | 'envois' | 'vendeurs' | 'inscrits' | 'visites';
+type AdminTab = 'resume' | 'commandes' | 'demandes' | 'discussions' | 'whatsapp' | 'messages' | 'envois' | 'vendeurs' | 'inscrits' | 'visites';
 
 const TAB_KEY = 'ferraille.adminTab';
 
@@ -109,7 +109,7 @@ interface SentMessages {
 function readTab(): AdminTab {
   try {
     const v = sessionStorage.getItem(TAB_KEY);
-    return v === 'demandes' || v === 'discussions' || v === 'whatsapp' || v === 'messages' || v === 'envois' || v === 'vendeurs' || v === 'inscrits' || v === 'visites' ? v : 'resume';
+    return v === 'commandes' || v === 'demandes' || v === 'discussions' || v === 'whatsapp' || v === 'messages' || v === 'envois' || v === 'vendeurs' || v === 'inscrits' || v === 'visites' ? v : 'resume';
   } catch {
     return 'resume';
   }
@@ -678,6 +678,19 @@ interface PendingMatch {
         <span class="muted small">Tes propres visites ne sont plus comptées sur les appareils où tu t'es connecté en admin. « Acheteurs » = visiteurs uniques de l'accueil, des catégories et des fiches pièces. </span>
         <span class="muted small">Les comptes de démo (&#64;demo.ferraille.tn) et les comptes supprimés sont masqués.</span>
         }
+        @case ('commandes') {
+          <h2 class="section-title">Commandes ({{ orders().length }})</h2>
+          @if (!orders().length) {
+            <div class="card card-pad muted">Aucune commande pour l'instant.</div>
+          }
+          @for (o of orders(); track o.id) {
+            <a class="card card-pad stack gap6 order-row" [href]="'/piece/' + o.listingId" target="_blank" rel="noopener">
+              <span class="row gap6"><b>{{ orderStatus(o.status) }}</b><span class="muted small">{{ o.createdAt.slice(0, 16).replace('T', ' ') }}</span></span>
+              <span>#{{ o.listingId }} {{ o.piece }}</span>
+              <span class="muted small">{{ o.seller }} → {{ o.city }} · {{ o.mode }}{{ o.source ? ' · ' + o.source : '' }}{{ o.sellerSent ? '' : ' · ⚠️ vendeur pas encore prévenu' }}</span>
+            </a>
+          }
+        }
         @case ('visites') {
         @if (visits(); as v) {
           <h2 class="section-title">Visites</h2>
@@ -726,6 +739,7 @@ interface PendingMatch {
     .wa-people { gap: 8px; margin-bottom: 12px; }
     .wa-person { padding: 6px 0; border-bottom: 1px solid var(--line-soft); gap: 8px; }
     .gap6 { gap: 6px; }
+    .order-row { color: inherit; text-decoration: none; }
     .ads-card { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
     .ads-row { display: flex; flex-wrap: wrap; gap: 8px 18px; }
     .ads-tag { background: #1877f2; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 6px; margin-right: 6px; }
@@ -818,6 +832,7 @@ export class AdminPage implements OnInit {
 
   readonly tabs: { id: AdminTab; label: string }[] = [
     { id: 'resume', label: 'Résumé' },
+    { id: 'commandes', label: 'Commandes' },
     { id: 'demandes', label: 'Demandes' },
     { id: 'discussions', label: 'Discussions' },
     { id: 'whatsapp', label: 'WhatsApp' },
@@ -828,6 +843,11 @@ export class AdminPage implements OnInit {
     { id: 'visites', label: 'Visites' },
   ];
   readonly tab = signal<AdminTab>(readTab());
+  readonly orders = signal<AdminPieceOrder[]>([]);
+
+  orderStatus(status: string): string {
+    return ({ NEW: '⏳ En attente', ACCEPTED: '✅ Acceptée', REFUSED: '❌ Refusée', CANCELLED: 'Annulée', DONE: '💰 Livrée', NOT_DONE: '⚠️ Non reçue' } as Record<string, string>)[status] ?? status;
+  }
   readonly unreadMessages = computed(() => (this.contacts()?.messages ?? []).filter((m) => m.managedSeller && !m.read).length);
 
   readonly feedback = signal<FeedbackSummary | null>(null);
@@ -1282,6 +1302,7 @@ export class AdminPage implements OnInit {
       this.loadSent();
     }
     this.loadDispatch();
+    this.http.get<AdminPieceOrder[]>('/api/admin/commandes').subscribe({ next: (o) => this.orders.set(o), error: () => undefined });
     this.http.get<AdminContacts>('/api/admin/contacts').subscribe({
       next: (c) => this.contacts.set(c),
       error: (e) => this.contactsError.set(errorMessage(e)),

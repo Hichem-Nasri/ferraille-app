@@ -41,6 +41,7 @@ import {
   WalletTransaction,
   FollowUpView,
   AvailabilityView,
+  PieceOrderView,
   VinInfo,
   MyRequest,
   MyStory,
@@ -225,6 +226,18 @@ export class ApiService {
 
   followUp(token: string): Observable<FollowUpView> {
     return this.http.get<FollowUpView>(`/api/suivi/${encodeURIComponent(token)}`);
+  }
+
+  createPieceOrder(body: { listingId: number; name: string; phone: string; city: string; mode: string; note: string; source: string | null }): Observable<{ token: string }> {
+    return this.http.post<{ token: string }>('/api/commandes', body);
+  }
+
+  pieceOrder(token: string, seller = false): Observable<PieceOrderView> {
+    return this.http.get<PieceOrderView>(`/api/commandes/${seller ? 'v/' : ''}${encodeURIComponent(token)}`);
+  }
+
+  pieceOrderAnswer(token: string, seller: boolean, action: string, mode: string | null = null): Observable<PieceOrderView> {
+    return this.http.post<PieceOrderView>(`/api/commandes/${seller ? 'v/' : ''}${encodeURIComponent(token)}`, { action, mode });
   }
 
   availability(token: string): Observable<AvailabilityView> {

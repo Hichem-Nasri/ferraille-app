@@ -626,6 +626,40 @@ export interface FollowUpView {
   answer: 'BOUGHT' | 'ANSWERED' | 'NO_ANSWER' | null;
 }
 
+export type OrderMode = 'LIVRAISON' | 'LOUAGE' | 'RETRAIT';
+export type OrderStatus = 'NEW' | 'ACCEPTED' | 'REFUSED' | 'CANCELLED' | 'DONE' | 'NOT_DONE';
+
+export interface PieceOrderView {
+  listingId: number;
+  piece: string;
+  price: number | null;
+  photo: string | null;
+  sellerName: string;
+  sellerCity: string | null;
+  sellerPhone: string | null;
+  buyerName: string;
+  buyerPhone: string | null;
+  city: string;
+  mode: OrderMode;
+  finalMode: OrderMode | null;
+  note: string | null;
+  status: OrderStatus;
+  createdAt: string;
+}
+
+export interface AdminPieceOrder {
+  id: number;
+  listingId: number;
+  piece: string;
+  seller: string;
+  city: string;
+  mode: OrderMode;
+  status: OrderStatus;
+  sellerSent: boolean;
+  source: string | null;
+  createdAt: string;
+}
+
 export interface AvailabilityPiece {
   id: number;
   title: string;
