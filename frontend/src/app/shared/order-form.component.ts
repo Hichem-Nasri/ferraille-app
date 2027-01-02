@@ -74,15 +74,15 @@ export class OrderFormComponent {
   readonly error = signal<string | null>(null);
 
   readonly modes: { id: OrderMode; label: string; hint: string }[] = [
+    { id: 'LOUAGE', label: '🚐 Envoi par louage (conseillé)', hint: 'Le vendeur met la pièce dans un louage vers ta ville, tu la récupères à la station. Tu paies avant l’envoi (D17, Flouci ou virement).' },
     { id: 'LIVRAISON', label: '🚚 Livraison', hint: 'Le vendeur te livre (frais à voir avec lui).' },
-    { id: 'LOUAGE', label: '🚐 Envoi par louage', hint: 'Le vendeur met la pièce dans un louage vers ta ville, tu la récupères à la station.' },
     { id: 'RETRAIT', label: '📍 Je passe la récupérer', hint: 'Tu vas chez le vendeur, tu vérifies la pièce sur place.' },
   ];
 
   name = '';
   phone = '';
   city = '';
-  mode: OrderMode = 'LIVRAISON';
+  mode: OrderMode = 'LOUAGE';
   note = '';
 
   start(): void {

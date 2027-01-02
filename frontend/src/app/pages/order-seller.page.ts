@@ -127,7 +127,7 @@ export class OrderSellerPage implements OnInit {
 
   modeHint(mode: OrderMode): string {
     if (mode === 'LOUAGE') {
-      return 'حطّ القطعة في لواج ماشي لولاية الحريف، و اتفاهمو على المحطة و الوقت و الخلاص.';
+      return 'الخلاص قبل ما تبعث: الحريف يخلّصك بـ D17 ولا Flouci ولا virement. بعد ما يوصلك الفلوس، حطّ القطعة في لواج ماشي لولايتو و ابعثلو تصويرة القطعة و نومرو اللواج و وقت الخروج.';
     }
     if (mode === 'RETRAIT') {
       return 'الحريف باش يجي ياخذ القطعة. اتفاهمو على الوقت و العنوان.';

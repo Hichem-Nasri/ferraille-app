@@ -141,7 +141,7 @@ export class OrderBuyerPage implements OnInit {
 
   modeHint(mode: OrderMode): string {
     if (mode === 'LOUAGE') {
-      return 'Le vendeur met la pièce dans un louage vers ta ville. Mettez-vous d’accord sur la station, l’heure et le paiement.';
+      return 'Le vendeur met la pièce dans un louage vers ta ville. Paiement conseillé : tu paies avant l’envoi par D17, Flouci ou virement, et le vendeur t’envoie la photo de la pièce et du louage (plaque, heure de départ). À l’arrivée, tu récupères la pièce à la station.';
     }
     if (mode === 'RETRAIT') {
       return 'Passe chez le vendeur pour récupérer la pièce et la vérifier sur place.';
